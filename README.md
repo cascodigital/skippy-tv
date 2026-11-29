@@ -34,7 +34,8 @@ by "Skippy", an AI persona from the *Expeditionary Force* novels. Everything hou
 - Picks context-aware one-liners from the house state (motion, door left open, Plex, time of day, dates) and knows
   which room is asking.
 - Serves the same home as a web page on Hisense VIDAA TVs, with a bridge that takes over VIDAA's home screen and
-  launches native apps ([docs/VIDAA.md](docs/VIDAA.md)).
+  launches native apps ([docs/VIDAA.md](docs/VIDAA.md)). The bridge can also take over only when the TV is
+  switched on (`VIGIA=boot`), which turns a VIDAA set into a 4K photo frame that still works as a normal smart TV.
 - Includes `tools/discover_ha.py`, a read-only Home Assistant scan that drafts `house.json`.
 
 ### Screenshots
@@ -58,6 +59,23 @@ living-room door had been open for 2 hours.</sub>
 | Konami code on the Bridge: "Protocolo Elder" | Left x3 on the camera: "Modo Mira" (aim mode) | Konami code on the home: hyperspace |
 |---|---|---|
 | ![Protocolo Elder](docs/screenshots/egg-elder.jpg) | ![Modo Mira](docs/screenshots/egg-mira.jpg) | ![Hyperspace](docs/screenshots/egg-hyperspace.jpg) |
+
+### Kitchen: a Hisense VIDAA set as a 4K photo frame
+
+![Hisense kitchen photo frame, 4K](docs/screenshots/vidaa-kitchen-4k.jpg)
+<sub>Hisense 55" in the kitchen (3840x2160 capture, downscaled). The family photo album is the background, one
+photo a minute with an "old TV static" cut between them; portrait photos are shown whole over a blurred copy of
+themselves. The caption reads the place from the album folder and the date from the file name ("8 years ago";
+on the same day of a past year it turns gold). The street camera is a picture-in-picture (blurred here), and the
+house data sits in one card: clock, solar output, house load, solar balance, credits on the power bill, outdoor
+and living-room temperature, and today's solar curve against yesterday's.</sub>
+
+How it works, in one paragraph: VIDAA pages are capped at 1080p, so the page does not run on the TV. A Chromium
+on the Docker host renders it at 3840x2160, ffmpeg films that screen with the Intel iGPU (VAAPI) and serves it as
+live HLS, and the TV only plays the video, which goes to the hardware video plane at native 4K. The renderer runs
+only while the TV is watching. The bridge opens it once each time the TV is switched on (`VIGIA=boot`, see
+[docs/VIDAA.md](docs/VIDAA.md)); the Home button then gives the normal smart TV back. The panel itself is not in
+this repo: it is wired to this house's solar inverter, power meter and photo archive.
 
 The UI is laid out at 1920x1080 and scaled by the box; the Shield renders it at native 3840x2160 and the static
 wallpaper is rendered at 4K. The demo is a 1080p capture to keep it small.
@@ -276,7 +294,8 @@ Adapting it to another house with an AI coding agent that has a shell and `adb` 
   internet.
 - Fire TV cannot have its home replaced; the Amazon home shows for about 5 s after each Home press.
 - VIDAA pages are capped at 1080p (only the `<video>` background reaches 4K) and VIDAA's own home flashes for
-  about 1 s before the bridge takes over.
+  about 1 s before the bridge takes over. The 4K photo frame is live video: about 4 s behind and 15 fps, so
+  fades and slow zooms show as steps (hence the static cut).
 - The status lines, UI labels and several light/room ids (`sala`, `quarto`, `cozinha`, `rua`) are Brazilian
   Portuguese and specific to this house; with other ids those lines never fire.
 - Only the NVIDIA Shield (1st gen), the Fire TV Stick 4K (1st gen) and one Hisense VIDAA set have been tested.

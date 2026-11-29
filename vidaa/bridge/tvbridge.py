@@ -2,6 +2,9 @@
 """Ponte Skippy <-> Hisense VIDAA (MQTT 36669, sessao pareada pelo Sidee).
 
 - Vigia de Home: TV na home da VIDAA (statetype remote_launcher) -> abre o tile Skippy.
+  VIGIA=home (padrao): toda vez que cai na home. VIGIA=boot: so uma vez quando a TV LIGA (volta depois de
+  ficar >= 30 s fora do MQTT, ou sai do standby de rede `fake_sleep_*`, em que ela desliga a tela mas segue
+  conectada); depois a home da VIDAA fica livre pra usar a smart TV normal.
 - API pro launcher web (CORS aberto): apps nativos, abrir app, tecla, entrada, pausa do vigia,
   e proxy do skippy-cards (.46:8099) pra frase e cards.
 """
@@ -24,12 +27,16 @@ PORT = int(os.environ.get("PORT", "8781"))
 CARDS = os.environ["CARDS"]                  # skippy-cards (server.public_url do house.json)
 SKIPPY = {"appId": "skippy_home", "name": "Skippy",
           "url": os.environ["SKIPPY_URL"]}      # pagina da home (o tile abre ela)
+VIGIA = os.environ.get("VIGIA", "home")
+BOOT_OFF = 30.0      # desconectada por pelo menos isso = TV estava desligada (reconexao de rotina nao conta)
+BOOT_JANELA = 120.0  # depois de ligar, espera a home aparecer por ate isso
 POLL = 3.0
 COOLDOWN = 5.0
 RECONNECT = 6 * 3600  # reconecta periodicamente pro _ensure_ready renovar o token
 
 st = {"connected": False, "tv": None, "apps": [], "sources": [], "last_msg": 0.0,
-      "last_launch": 0.0, "pause_until": 0.0, "takeovers": 0, "error": ""}
+      "last_launch": 0.0, "pause_until": 0.0, "takeovers": 0, "error": "",
+      "boot_ate": 0.0, "caiu_em": 0.0}
 cur = None  # MqttSession ativa
 
 
@@ -70,12 +77,20 @@ def on_msg(_c, _u, msg):
     elif msg.topic.endswith("ui_service/state") and isinstance(data, dict):
         st["tv"] = data
         now = time.time()
-        if (data.get("statetype") == "remote_launcher" and now > st["pause_until"]
+        tipo = str(data.get("statetype", ""))
+        if tipo.startswith("fake_sleep"):      # desligada pelo controle/HASS: standby com rede (medido 29/11/2026)
+            st["dormindo"] = True
+        elif st.get("dormindo"):               # acordou = ligou
+            st["dormindo"] = False
+            st["boot_ate"] = now + BOOT_JANELA
+        armado = now < st["boot_ate"] if VIGIA == "boot" else True
+        if (armado and data.get("statetype") == "remote_launcher" and now > st["pause_until"]
                 and now - st["last_launch"] > COOLDOWN):
+            st["boot_ate"] = 0.0
             st["last_launch"] = now
             st["takeovers"] += 1
             launch(SKIPPY["appId"], SKIPPY["name"], SKIPPY["url"])
-            log("home da VIDAA -> Skippy")
+            log("home da VIDAA -> Skippy" + (" (TV ligou)" if VIGIA == "boot" else ""))
 
 
 def connect():
@@ -106,7 +121,11 @@ def run():
             m.subscribe([t["applist_reply"], t["mobile"] + "ui_service/data/sourcelist",
                          t["mobile"] + "ui_service/state", t["broadcast"] + "ui_service/state"])
             cur = m
-            st.update(connected=True, error="", last_msg=time.time())
+            agora = time.time()
+            # TV ligou: primeira conexao do processo ou volta depois de >= BOOT_OFF fora
+            if not st["caiu_em"] or agora - st["caiu_em"] >= BOOT_OFF:
+                st["boot_ate"] = agora + BOOT_JANELA
+            st.update(connected=True, error="", last_msg=agora, caiu_em=0.0)
             log("conectado na TV")
             time.sleep(0.5)
             publish("ui_service", "applist", "0")
@@ -125,6 +144,8 @@ def run():
             st["error"] = str(e)
         finally:
             cur = None
+            if st["connected"]:
+                st["caiu_em"] = time.time()
             st["connected"] = False
             if m:
                 m.stop()

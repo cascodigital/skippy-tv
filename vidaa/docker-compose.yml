@@ -16,7 +16,8 @@ services:
       SIDEE_HOME: /app/sideehome
       TV_HOST: <vidaa-tv-ip>                                # IP fixo da TV (reserva DHCP)
       CARDS: http://<docker-host-ip>:8099                   # server.public_url
-      SKIPPY_URL: http://<vidaa-host>:8780/skippy.html      # devices[].vidaa.web + /skippy.html
+      SKIPPY_URL: http://<vidaa-host>:8780/skippy.html      # devices[].vidaa.web + /skippy.html (ou qualquer pagina, ex. o painel tv4k)
+      VIGIA: home                                           # home = volta pro tile sempre; boot = so quando a TV liga
       PORT: "8781"
     ports: ["8781:8781"]
     volumes: ["./bridge:/app"]

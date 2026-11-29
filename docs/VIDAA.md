@@ -5,7 +5,8 @@ home screen, no file writes. What works, measured on a Hisense 55A60QUV (firmwar
 
 - the same Skippy Home as the Shield/Fire TV, as a **web page** opened by a **tile in the TV's app list**;
 - a **bridge** on the Docker host that talks to the TV over its remote-control MQTT (port 36669):
-  it opens the Skippy tile whenever the TV lands on VIDAA's home, and lets the page launch native apps
+  it opens the Skippy tile whenever the TV lands on VIDAA's home (or only when the TV is switched on, see
+  "Boot-only takeover" below), and lets the page launch native apps
   (Netflix, YouTube, Plex…) and switch HDMI inputs;
 - an **animated 4K background**: the page itself is capped at 1080p, but `<video>` goes to the hardware
   video plane, so a 3840x2160 loop behind the page is real 4K.
@@ -86,3 +87,24 @@ press Back.
 - Never copy an old `session.json` over the host's: the refresh token rotates. `deploy.sh` only copies it once.
 - The page is drawn at 1920x1080 and scaled with `zoom = innerWidth / 1920`.
 - `ponte.html` only grabs Back in a plain browser; the Android app (`?native=1`) keeps its own handler.
+
+## Boot-only takeover (`VIGIA=boot`)
+
+`VIGIA=home` (default) sends the TV back to the tile every time it lands on VIDAA's home. With `VIGIA=boot` the
+bridge opens the tile **once, when the TV is switched on**, and then leaves VIDAA's home alone, so the set boots
+into your page and the Home button gives the normal smart TV back. Used in the kitchen, where the tile opens a
+native-4K photo-frame panel instead of the Skippy home.
+
+"Switched on" is any of (measured on the 55A60QUV, 2026-11-29):
+- the TV leaves `fake_sleep_*`: switched off from the remote or Home Assistant it only blanks the screen and stays
+  on the MQTT link, reporting `statetype: fake_sleep_0`/`fake_sleep_1`;
+- a new MQTT connection after at least 30 s away (power cut, mains switch); the bridge's own reconnect every 6 h
+  does not count;
+- the bridge process starting.
+
+After that it waits up to 120 s for the TV to report its home (`statetype: remote_launcher`) and launches the tile.
+Measured: Home Assistant `media_player.turn_on` at 10:29:09, panel on screen at 10:29:13.
+
+**The tile opens the URL stored in it at pairing time**, not the `url` sent in `launchapp`. To point an existing
+tile somewhere else without pairing again, make the stored page redirect: `location.replace("/")` keeps it out of
+the history, so Back closes the player instead of looping.
