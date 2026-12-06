@@ -302,6 +302,13 @@ Adapting it to another house with an AI coding agent that has a shell and `adb` 
 - `adb shell dumpsys deviceidle whitelist` does not survive a clean reinstall of the app.
 - The cards image copies its files (no bind mount): every server change needs `deploy-cards.sh`.
 
+## Support
+
+Skippy TV is free and MIT-licensed, and always will be. If it made your TV feel like a starship bridge, you can buy me a coffee —
+entirely optional, nothing is gated.
+
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/cascodigital)
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
