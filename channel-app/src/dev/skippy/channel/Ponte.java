@@ -46,6 +46,7 @@ public class Ponte extends Activity implements SurfaceHolder.Callback, LiveCam.L
         surface.getHolder().addCallback(this);
         root.addView(surface, new FrameLayout.LayoutParams(1, 1));
 
+        WebView.setWebContentsDebuggingEnabled(true);   // CDP via adb forward localabstract:webview_devtools_remote_<pid>
         web = new WebView(this);
         web.setBackgroundColor(Color.TRANSPARENT);
         WebSettings s = web.getSettings();
@@ -60,12 +61,24 @@ public class Ponte extends Activity implements SurfaceHolder.Callback, LiveCam.L
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new Chrome());
         web.addJavascriptInterface(new Bridge(this), "Skippy");
-        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        final String url = getIntent().getStringExtra("url");   // outra página com a câmera por baixo (ex.: tela de música)
+        if (url != null) {
+            // tela de música: câmera POR CIMA da página (WebView 118 do Fire trava com iframe; furo/clip-path não precisa mais)
+            surface.setZOrderOnTop(true);
+            final String inject = getIntent().getStringExtra("inject");   // script extra (timers/campainha) carregado na página
+            if (inject != null) web.setWebViewClient(new Inject(inject));
+            // página desenhada em 1920x1080 e esticada: no Fire 4K (1,8 GB) o WebView em 4K esgota a memória (06/12/2026)
+            web.setInitialScale(100);
+            root.addView(web, new FrameLayout.LayoutParams(1920, 1080));
+            web.setPivotX(0); web.setPivotY(0);
+            float k = getResources().getDisplayMetrics().widthPixels / 1920f;
+            web.setScaleX(k); web.setScaleY(k);
+        } else root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
         setContentView(root);
 
         String focus = getIntent().getStringExtra("focus");
-        web.loadUrl(URL + "?native=1" + (focus != null ? "&focus=" + focus : ""));   // o servidor sabe o cômodo pelo IP
+        web.loadUrl(url != null ? url : URL + "?native=1" + (focus != null ? "&focus=" + focus : ""));   // o servidor sabe o cômodo pelo IP
         web.requestFocus();
     }
 
@@ -84,6 +97,14 @@ public class Ponte extends Activity implements SurfaceHolder.Callback, LiveCam.L
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.max(1, Math.round(w * W)), Math.max(1, Math.round(h * H)));
                 lp.leftMargin = Math.round(x * W); lp.topMargin = Math.round(y * H);
                 surface.setLayoutParams(lp);
+    }
+
+    static class Inject extends WebViewClient {
+        final String src;
+        Inject(String src) { this.src = src; }
+        @Override public void onPageFinished(WebView v, String u) {
+            v.evaluateJavascript("(function(){var s=document.createElement('script');s.src='" + src + "';document.head.appendChild(s)})()", null);
+        }
     }
 
     static class Chrome extends WebChromeClient {

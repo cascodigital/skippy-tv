@@ -93,6 +93,34 @@ def on_msg(_c, _u, msg):
             log("home da VIDAA -> Skippy" + (" (TV ligou)" if VIGIA == "boot" else ""))
 
 
+# Vigia de travamento: o navegador da Hisense congela de vez se o vídeo HLS some no meio (06/12/2026: render
+# reiniciado -> página parou de pedir qualquer coisa, imagem presa). Nada dentro da página se salva; daqui sim:
+# TV no tile Skippy e nenhum pedido de vídeo (logs de acesso do nginx em /state) há TRAVOU s -> Home + reabre o tile.
+TRAVOU = float(os.environ.get("TRAVOU", "60"))
+HLS_LOGS = ("/state/live.log", "/state/liveg.log")
+
+
+def vigia_travou():
+    while True:
+        time.sleep(10)
+        try:
+            tv = st["tv"] or {}
+            if not (st["connected"] and tv.get("statetype") == "app" and tv.get("appId") == SKIPPY["appId"]
+                    and not st.get("dormindo")):
+                continue
+            ult = max((os.path.getmtime(f) for f in HLS_LOGS if os.path.exists(f)), default=0)
+            now = time.time()
+            if now - ult > TRAVOU and now - st["last_launch"] > max(TRAVOU, 300):
+                st["last_launch"] = now
+                st["destravou"] = st.get("destravou", 0) + 1
+                log(f"TV no Skippy sem pedir video ha {now - ult:.0f}s (travou) -> Home + reabre")
+                publish("remote_service", "sendkey", "KEY_HOME")
+                time.sleep(4)
+                launch(SKIPPY["appId"], SKIPPY["name"], SKIPPY["url"])
+        except Exception as e:
+            log(f"vigia_travou: {e}")
+
+
 def connect():
     with client._OP_LOCK:
         s = client.Session().load_or_none()
@@ -208,5 +236,6 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=run, daemon=True).start()
+    threading.Thread(target=vigia_travou, daemon=True).start()
     log(f"API em :{PORT}")
     ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
