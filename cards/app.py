@@ -168,7 +168,7 @@ def card_episode(m, chip):
     glow_text(im, (58, H - 132), fit_text(d, sub, RAJ(40), 600), RAJ(40), fill=(215, 240, 255, 255), r=4)
     off, dur = m.get('viewOffset'), m.get('duration')
     if off and dur:
-        frac = off / dur; label = f'{int(frac * 100)}%  ·  FALTAM {max(1, int((dur - off) / 60000))} MIN'
+        frac = off / dur; label = f'{int(frac * 100)}%  //  FALTAM {max(1, int((dur - off) / 60000))} MIN'
     else:
         frac = 0; label = 'PRÓXIMO' if m['type'] == 'episode' else f"{int((dur or 0) / 60000)} MIN"
     progress(im, frac, label)
@@ -365,10 +365,18 @@ def light_action(lid, action, value=None):
     else:
         raise ValueError('acao')
 
-def card_camera():
-    snap = Image.open(io.BytesIO(get(f'{GO2RTC}/api/frame.jpeg?src={CAM["stream"]}', timeout=20))).convert('RGB')
-    bg = ImageOps.fit(snap, (W, H), Image.LANCZOS)
-    bg = Image.blend(bg, ImageOps.colorize(ImageOps.grayscale(bg), black=(3, 8, 18), white=(190, 235, 255)), 0.25).convert('RGBA')
+DEMO = '/data/demo_blur'   # existe = modo demo: câmera borrada em tudo que a home mostra (prints/vídeo do README)
+
+def cam_frame():
+    im = Image.open(io.BytesIO(get(f'{GO2RTC}/api/frame.jpeg?src={CAM["stream"]}', timeout=20))).convert('RGB')
+    return im.resize((im.width // 4, im.height // 4)).filter(ImageFilter.GaussianBlur(6)).resize(im.size, Image.LANCZOS) if os.path.exists(DEMO) else im
+
+def card_camera(bare=False):
+    if bare:   # só o HUD, foto transparente: a home do Shield põe o quadro ao vivo do go2rtc por baixo
+        bg = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    else:
+        bg = ImageOps.fit(cam_frame(), (W, H), Image.LANCZOS)
+        bg = Image.blend(bg, ImageOps.colorize(ImageOps.grayscale(bg), black=(3, 8, 18), white=(190, 235, 255)), 0.25).convert('RGBA')
     sh = Image.new('L', (W, H), 0); sd = ImageDraw.Draw(sh)
     for y in range(H):
         sd.line([(0, y), (W, y)], fill=int(210 * max(0, (y - H * 0.5) / (H * 0.5)) ** 1.4))
@@ -420,6 +428,150 @@ def card_lights(st):
     d.text((58, H - 88), 'OK para o painel // dimmer da sala no painel', font=ORB(20), fill=CYAN + (220,))
     return im
 
+# ---------- energia (painel solar; entidades em house.json → energy) ----------
+EN = HOUSE.get('energy', {})
+
+def energy_state():
+    def num(k):
+        e = EN.get(k)
+        if not e: return None
+        try: return float(hass(e)['state'])
+        except Exception: return None
+    cs = hass(EN['cycle_start'])['state'] if EN.get('cycle_start') else None
+    return {'now': num('solar_now'), 'today': num('solar_today'), 'yday': num('solar_yesterday'),
+            'month': num('solar_month'), 'cycle': num('cycle_balance'), 'cycle_start': cs if cs and cs[:2] == '20' else None}
+
+def br(x, nd=1):
+    return '--' if x is None else f'{x:.{nd}f}'.replace('.', ',')
+
+def card_energy(e, bare=False):
+    wall = Image.open(WALL).convert('RGB')
+    bg = wall.crop((1100, 700, 1100 + 2200, 700 + 1238)).resize((W, H), Image.LANCZOS).convert('RGBA')
+    bg.alpha_composite(Image.new('RGBA', (W, H), NAVY + (165,)))
+    GOLD = (255, 200, 80)
+    im = frame(bg, 'ENERGIA // SOLAR')
+    d = dr(im)
+    now = e['now']; peak = float(EN.get('peak_kw', 5))
+    frac = 0 if now is None else max(0.0, min(1.0, now / peak))
+    sol = now is not None and now >= 0.05
+    if not bare:
+        # reator: arco de 240° com o kW de agora
+        cx, cy, R = 225, 285, 150
+        box = [cx - R, cy - R, cx + R, cy + R]
+        d.arc(box, 150, 390, fill=(40, 70, 100, 255), width=22)
+        for i in range(25):   # marcas
+            a = __import__('math').radians(150 + i * 10)
+            r1, r2 = R + 18, R + (30 if i % 6 == 0 else 24)
+            m = __import__('math')
+            d.line([(cx + r1 * m.cos(a), cy + r1 * m.sin(a)), (cx + r2 * m.cos(a), cy + r2 * m.sin(a))], fill=CYAN + (120,), width=2)
+        if frac > 0.005:
+            g = Image.new('RGBA', im.size, (0, 0, 0, 0))
+            ImageDraw.Draw(g).arc(box, 150, 150 + 240 * frac, fill=GOLD + (220,), width=34)
+            im.alpha_composite(g.filter(ImageFilter.GaussianBlur(14)))
+            d.arc(box, 150, 150 + 240 * frac, fill=GOLD + (255,), width=22)
+        big = br(now, 2 if now is not None and now < 1 else 1)
+        f = RAJB(112); tw = d.textlength(big, font=f)
+        glow_text(im, (cx - tw / 2, cy - 92), big, f, glow=GOLD if sol else CYAN, r=10)
+        lab = 'kW AGORA' if sol else ('PAINEL DORMINDO' if now is not None else 'SEM SINAL')
+        f2 = ORB(20); tw = d.textlength(lab, font=f2)
+        d.text((cx - tw / 2, cy + 40), lab, font=f2, fill=(GOLD if sol else CYAN) + (230,))
+    # direita: hoje x ontem, mês, ciclo
+    x = 470
+    d.line([(x - 30, 110), (x - 30, 430)], fill=CYAN + (90,), width=2)
+    d.text((x, 104), 'GEROU HOJE', font=ORB(20), fill=CYAN + (200,))
+    if not bare:
+        glow_text(im, (x, 122), br(e['today']), RAJB(104), r=8)
+        tw = d.textlength(br(e['today']), font=RAJB(104))
+        d.text((x + tw + 12, 178), 'kWh', font=RAJ(40), fill=(215, 240, 255, 255))
+    mx = max(e['today'] or 0, e['yday'] or 0, 0.1); bw = 300
+    for i, (nm, v, col) in enumerate((('HOJE', e['today'], GOLD), ('ONTEM', e['yday'], (120, 160, 200)))):
+        y = 262 + i * 38
+        d.text((x, y - 4), nm, font=ORB(16), fill=(200, 225, 245, 230))
+        if bare: continue
+        d.rounded_rectangle([x + 92, y, x + 92 + bw, y + 16], 8, fill=(30, 55, 85, 255))
+        if v: d.rounded_rectangle([x + 92, y, x + 92 + max(16, bw * v / mx), y + 16], 8, fill=col + (255,))
+        d.text((x + 102 + bw, y - 8), br(v), font=RAJB(28), fill=(235, 250, 255, 255))
+    y = 352
+    d.text((x, y), f'MÊS  {br(e["month"], 0)} kWh', font=RAJB(34), fill=(235, 250, 255, 255))
+    cyc = e['cycle']
+    if cyc is not None:
+        ds = ''
+        if e.get('cycle_start'):
+            ds = '  //  DESDE ' + '/'.join(reversed(e['cycle_start'][:10].split('-')[1:]))
+        word = 'SOBRANDO' if cyc >= 0 else 'FALTANDO'
+        d.text((x, y + 46), f'SALDO DESDE A ÚLTIMA LEITURA REAL' if not ds else f'SALDO{ds}  //  LEITURA REAL', font=ORB(16), fill=CYAN + (200,))
+        d.text((x, y + 66), f'{word} {br(abs(cyc), 0)} kWh', font=RAJB(34), fill=(GOLD if cyc >= 0 else (255, 110, 120)) + (255,))
+    d.text((58, H - 70), 'OK para o painel de energia', font=ORB(18), fill=CYAN + (220,))
+    return im
+
+def backdrop(m):
+    # fundo do "modo cinema" da home: arte da série/filme pelo proxy /plex/img (só caminho de arte do Plex passa)
+    a = m.get('grandparentArt') or m.get('art')
+    return f"{PUBLIC}/plex/img?{urllib.parse.urlencode({'u': a, 'w': 800, 'h': 450})}" if a else ''
+
+# ---------- páginas /tempo e /energia (abertas pela Activity Page a partir dos cards) ----------
+def hass_post(path, body, timeout=15):
+    req = urllib.request.Request(f'{HASS}{path}', data=json.dumps(body).encode(), method='POST',
+                                 headers={'Authorization': f'Bearer {HASS_TOKEN}', 'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+def hass_hist(entity, start_utc, end_utc=None):
+    q = urllib.parse.urlencode({'filter_entity_id': entity, 'minimal_response': '', 'no_attributes': '', **({'end_time': end_utc} if end_utc else {})})
+    j = json.loads(get(f'{HASS}/api/history/period/{start_utc}?{q}', {'Authorization': f'Bearer {HASS_TOKEN}'}, 20))
+    return j[0] if j else []
+
+_pc = {}
+def cached(key, ttl, fn):
+    v = _pc.get(key)
+    if v and time.time() - v[0] < ttl: return v[1]
+    val = fn(); _pc[key] = (time.time(), val); return val
+
+def tempo_data():
+    def build():
+        CL = HOUSE['climate']; W_ = CL['weather']
+        def fc(t):
+            try: return hass_post('/api/services/weather/get_forecasts?return_response', {'entity_id': W_, 'type': t})['service_response'][W_]['forecast']
+            except Exception as e: print('forecast', t, e, flush=True); return []
+        w = hass(W_); a = w.get('attributes', {})
+        def num(e):
+            try: return float(hass(e)['state'])
+            except Exception: return None
+        ch = hass('sensor.chuva_poa')
+        sun = hass('sun.sun').get('attributes', {})
+        return {'location': CL.get('location'), 'cond': w.get('state'), 'cond_pt': COND.get(w.get('state'), (w.get('state') or '').upper()),
+                'attr': {k: a.get(k) for k in ('temperature', 'humidity', 'wind_speed', 'wind_bearing', 'uv_index', 'pressure', 'cloud_coverage', 'dew_point')},
+                't_rua': num(CL['outdoor_temp']), 'u_rua': num(CL['outdoor_hum']), 't_sala': num(CL['indoor_temp']), 'u_sala': num(CL['indoor_hum']),
+                'sunrise': sun.get('next_rising'), 'sunset': sun.get('next_setting'), 'sun_up': hass('sun.sun').get('state') == 'above_horizon',
+                'daily': fc('daily')[:7], 'hourly': fc('hourly')[:25],
+                'chuva': {'pct': ch.get('state'), **{k: ch.get('attributes', {}).get(k) for k in ('dias', 'proximas_24h_3h', 'radar', 'atualizado')}}}
+    return cached('tempo', 300, build)
+
+def energia_data():
+    from datetime import datetime, timedelta, timezone
+    e = energy_state()
+    def curve():
+        now = datetime.now(quips.TZ); mid = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        pts = []
+        for x in hass_hist(EN['solar_now'], mid.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')):
+            try: pts.append([datetime.fromisoformat(x['last_changed']).astimezone(quips.TZ).timestamp(), float(x['state'])])
+            except Exception: pass
+        b = {}   # balde de 10 min, média
+        for t, v in pts: b.setdefault(int(t // 600) * 600, []).append(v)
+        cur = [[t, round(sum(v) / len(v), 3)] for t, v in sorted(b.items())]
+        days = {}
+        start = (mid - timedelta(days=7)).astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        for x in hass_hist(EN['solar_today'], start, datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')):   # sem end_time o HASS corta em 24 h
+            try:
+                d = datetime.fromisoformat(x['last_changed']).astimezone(quips.TZ).strftime('%Y-%m-%d'); v = float(x['state'])
+                days[d] = max(days.get(d, 0), v)
+            except Exception: pass
+        return {'curve': cur, 'days': sorted(days.items())[-7:]}
+    return {**e, **cached('energia_hist', 120, curve), 'peak': float(EN.get('peak_kw', 5))}
+
+def page_intent(path):
+    return f'intent:#Intent;component=dev.skippy.channel/.Page;S.path={path};end'
+
 def ponte_intent(focus):
     return f'intent:#Intent;component=dev.skippy.channel/.Ponte;S.focus={focus};end'
 
@@ -432,8 +584,8 @@ def render():
     def save(im, name):
         fn = f'{name}-{ts}.png'; im.save(f'{OUT}/{fn}', optimize=True); return f'{PUBLIC}/c/{fn}'
     try:
-        cards.append({'id': 'status', 'title': 'Ponte · Sala', 'desc': 'Skippy // Elder AI', 'img': save(card_status(), 'status'),
-                      'intent': ponte_intent('luzes')})
+        cards.append({'id': 'status', 'title': 'Ponte · Sala', 'desc': 'OK para a previsão do tempo e o radar', 'img': save(card_status(), 'status'),
+                      'intent': ponte_intent('luzes'), 'go': page_intent('/tempo')})
     except Exception as e:
         print('status', e, flush=True)
     try:
@@ -451,6 +603,7 @@ def render():
         print('plexorb', e, flush=True)
     try:
         cards.append({'id': 'camera', 'title': CAM['title'], 'desc': 'Ao vivo · OK para abrir', 'img': save(card_camera(), 'camera'),
+                      'live': {'kind': 'cam', 'over': save(card_camera(True), 'camover'), 'snap': f"{PUBLIC}/camblur.jpg?x=1" if os.path.exists(DEMO) else f"{GO2RTC}/api/frame.jpeg?src={CAM['stream']}"},
                       'intent': ponte_intent('camera')})
     except Exception as e:
         print('camera', e, flush=True)
@@ -461,17 +614,27 @@ def render():
                       'img': save(card_lights(st), 'luzes'), 'intent': ponte_intent('luzes')})
     except Exception as e:
         print('luzes', e, flush=True)
+    if EN.get('solar_now'):
+        try:
+            en = energy_state()
+            cards.append({'id': 'energia', 'title': 'Energia · Painel solar',
+                          'desc': f"Gerou {br(en['today'])} kWh hoje · agora {br(en['now'], 2)} kW",
+                          'img': save(card_energy(en), 'energia'), 'intent': page_intent('/energia'),
+                          'live': {'kind': 'energy', 'over': save(card_energy(en, True), 'enover'), 'peak': float(EN.get('peak_kw', 5)),
+                                   **{k: en[k] for k in ('now', 'today', 'yday')}}})
+        except Exception as e:
+            print('energia', e, flush=True)
     try:
         for m in plex_json('/hubs/continueWatching/items', includeImages=1).get('Metadata', [])[:7]:
             try:
                 ep = f"T{m.get('parentIndex', '?')} · E{m.get('index', '?')} — {m['title']}" if m['type'] == 'episode' else str(m.get('year', ''))
-                cards.append({'id': 'cw' + m['ratingKey'], 'title': m.get('grandparentTitle') or m['title'], 'desc': ep,
+                cards.append({'id': 'cw' + m['ratingKey'], 'title': re.sub(r'\s*\(\d{4}\)$', '', m.get('grandparentTitle') or m['title']), 'desc': ep, 'art': backdrop(m),
                               'img': save(card_episode(m, 'CONTINUAR'), 'cw' + m['ratingKey']), 'intent': plex_intent(m)})
             except Exception as e:
                 print('cw', m.get('title'), e, flush=True)
         for m in plex_json('/hubs/home/recentlyAdded', type=1, count=3, includeImages=1).get('Metadata', [])[:3]:
             try:
-                cards.append({'id': 'new' + m['ratingKey'], 'title': m['title'],
+                cards.append({'id': 'new' + m['ratingKey'], 'title': m['title'], 'art': backdrop(m),
                               'desc': f"Novo no Plex · {m.get('year', '')} · {int((m.get('duration') or 0) / 60000)} min",
                               'img': save(card_episode(m, 'NOVO NO PLEX'), 'new' + m['ratingKey']), 'intent': plex_intent(m)})
             except Exception as e:
@@ -519,9 +682,20 @@ class Handler(BaseHTTPRequestHandler):
             if node == 'sala' and 'home=1' not in self.path:   # Projectivy: fala e órbita viram cards (a home própria mostra ao vivo)
                 extra = [c for c in (state.get('quote_sala'), state.get('plex_sala')) if c]
                 f = dict(f, cards=extra + f['cards'])
+            # sala com home própria: energia no lugar das luzes (luzes seguem no painel Ponte); resto: sem energia
+            swap = node == 'sala' and 'home=1' in self.path and any(c['id'] == 'energia' for c in f['cards'])
+            f = dict(f, cards=[c for c in f['cards'] if c['id'] != ('luzes' if swap else 'energia')])
             body = json.dumps(f, ensure_ascii=False).encode(); ct = 'application/json'
         elif p.startswith('/c/') and '/' not in p[3:] and os.path.exists(OUT + '/' + p[3:]):
             body = open(OUT + '/' + p[3:], 'rb').read(); ct = 'image/png'
+        elif p == '/camblur.jpg' and os.path.exists(DEMO):
+            b = io.BytesIO(); cam_frame().save(b, 'JPEG', quality=80); body = b.getvalue(); ct = 'image/jpeg'
+        elif p in ('/tempo', '/energia'):
+            body = open(APPD + p + '.html', encoding='utf-8').read().encode(); ct = 'text/html; charset=utf-8'
+        elif p == '/api/tempo':
+            body = json.dumps(tempo_data(), ensure_ascii=False).encode(); ct = 'application/json'
+        elif p == '/api/energia':
+            body = json.dumps(energia_data(), ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/health':
             body = b'ok'; ct = 'text/plain'
         elif p == '/ponte':

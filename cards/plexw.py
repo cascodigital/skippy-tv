@@ -17,7 +17,7 @@ def img(path, w=200, h=300):
 
 def _item(m, kind):
     ep = m['type'] == 'episode'
-    show = m.get('grandparentTitle') if ep else m.get('title')
+    show = re.sub(r'\s*\(\d{4}\)$', '', (m.get('grandparentTitle') if ep else m.get('title')) or '')   # "Scrubs (2026)" -> "Scrubs"
     off, dur = m.get('viewOffset') or 0, m.get('duration') or 0
     return {
         'kind': kind, 'key': m['ratingKey'], 'show': show,

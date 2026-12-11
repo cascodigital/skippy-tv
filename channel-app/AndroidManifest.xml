@@ -18,6 +18,8 @@
     </activity>
     <activity android:name=".Ponte" android:exported="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
               android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize" android:hardwareAccelerated="true"/>
+    <activity android:name=".Page" android:exported="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+              android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize" android:hardwareAccelerated="true"/>
     <activity android:name=".Home" android:exported="true" android:launchMode="singleTask" android:excludeFromRecents="true"
               android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:stateNotNeeded="true"
               android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize">

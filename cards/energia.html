@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Skippy // Energia</title>
+<style>
+@font-face { font-family: Orb; src: url(/static/Orbitron.ttf); }
+@font-face { font-family: Raj; src: url(/static/Rajdhani-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: Raj; src: url(/static/Rajdhani-Bold.ttf); font-weight: 700; }
+:root { --cyan: #5ce1ff; --gold: #ffc850; --ink: #e6f8ff; --mute: #7d97b2; --navy: #050b14; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--navy); color: var(--ink); font-family: Raj, sans-serif; }
+#bg { position: absolute; inset: 0; background: url(/static/wallpaper.jpg) center/cover; opacity: .32; }
+#bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 22% 55%, rgba(255,200,80,.10), rgba(5,11,20,.92) 70%); }
+.hud { position: absolute; border: 1px solid rgba(92,225,255,.22); background: linear-gradient(160deg, rgba(10,24,44,.72), rgba(5,11,22,.62));
+       clip-path: polygon(28px 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%, 0 28px); }
+.hud::before { content: ''; position: absolute; left: 40px; top: 0; width: 160px; height: 4px; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+.chip { font-family: Orb; font-size: 17px; letter-spacing: 3px; color: var(--cyan); }
+.chip::before { content: '■ '; font-size: 12px; vertical-align: 2px; }
+#top { position: absolute; left: 80px; width: 1760px; top: 44px; display: flex; justify-content: space-between; align-items: baseline; }
+#top h1 { font-family: Orb; font-weight: 500; font-size: 26px; letter-spacing: 6px; color: var(--gold); }
+#clk { font-family: Orb; font-size: 40px; text-shadow: 0 0 18px rgba(92,225,255,.4); }
+#say { position: absolute; left: 80px; top: 96px; width: 1760px; font-size: 30px; color: #cfe8fb; text-shadow: 0 2px 10px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#say b { font-family: Orb; font-weight: 500; font-size: 15px; letter-spacing: 4px; color: var(--gold); margin-right: 14px; vertical-align: 4px; }
+
+#reactor { left: 80px; top: 160px; width: 720px; height: 870px; }
+#reactor svg { position: absolute; left: 0; top: 40px; }
+#kw { position: absolute; left: 0; width: 720px; top: 330px; text-align: center; font: 700 170px/1 Raj; }
+#kw.sol { text-shadow: 0 0 30px rgba(255,200,80,.85), 0 0 70px rgba(255,200,80,.35); }
+#kw:not(.sol) { text-shadow: 0 0 26px rgba(92,225,255,.6); }
+#kwl { position: absolute; left: 0; width: 720px; top: 520px; text-align: center; font-family: Orb; font-size: 24px; letter-spacing: 4px; color: var(--gold); }
+#kwl.zz { color: var(--cyan); animation: breathe 3.2s ease-in-out infinite; }
+#pk { position: absolute; left: 0; width: 720px; top: 568px; text-align: center; font-size: 26px; color: #a9c9e2; }
+#sum { position: absolute; left: 40px; right: 40px; bottom: 36px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.st { background: rgba(92,225,255,.06); border: 1px solid rgba(92,225,255,.18); border-radius: 12px; padding: 12px 14px; }
+.st i { display: block; font-style: normal; font-family: Orb; font-size: 12px; letter-spacing: 2px; color: var(--mute); }
+.st b { font: 700 40px/1.15 Raj; } .st b small { font-size: 20px; color: #a9c9e2; margin-left: 4px; }
+.st.gold b { color: var(--gold); } .st.red b { color: #ff7080; }
+
+#dayc { left: 840px; top: 160px; width: 1000px; height: 470px; }
+#dayc svg { position: absolute; left: 30px; top: 60px; }
+#week { left: 840px; top: 660px; width: 1000px; height: 370px; }
+#week svg { position: absolute; left: 30px; top: 60px; }
+.arc { transition: stroke-dashoffset 2s cubic-bezier(.2,.8,.2,1) .2s; }
+.glow { animation: pulse 2.6s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: .35; } 50% { opacity: .95; } }
+.comet { transform-origin: 360px 360px; animation: comet 3.2s cubic-bezier(.45,0,.25,1) 2.2s infinite; opacity: 0; }
+@keyframes comet { 0% { transform: rotate(0); opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { transform: rotate(var(--sw)); opacity: 0; } }
+.core { transform-origin: 360px 360px; animation: spin 40s linear infinite; }
+.core2 { transform-origin: 360px 360px; animation: spin 26s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.zz { animation: breathe 3.2s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+.wbar { transform-origin: bottom; transform-box: fill-box; animation: grow 1.2s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes grow { from { transform: scaleY(0); } }
+.nowdot { animation: ping 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ping { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="top"><h1>ENERGIA // PAINEL SOLAR</h1><div id="clk"></div></div>
+<div id="say"><b>SKIPPY //</b><span id="sayt">Lendo o telhado…</span></div>
+<div id="reactor" class="hud"><div class="chip" style="position:absolute;left:40px;top:26px">REATOR // AGORA</div><svg id="rs" width="720" height="720" viewBox="0 0 720 720"></svg>
+  <div id="kw"><span>0</span></div><div id="kwl"></div><div id="pk"></div><div id="sum"></div></div>
+<div id="dayc" class="hud"><div class="chip" style="position:absolute;left:40px;top:26px">GERAÇÃO DE HOJE // kW AO LONGO DO DIA</div><svg id="ds" width="940" height="390"></svg></div>
+<div id="week" class="hud"><div class="chip" style="position:absolute;left:40px;top:26px">ÚLTIMOS 7 DIAS // kWh POR DIA</div><svg id="ws" width="940" height="290"></svg></div>
+<script>
+const $ = id => document.getElementById(id);
+const TZ = 'America/Sao_Paulo';
+const vir = (x, nd = 1) => x == null || isNaN(x) ? '--' : (+x).toFixed(nd).replace('.', ',');
+const tick = () => { $('clk').textContent = new Date().toLocaleTimeString('pt-BR', {timeZone: TZ, hour: '2-digit', minute: '2-digit'}); };
+tick(); setInterval(tick, 5000);
+function countUp(el, v, nd, ms) {
+  if (v == null) { el.firstChild.textContent = '--'; return; }
+  const from = parseFloat((el.firstChild.textContent || '0').replace(',', '.')) || 0, t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    el.firstChild.textContent = vir(from + (v - from) * e, nd); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+let built = false, LEN = 0;
+function reactor(E) {
+  const cx = 360, cy = 360, R = 260; LEN = 2 * Math.PI * R * 240 / 360;
+  const pt = (a, r = R) => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+  const frac = E.now == null ? 0 : Math.max(0, Math.min(1, E.now / E.peak)), sol = E.now != null && E.now >= 0.05;
+  if (!built) {
+    const [x0, y0] = pt(150), [x1, y1] = pt(390), d = `M${x0} ${y0} A${R} ${R} 0 1 1 ${x1} ${y1}`;
+    let ticks = '';
+    for (let i = 0; i <= 50; i++) { const a = 150 + i * 4.8, big = i % 10 === 0, [ax, ay] = pt(a, R + 28), [bx, by] = pt(a, R + (big ? 50 : 38));
+      ticks += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="rgba(92,225,255,${big ? .8 : .35})" stroke-width="${big ? 3 : 2}"/>`;
+      if (big) { const [tx, ty] = pt(a, R + 74); ticks += `<text x="${tx}" y="${ty + 7}" fill="#7d97b2" font-family="Orb" font-size="17" text-anchor="middle">${vir(E.peak * i / 50, 0)}</text>`; } }
+    const [hx, hy] = pt(150);
+    $('rs').innerHTML = `<defs><filter id="bl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+        <radialGradient id="cg"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffd77a"/><stop offset="1" stop-color="rgba(255,200,80,0)"/></radialGradient>
+        <radialGradient id="cr"><stop offset="0" stop-color="rgba(255,200,80,.22)"/><stop offset="1" stop-color="rgba(255,200,80,0)"/></radialGradient></defs>
+      <circle cx="${cx}" cy="${cy}" r="190" fill="url(#cr)" id="corefill"/>
+      <g class="core"><circle cx="${cx}" cy="${cy}" r="200" fill="none" stroke="rgba(92,225,255,.25)" stroke-width="1.5" stroke-dasharray="4 14"/></g>
+      <g class="core2"><circle cx="${cx}" cy="${cy}" r="176" fill="none" stroke="rgba(255,200,80,.25)" stroke-width="2" stroke-dasharray="40 30 6 30"/></g>
+      ${ticks}
+      <path id="trk" d="${d}" fill="none" stroke="#28465f" stroke-width="34" stroke-linecap="round"/>
+      <path class="arc glow" d="${d}" fill="none" stroke="#ffc850" stroke-width="50" stroke-linecap="round" filter="url(#bl)" stroke-dasharray="${LEN}" stroke-dashoffset="${LEN}"/>
+      <path class="arc" d="${d}" fill="none" stroke="#ffc850" stroke-width="34" stroke-linecap="round" stroke-dasharray="${LEN}" stroke-dashoffset="${LEN}"/>
+      <g class="comet" id="comet"><circle cx="${hx}" cy="${hy}" r="34" fill="url(#cg)"/></g>`;
+    built = true;
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#rs .arc').forEach(a => a.style.strokeDashoffset = LEN * (1 - frac))));
+  const cm = $('comet'); cm.style.setProperty('--sw', (240 * frac).toFixed(1) + 'deg'); cm.style.display = sol ? '' : 'none';
+  $('trk').classList.toggle('zz', !sol); $('corefill').style.opacity = sol ? .4 + .6 * frac : .15;
+  $('kw').className = sol ? 'sol' : ''; countUp($('kw'), E.now, E.now != null && E.now < 1 ? 2 : 1, 1600);
+  $('kwl').className = sol ? '' : 'zz'; $('kwl').textContent = sol ? 'kW AGORA' : (E.now == null ? 'SEM SINAL' : 'PAINEL DORMINDO');
+}
+function dayCurve(E) {
+  const svg = $('ds'), W = 900, H = 330, c = E.curve || [];
+  const d0 = new Date(); const base = new Date(d0.toLocaleDateString('sv-SE', {timeZone: TZ}) + 'T00:00:00-03:00').getTime() / 1000;
+  const t0 = base + 5 * 3600, t1 = base + 21 * 3600;
+  const X = t => 40 + (t - t0) / (t1 - t0) * (W - 60), mx = Math.max(E.peak * .8, ...c.map(p => p[1]), .5), Y = v => 20 + (1 - v / mx) * (H - 60);
+  const pts = c.filter(p => p[0] >= t0 && p[0] <= t1);
+  let grid = '';
+  for (let h = 6; h <= 20; h += 2) grid += `<line x1="${X(base + h * 3600)}" y1="20" x2="${X(base + h * 3600)}" y2="${H - 40}" stroke="rgba(92,225,255,.08)"/><text x="${X(base + h * 3600)}" y="${H - 14}" fill="#7d97b2" font-family="Orb" font-size="14" text-anchor="middle">${h}H</text>`;
+  for (let k = 1; k <= 4; k++) { const v = mx * k / 4; grid += `<line x1="40" y1="${Y(v)}" x2="${W - 20}" y2="${Y(v)}" stroke="rgba(92,225,255,.08)"/><text x="30" y="${Y(v) + 5}" fill="#7d97b2" font-family="Raj" font-size="18" text-anchor="end">${vir(v, 1)}</text>`; }
+  if (!pts.length) { svg.innerHTML = grid + `<text x="${W / 2}" y="${H / 2}" fill="#7d97b2" font-family="Orb" font-size="18" text-anchor="middle">SEM DADO DE HOJE</text>`; return; }
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ');
+  const area = line + ` L${X(pts[pts.length - 1][0])} ${H - 40} L${X(pts[0][0])} ${H - 40} Z`;
+  const pk = pts.reduce((a, b) => b[1] > a[1] ? b : a), last = pts[pts.length - 1];
+  const hm = t => new Date(t * 1000).toLocaleTimeString('pt-BR', {timeZone: TZ, hour: '2-digit', minute: '2-digit'});
+  svg.innerHTML = `<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,200,80,.55)"/><stop offset="1" stop-color="rgba(255,200,80,0)"/></linearGradient>
+      <clipPath id="rv"><rect x="0" y="0" width="0" height="${H}"><animate attributeName="width" from="0" to="${W}" dur="2.2s" fill="freeze" calcMode="spline" keySplines=".2 .8 .2 1" keyTimes="0;1"/></rect></clipPath></defs>
+    ${grid}<g clip-path="url(#rv)"><path d="${area}" fill="url(#ag)"/><path d="${line}" fill="none" stroke="#ffc850" stroke-width="3.5" stroke-linejoin="round" style="filter: drop-shadow(0 0 6px #ffc850)"/>
+    <line x1="${X(pk[0])}" y1="${Y(pk[1])}" x2="${X(pk[0])}" y2="${H - 40}" stroke="rgba(255,200,80,.4)" stroke-dasharray="4 6"/>
+    <text x="${X(pk[0])}" y="${Y(pk[1]) - 14}" fill="#ffc850" font-family="Raj" font-weight="700" font-size="24" text-anchor="middle">pico ${vir(pk[1], 2)} kW · ${hm(pk[0])}</text></g>
+    <circle class="nowdot" cx="${X(last[0])}" cy="${Y(last[1])}" r="7" fill="#5ce1ff"/><circle cx="${X(last[0])}" cy="${Y(last[1])}" r="6" fill="#5ce1ff"/>`;
+  $('pk').innerHTML = `pico de hoje <b style="color:#ffc850">${vir(pk[1], 2)} kW</b> às ${hm(pk[0])}`;
+}
+function week(E) {
+  const svg = $('ws'), W = 900, H = 250, ds = E.days || [];
+  if (!ds.length) { svg.innerHTML = '<text x="450" y="120" fill="#7d97b2" font-family="Orb" font-size="18" text-anchor="middle">SEM HISTÓRICO</text>'; return; }
+  const mx = Math.max(...ds.map(d => d[1]), 1), bw = (W - 40) / ds.length, hoje = new Date().toLocaleDateString('sv-SE', {timeZone: TZ});
+  const DS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+  const med = ds.reduce((a, d) => a + d[1], 0) / ds.length, ym = H - 50 - med / mx * (H - 100);
+  svg.innerHTML = `<defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ce1ff"/><stop offset="1" stop-color="#1b4a6e"/></linearGradient>
+      <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd77a"/><stop offset="1" stop-color="#b07a10"/></linearGradient></defs>`
+    + ds.map(([d, v], i) => { const h = Math.max(4, v / mx * (H - 100)), x = 20 + i * bw + 14, y = H - 50 - h, eh = d === hoje;
+      return `<rect class="wbar" style="animation-delay:${i * 90}ms" x="${x}" y="${y}" width="${bw - 28}" height="${h}" rx="8" fill="url(#${eh ? 'bg2' : 'bg1'})" opacity="${eh ? 1 : .8}"/>
+        <text x="${x + (bw - 28) / 2}" y="${y - 10}" fill="${eh ? '#ffc850' : '#e6f8ff'}" font-family="Raj" font-weight="700" font-size="26" text-anchor="middle">${vir(v, 1)}</text>
+        <text x="${x + (bw - 28) / 2}" y="${H - 20}" fill="${eh ? '#ffc850' : '#7d97b2'}" font-family="Orb" font-size="14" text-anchor="middle">${eh ? 'HOJE' : DS[new Date(d + 'T12:00').getDay()]}</text>`; }).join('')
+    + `<line x1="20" y1="${ym}" x2="${W - 20}" y2="${ym}" stroke="rgba(255,255,255,.35)" stroke-dasharray="6 8"/><text x="${W - 20}" y="18" fill="#a9c9e2" font-family="Raj" font-size="22" text-anchor="end">média ${vir(med, 1)} kWh/dia  ┄</text>`;
+}
+function skippy(E) {
+  const ds = E.days || [], med = ds.length ? ds.reduce((a, d) => a + d[1], 0) / ds.length : 0, hr = +new Date().toLocaleString('en-GB', {timeZone: TZ, hour: '2-digit', hour12: false});
+  let f;
+  if (E.now != null && E.now >= 3) f = `${vir(E.now)} kW entrando agora. O sol trabalha, a CEEE chora, eu supervisiono.`;
+  else if (E.today != null && med && E.today > med * 1.3) f = `${vir(E.today)} kWh hoje, acima da média da semana (${vir(med)}). Dia de rei solar.`;
+  else if (E.today != null && med && hr >= 16 && E.today < med * .6) f = `Só ${vir(E.today)} kWh hoje contra ${vir(med)} de média. O céu boicotou o telhado.`;
+  else if (E.now != null && E.now < .05) f = `Painel dormindo. Hoje ele rendeu ${vir(E.today)} kWh. Daqui pra frente quem paga é a tomada.`;
+  else f = `Média da semana: ${vir(med)} kWh por dia. Eu calculo, tu economiza. Parceria justa.`;
+  $('sayt').textContent = f;
+}
+async function load() {
+  let E; try { E = await (await fetch('/api/energia', {cache: 'no-store'})).json(); } catch (e) { $('sayt').textContent = 'Sem contato com o servidor. O sol continua lá, eu acho.'; return; }
+  reactor(E);
+  if (!load.once) { dayCurve(E); week(E); load.once = true; }
+  const cyc = E.cycle, ds = E.cycle_start ? E.cycle_start.slice(8, 10) + '/' + E.cycle_start.slice(5, 7) : '';
+  $('sum').innerHTML = `<div class="st gold"><i>HOJE</i><b>${vir(E.today)}<small>kWh</small></b></div><div class="st"><i>MÊS</i><b>${vir(E.month, 0)}<small>kWh</small></b></div>`
+    + `<div class="st ${cyc >= 0 ? 'gold' : 'red'}"><i>SALDO DESDE ${ds || 'LEITURA'}</i><b>${cyc == null ? '--' : (cyc >= 0 ? '+' : '−') + vir(Math.abs(cyc), 0)}<small>kWh</small></b></div>`;
+  skippy(E);
+}
+load(); setInterval(load, 30000);
+setInterval(() => { load.once = false; }, 10 * 60 * 1000);   // curva e semana redesenham a cada 10 min
+</script>
+</body>
+</html>

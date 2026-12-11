@@ -49,6 +49,27 @@ allow-listed proxy (`/library/metadata/<id>/(thumb|art)/<n>` only), so the Plex 
 launcher shows it as a round glass capsule with the poster in a progress ring and a slowly orbiting dot; slides
 change every 9 s. With Projectivy the same data becomes a card (`card_plex`).
 
+### Live cards, cinema mode and card pages (2026-12-10)
+
+- The feed can carry `live` on a card: `{kind: 'cam', over, snap}` or `{kind: 'energy', over, now, today, yday, peak}`.
+  `over` is the same card rendered with `bare=True` (HUD only, transparent where the live part goes); `img` stays the
+  full static card for older clients (Fire TV, Projectivy). The home stacks a live layer under or over `over`:
+  the go2rtc frame (`/api/frame.jpeg`) re-fetched every 5 s with a crossfade, only while the home is visible
+  (`onPause` → `window.onAway`), or an SVG reactor whose arc, comet and numbers animate in CSS.
+- The solar card replaces the lights card only for a room whose own launcher asks (`node == sala` and `home=1`);
+  every other client keeps the lights card. Lights stay reachable on the Bridge panel.
+- Cinema mode: Plex cards carry `art` (Plex art through `/plex/img`); focusing one cross-fades two full-screen
+  layers over the video wallpaper, with a slow Ken Burns zoom and a navy veil for legibility. The dock keeps the
+  plain wallpaper on purpose.
+- Card pages: a card may carry `go` (an intent the new home prefers over `intent`). `/tempo` and `/energia` are
+  server pages opened in `Page.java`, a bare 1920x1080 WebView scaled to the screen. Home Assistant's
+  `/api/history/period/<start>` stops at start + 24 h unless `end_time` is given (the 7-day chart showed one day).
+  The radar centre comes from `house.json` → `climate.location`, never from the page (the repo is public).
+- CPU on the Shield (app + WebView, of 400 %): 86-124 % without the CSS animations, 114-148 % with them; most of it
+  is the video wallpaper. A shine sweeping the focused card was removed: it looked heavy and added nothing.
+- Media for the README is captured in "demo mode": while `/data/demo_blur` exists the server blurs every camera
+  frame it hands out (card image and the live tile via `/camblur.jpg`). Remove the file afterwards.
+
 ## Shield with Projectivy (lighter option)
 
 - Launcher: Projectivy 4.72 (Premium) with the animated MP4 as wallpaper and the Skippy icon pack.

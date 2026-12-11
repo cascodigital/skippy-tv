@@ -6,9 +6,10 @@ A sci-fi "starship bridge" home screen for Android TV, Fire TV and Hisense VIDAA
 
 ![Demo on the NVIDIA Shield](docs/screenshots/demo.gif)
 
-<sub>Screen capture from the living-room NVIDIA Shield (1080p, shortened): home, cards, the Bridge panel with the
-live camera, and the Konami-code hyperspace jump. The street camera picture is blurred in all published media.
-Full 43-second recording at 30 fps (MP4, 10 MB):
+<sub>Screen capture from the living-room NVIDIA Shield (1080p, shortened GIF): the home with its cascade entrance,
+the live HUD cards (climate, camera, the animated solar reactor), "cinema mode" (the background turns into the focused
+title's art), the weather page with the animated rain radar, and the energy page. The camera picture is blurred in
+all published media. Full 56-second recording at 30 fps (MP4, 10 MB):
 <a href="https://github.com/cascodigital/skippy-tv/raw/main/docs/demo-shield-1080p.mp4">download / play</a>.</sub>
 
 ## Overview
@@ -25,14 +26,21 @@ by "Skippy", an AI persona from the *Expeditionary Force* novels. Everything hou
   service brings the launcher back about 5 s after the Home button.
 - Shows a looping animated wallpaper (rendered locally to MP4) behind a WebView UI with HUD cards, a round Plex
   widget and a dock built from whichever supported apps are installed.
-- Renders HUD cards server-side (Python, Docker): climate, camera snapshot with motion state, lights, Plex
-  continue-watching and new arrivals.
+- Renders HUD cards server-side (Python, Docker): climate, camera snapshot with motion state, solar energy (or
+  lights, per room), Plex continue-watching and new arrivals. Two cards are live on the home: the camera tile
+  swaps in a new frame every 5 s with a crossfade, and the solar card is an animated SVG reactor (the arc fills
+  to the current kW, a comet runs along it while the panel produces, numbers count up).
+- "Cinema mode": focusing a Plex card cross-fades the whole background into that title's art, with a slow zoom.
+- Each card opens its own full-screen page: the camera card opens the live camera, the climate card opens a weather
+  page (now, animated rain radar, next 24 h with rain chance, 6 days), the solar card opens an energy page (live
+  reactor, today's generation curve with the peak, the last 7 days against the average).
 - Plays the go2rtc camera with about 1 s latency on weak boxes through a hand-written MPEG-TS demuxer feeding
   `MediaCodec` (hardware decode).
 - Toggles and dims an allow-list of Home Assistant light groups from the D-pad on the "Bridge" panel; tokens stay
   on the server.
-- Picks context-aware one-liners from the house state (motion, door left open, Plex, time of day, dates) and knows
-  which room is asking.
+- Picks context-aware one-liners from the house state (camera motion, wind, sunset, solar output, the Plex week,
+  new arrivals, time of day, dates) and knows which room is asking. Every line has a topic; the picker draws a
+  topic first and never repeats the topic of the last two lines, so one busy sensor cannot take over the screen.
 - Serves the same home as a web page on Hisense VIDAA TVs, with a bridge that takes over VIDAA's home screen and
   launches native apps ([docs/VIDAA.md](docs/VIDAA.md)). The bridge can also take over only when the TV is
   switched on (`VIGIA=boot`), which turns a VIDAA set into a 4K photo frame that still works as a normal smart TV.
@@ -41,9 +49,17 @@ by "Skippy", an AI persona from the *Expeditionary Force* novels. Everything hou
 ### Screenshots
 
 ![NVIDIA Shield home, 4K](docs/screenshots/shield-home.jpg)
-<sub>NVIDIA Shield (4K capture, downscaled): the status line, HUD cards, the round Plex widget (next episode,
-continue watching with a progress ring, new arrivals, the week) and the dock. The alert frame is real: the
-living-room door had been open for 2 hours.</sub>
+<sub>NVIDIA Shield (4K capture, downscaled): the status line, the HUD cards (climate, the live camera, the solar
+reactor, continue watching), the round Plex widget (here: the week, 25 episodes and 2 films) and the dock with the
+three apps that are actually used, big, plus the Bridge and Settings.</sub>
+
+| Solar reactor card in focus | Cinema mode: the background becomes the focused title |
+|---|---|
+| ![Energy card](docs/screenshots/shield-energy-card.jpg) | ![Cinema mode](docs/screenshots/shield-cinema.jpg) |
+
+| Climate card → weather page (rain radar, 24 h, 6 days) | Solar card → energy page (reactor, today, 7 days) |
+|---|---|
+| ![Weather page](docs/screenshots/shield-weather.jpg) | ![Energy page](docs/screenshots/shield-energy.jpg) |
 
 ![Fire TV home](docs/screenshots/firetv-home.jpg)
 <sub>The same launcher on the bedroom Fire TV Stick 4K, with bedroom-specific lines.</sub>
@@ -84,7 +100,8 @@ wallpaper is rendered at 4K. The demo is a 1080p capture to keep it small.
 
 ```
 Plex (continue watching, recently added) ─┐
-Home Assistant REST (/api/states, lights) ┼─► skippy-cards (Python, Docker, :8099) ──► /feed.json, /c/*.png, /api/quip, /api/plex
+Home Assistant REST (/api/states, lights) ┼─► skippy-cards (Python, Docker, :8099) ──► /feed.json, /c/*.png, /api/quip, /api/plex,
+                                          │                                              /tempo + /api/tempo, /energia + /api/energia
 go2rtc (/api/frame.jpeg snapshot) ────────┘          │                                   │
                                                       │ /ponte, /api/lights, POST /api/light
                                                       ▼                                   ▼
@@ -102,8 +119,10 @@ go2rtc /api/stream.ts?src=<stream>&video=h264 ──► LiveCam.java (TS demux �
   `GET /api/quip` returns `{text, mood}` with mood `normal` (cyan), `alerta` (alert, red) or `rara` (rare, gold).
   The Bridge panel ("TRANSMISSÃO", transmission) fetches a new line every 20 s and the launcher home every 30 s.
   Priorities: live motion at the gate (ignored on windy days, when a palm tree triggers the camera dozens of times
-  an hour), dated lines (11:11, 13:37, Christmas, Friday the 13th), a door open for more than 20 min, Plex playing,
-  late night, then lights, climate and personality lines, plus a 1-in-120 "legendary" line. Lines are in Brazilian
+  an hour), dated lines (11:11, 13:37, Christmas, Friday the 13th), a door left open after 11 pm, Plex playing,
+  late night, then sky (sunset, wind, UV, clouds), solar output, the Plex week, lights, climate and personality
+  lines, plus a 1-in-120 "legendary" line. Below the alert level the picker draws a topic first, skipping the
+  topics of the last two lines. Lines are in Brazilian
   Portuguese.
 - **Rooms**: the server maps the requesting IP to a room using `devices[]` in `house.json`, so lines and cards
   differ per TV.
@@ -132,7 +151,10 @@ Every measurement and device quirk is in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 ├── anim.py             animated wallpaper: raw RGB frames on stdout → ffmpeg (parallax stars, nebula, radar)
 ├── build-iconpack.sh   "Skippy Icon Pack" APK (ADW icon-pack format, no code) for Projectivy Launcher
 ├── cards/              skippy-cards server (Docker)
-│   ├── app.py          /feed.json, /c/*.png, /ponte, /api/lights, POST /api/light, /api/quip, /api/plex, /health
+│   ├── app.py          /feed.json, /c/*.png, /ponte, /tempo, /energia, /api/lights, POST /api/light, /api/quip,
+│   │                   /api/plex, /api/tempo, /api/energia, /health
+│   ├── tempo.html      weather page: now, RainViewer radar over Esri dark tiles, next 24 h, 6 days
+│   ├── energia.html    energy page: live reactor, today's curve, last 7 days
 │   ├── quips.py        status-line logic: reads the house and picks a line
 │   ├── plexw.py        Plex widget data: now playing, continue, next episode, new arrivals, the week
 │   └── ponte.html      Bridge panel UI (D-pad driven)
@@ -140,6 +162,7 @@ Every measurement and device quirk is in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 │   ├── src/…/Home.java     the launcher: looping video wallpaper + assets/home.html in a WebView
 │   ├── src/…/Watch.java    Fire TV: brings the launcher back when the Amazon home shows up
 │   ├── src/…/Ponte.java    Bridge panel: transparent WebView over a SurfaceView
+│   ├── src/…/Page.java     plain full-screen WebView for /tempo and /energia (no camera, closes on Back)
 │   ├── src/…/LiveCam.java  MPEG-TS demuxer → MediaCodec (low-latency live camera)
 │   ├── src/…/Sync.java     pulls the feed → Watch Next + preview channel (Projectivy option, Android 8+)
 │   └── src/…/Main.java     card click trampoline (Projectivy rewrites the card intent package)

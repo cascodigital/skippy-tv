@@ -195,7 +195,7 @@ public class Home extends Activity implements SurfaceHolder.Callback {
         if (web != null) web.evaluateJavascript("window.onHome && onHome()", null);
     }
 
-    @Override protected void onPause() { super.onPause(); resumed = false; release(); }
+    @Override protected void onPause() { super.onPause(); resumed = false; release(); if (web != null) web.evaluateJavascript("window.onAway && onAway()", null); }
 
     @Override public void onBackPressed() {
         web.evaluateJavascript("window.onBack ? onBack() : true", v -> { });   // a home nunca fecha com Voltar

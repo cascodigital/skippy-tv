@@ -29,21 +29,86 @@
     "outdoor_temp": "sensor.<outdoor-sensor-ieee>_temperature",
     "outdoor_hum": "sensor.<outdoor-sensor-ieee>_humidity",
     "weather": "weather.forecast_home",
-    "is_night": "binary_sensor.<is-night>"
+    "is_night": "binary_sensor.<is-night>",
+    "location": "<[lat, lon] of the house, for the rain radar>"
   },
   "lights": [
-    {"id": "sala", "name": "Sala", "entities": ["light.<living-room>"], "dimmable": true},
-    {"id": "quarto", "name": "Quarto", "entities": ["light.<bedroom>"]},
-    {"id": "cozinha", "name": "Cozinha", "entities": ["light.<kitchen-1>", "light.<kitchen-2>"]},
-    {"id": "rua", "name": "Rua", "entities": ["light.<outdoor>"], "outdoor": true}
+    {
+      "id": "sala",
+      "name": "Sala",
+      "entities": [
+        "light.<living-room>"
+      ],
+      "dimmable": true
+    },
+    {
+      "id": "quarto",
+      "name": "Quarto",
+      "entities": [
+        "light.<bedroom>"
+      ]
+    },
+    {
+      "id": "cozinha",
+      "name": "Cozinha",
+      "entities": [
+        "light.<kitchen-1>",
+        "light.<kitchen-2>"
+      ]
+    },
+    {
+      "id": "rua",
+      "name": "Rua",
+      "entities": [
+        "light.<outdoor>"
+      ],
+      "outdoor": true
+    }
   ],
   "devices": [
-    {"ip": "<android-tv-ip>", "room": "sala", "bridge": "BRIDGE 01", "label": "SALA", "media_player": "media_player.<android-tv>", "wallpaper": "dist/out/wallpaper-anim.mp4"},
-    {"ip": "<fire-tv-ip>", "room": "quarto", "bridge": "BRIDGE 02", "label": "QUARTO", "media_player": "media_player.<fire-tv>", "wallpaper": "dist/out/wallpaper-anim-quarto.mp4", "fire_tv": true},
-    {"ip": "<vidaa-tv-ip>", "room": "cozinha", "bridge": "BRIDGE 03", "label": "COZINHA", "media_player": "media_player.<vidaa-tv>", "wallpaper": "dist/out/wallpaper-4k-cozinha.mp4",
-     "vidaa": {"ssh": "<ssh-host>", "dir": "<remote-dir>", "web": "http://<vidaa-host>:8780", "bridge": "http://<vidaa-host>:8781", "tv4k": ""}}
+    {
+      "ip": "<android-tv-ip>",
+      "room": "sala",
+      "bridge": "BRIDGE 01",
+      "label": "SALA",
+      "media_player": "media_player.<android-tv>",
+      "wallpaper": "dist/out/wallpaper-anim.mp4"
+    },
+    {
+      "ip": "<fire-tv-ip>",
+      "room": "quarto",
+      "bridge": "BRIDGE 02",
+      "label": "QUARTO",
+      "media_player": "media_player.<fire-tv>",
+      "wallpaper": "dist/out/wallpaper-anim-quarto.mp4",
+      "fire_tv": true
+    },
+    {
+      "ip": "<vidaa-tv-ip>",
+      "room": "cozinha",
+      "bridge": "BRIDGE 03",
+      "label": "COZINHA",
+      "media_player": "media_player.<vidaa-tv>",
+      "wallpaper": "dist/out/wallpaper-4k-cozinha.mp4",
+      "vidaa": {
+        "ssh": "<ssh-host>",
+        "dir": "<remote-dir>",
+        "web": "http://<vidaa-host>:8780",
+        "bridge": "http://<vidaa-host>:8781",
+        "tv4k": ""
+      }
+    }
   ],
   "extras": {
     "laptop_open": "input_boolean.<laptop-open>"
+  },
+  "energy": {
+    "solar_now": "<sensor.solar_power_kw>",
+    "solar_today": "<sensor.solar_energy_today_kwh>",
+    "solar_yesterday": "<optional: input_number with yesterday kWh>",
+    "solar_month": "<optional: sensor.solar_energy_month_kwh>",
+    "cycle_balance": "<optional: input_number with billing-cycle balance kWh>",
+    "cycle_start": "<optional: input_datetime of billing-cycle start>",
+    "peak_kw": 5
   }
 }
