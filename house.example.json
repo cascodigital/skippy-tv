@@ -110,5 +110,34 @@
     "cycle_balance": "<optional: input_number with billing-cycle balance kWh>",
     "cycle_start": "<optional: input_datetime of billing-cycle start>",
     "peak_kw": 5
+  },
+  "casa": {
+    "_doc": "Optional: the CASA screen of the Central (cards/casa.html, /api/casa). Read-only except lights (whitelist above). Omit any key you don't have.",
+    "consumo": "<sensor.house_power_w>",
+    "rede": "<sensor.grid_power_w (positive = importing)>",
+    "person": "<optional: binary_sensor.camera_person>",
+    "doors": [
+      {
+        "name": "Front",
+        "entity": "<binary_sensor.front_door>"
+      }
+    ],
+    "ac": [
+      {
+        "name": "Bedroom",
+        "power": "<sensor.bedroom_ac_plug_power>",
+        "on_w": 40
+      },
+      {
+        "name": "Office",
+        "climate": "<climate.office_ac>"
+      }
+    ],
+    "loads": [
+      {
+        "name": "Living room TV",
+        "entity": "<sensor.tv_power_w>"
+      }
+    ]
   }
 }

@@ -92,7 +92,7 @@ public class Home extends Activity implements SurfaceHolder.Callback {
     static class Bridge {
         final Home h;
         Bridge(Home h) { this.h = h; }
-        @JavascriptInterface public String apps() { return h.listApps(); }
+        @JavascriptInterface public String apps() { return listApps(h); }
         @JavascriptInterface public void launch(String spec) { h.ui.post(() -> h.launch(spec)); }
         @JavascriptInterface public void open(String intentUri) { h.ui.post(() -> h.openUri(intentUri)); }
         @JavascriptInterface public boolean has(String spec) {
@@ -104,15 +104,15 @@ public class Home extends Activity implements SurfaceHolder.Callback {
         }
     }
 
-    String listApps() {
-        PackageManager pm = getPackageManager();
+    static String listApps(android.content.Context ctx) {
+        PackageManager pm = ctx.getPackageManager();
         Set<String> seen = new HashSet<>();
         JSONArray out = new JSONArray();
         for (String cat : new String[]{Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
             List<ResolveInfo> l = pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(cat), 0);
             for (ResolveInfo r : l) {
                 ActivityInfo a = r.activityInfo;
-                if (a.packageName.equals(getPackageName()) || !seen.add(a.packageName)) continue;
+                if (a.packageName.equals(ctx.getPackageName()) || !seen.add(a.packageName)) continue;
                 try {
                     JSONObject o = new JSONObject();
                     o.put("pkg", a.packageName);
@@ -198,11 +198,13 @@ public class Home extends Activity implements SurfaceHolder.Callback {
     @Override protected void onPause() { super.onPause(); resumed = false; release(); if (web != null) web.evaluateJavascript("window.onAway && onAway()", null); }
 
     @Override public void onBackPressed() {
-        web.evaluateJavascript("window.onBack ? onBack() : true", v -> { });   // a home nunca fecha com Voltar
+        // Fire TV: a home nunca fecha com Voltar. Shield: esta tela é a CASA aberta pela Central e volta pra ela.
+        web.evaluateJavascript("window.onBack ? onBack() : true", v -> { if (!FIRE && !"true".equals(v)) finish(); });
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+
         if (web != null) web.evaluateJavascript("window.onHomePressed && onHomePressed()", null);
     }
 }

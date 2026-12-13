@@ -41,6 +41,7 @@ Then edit `house.json`: resolve every `TODO`, keep only the lights the user want
 
 | Device | What you get | Notes |
 |---|---|---|
+| Android TV with Plex + YouTube (Shield tested) | **Skippy Central** (2.0) as the real home | Only if the user really uses Plex and YouTube (README → "Is this for you?"). Needs the YouTube cookies file and the grants in README → Quick start step 5. Prove: `/api/hub/yt` returns `ok: true`, Home lands on Central, OK on a Plex item opens it in the Plex app. |
 | Android TV / Google TV 8+ (Shield, Chromecast GTV, Mi Box…) | Skippy launcher as the **real home** (instant) | Android 11+: the manifest already has `<queries>`; set home with `cmd package set-home-activity dev.skippy.channel/.HomeAlias`. If another launcher has an accessibility service intercepting Home, turn it off. |
 | Fire TV (Fire OS 6/7) | Skippy launcher, Amazon home for ~5 s after Home, then Skippy | Amazon blocks replacing its home (measured: accessibility, set-home and disable all refused). Needs `appops set dev.skippy.channel GET_USAGE_STATS allow`. |
 | Hisense/Toshiba VIDAA (not Android) | Same home as a web page behind a tile; bridge on the Docker host takes over VIDAA's home ~3-5 s after Home | No ADB/APK. Follow `docs/VIDAA.md` (Sidee pairing with an on-screen PIN, `vidaa/deploy.sh`). |

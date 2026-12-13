@@ -143,6 +143,8 @@ APPS = {  # pacote: (svg ou None, rótulo, texto do logo)
     'downloader': ('arrow', 'DOWNLOADER', None), 'plexserver': ('plex', 'PLEX SERVER', None),
     'appletv': ('appletv', 'APPLE TV', None), 'max': (None, 'MAX', 'max'), 'vlc': ('vlc', 'VLC', None),
     'apps': ('grid', 'APPS', None), 'ponte': ('cam', 'PONTE', None),
+    # app oficial, pequeno, no Todos os apps (o banner grande do dock abre a Central Skippy)
+    'plexapp': ('plex', 'APP PLEX', None), 'ytapp': ('youtube', 'APP YOUTUBE', None), 'globoapp': (None, 'APP GLOBOPLAY', 'globoplay'),
     'skippy': (None, 'ELDER AI', 'SKIPPY'), 'settings': ('gear', 'AJUSTES', None), 'livechannels': ('tv', 'CANAIS', None),
     # Hisense VIDAA (home web)
     'disney': (None, 'DISNEY+', 'disney+'), 'spotify': (None, 'SPOTIFY', 'spotify'), 'browser': (None, 'NAVEGADOR', 'www'),

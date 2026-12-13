@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Skippy // Casa</title>
+<style>
+/* Tela CASA da Central (aberta pelo ⌂ CASA, Activity .Page com keep). Só a casa: câmera, energia, clima, luzes, portas, ar, consumo.
+   Larguras fixas em tudo: o WebView do Shield enxerga a viewport menor que 1920 (nada de right:). */
+@font-face { font-family: Orb; src: url(/static/Orbitron.ttf); }
+@font-face { font-family: Raj; src: url(/static/Rajdhani-Bold.ttf); font-weight: 700; }
+@font-face { font-family: Raj; src: url(/static/Rajdhani-SemiBold.ttf); font-weight: 600; }
+:root { --cyan: #5ce1ff; --gold: #ffc850; --red: #ff5a6a; --green: #5dffa8; --ink: #e6f8ff; --mute: #6f87a0; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #040912; color: var(--ink); font-family: Raj, sans-serif; font-weight: 600; cursor: none; }
+#amb { position: absolute; left: -40px; top: -40px; width: 2000px; height: 1160px; background: center/cover no-repeat; filter: blur(38px) saturate(1.3); opacity: .28; transition: background-image 1s; }
+#vig { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  background: radial-gradient(ellipse at 30% 20%, rgba(20,60,110,.35), rgba(4,9,18,0) 60%), linear-gradient(180deg, rgba(4,9,18,.4), rgba(4,9,18,.92) 75%); }
+#grid { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: .07;
+  background-image: linear-gradient(rgba(92,225,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(92,225,255,1) 1px, transparent 1px); background-size: 64px 64px; }
+
+/* topo */
+#brand { position: absolute; left: 96px; top: 58px; font-family: Orb; font-size: 17px; letter-spacing: 6px; color: var(--cyan); text-shadow: 0 0 14px rgba(92,225,255,.5); }
+#brand b { color: #fff; font-weight: 500; }
+#quip { position: absolute; left: 420px; top: 52px; width: 1060px; font-size: 25px; color: #b9d0e4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#quip.alerta { color: #ffc4c4; } #quip.rara { color: #ffe1a6; }
+#clock { position: absolute; left: 1504px; top: 40px; width: 320px; text-align: right; }
+#clock b { display: block; font-family: Orb; font-size: 46px; font-weight: 500; text-shadow: 0 0 20px rgba(92,225,255,.4); }
+#clock span { font-size: 19px; letter-spacing: 2px; color: #9bb4cc; }
+#back { position: absolute; left: 96px; top: 96px; font-family: Orb; font-size: 13px; letter-spacing: 3px; color: var(--mute); padding: 7px 14px; border-radius: 18px; border: 1px solid rgba(111,135,160,.35); }
+#chips { position: absolute; left: 300px; top: 96px; width: 1524px; display: flex; gap: 12px; flex-wrap: nowrap; overflow: hidden; }
+.chip { font-family: Orb; font-size: 12px; letter-spacing: 2px; padding: 8px 14px; border-radius: 18px; background: rgba(9,22,44,.75); border: 1px solid rgba(92,225,255,.2); color: #b9d0e4; white-space: nowrap; }
+.chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 9px; vertical-align: 1px; background: var(--mute); }
+.chip.warn { border-color: rgba(255,200,80,.5); color: #ffe3a8; } .chip.warn i { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.chip.hot { border-color: rgba(255,90,106,.6); color: #ffc6cc; } .chip.hot i { background: var(--red); box-shadow: 0 0 8px var(--red); animation: pulse 1.2s infinite; }
+.chip.ok i { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+/* painéis */
+.t { position: absolute; border-radius: 22px; background: linear-gradient(160deg, rgba(12,28,50,.82), rgba(4,10,20,.88)); border: 1px solid rgba(92,225,255,.16);
+     box-shadow: 0 20px 60px rgba(0,0,0,.5); overflow: hidden; transition: transform .18s ease, box-shadow .18s ease, border-color .18s; }
+.f.focus { border-color: var(--cyan); box-shadow: 0 0 0 3px var(--cyan), 0 0 40px rgba(92,225,255,.45), 0 20px 60px rgba(0,0,0,.6); transform: scale(1.015); z-index: 5; }
+#back.focus { color: #fff; border-color: var(--cyan); background: rgba(92,225,255,.16); transform: none; box-shadow: 0 0 0 2px var(--cyan); }
+.k { font-family: Orb; font-size: 13px; letter-spacing: 4px; color: var(--cyan); }
+.hint { position: absolute; font-family: Orb; font-size: 11px; letter-spacing: 3px; color: rgba(155,180,204,.55); }
+.f.focus .hint { color: #cfe3f3; }
+
+/* câmera */
+#cam { left: 96px; top: 150px; width: 1000px; height: 562px; background: #000; }
+#cam img { position: absolute; left: 0; top: 0; width: 1000px; height: 562px; object-fit: cover; opacity: 0; transition: opacity .8s; }
+#cam img.on { opacity: 1; }
+#cam .hud { position: absolute; left: 0; top: 0; width: 1000px; height: 562px; background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 72%, rgba(0,0,0,.7)); }
+#cam .lab { position: absolute; left: 28px; top: 516px; font-family: Orb; font-size: 15px; letter-spacing: 4px; color: #fff; }
+#cam .lab i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--red); margin-right: 12px; box-shadow: 0 0 12px var(--red); animation: pulse 1.4s infinite; }
+#cam .ts { position: absolute; left: 760px; top: 22px; width: 212px; text-align: right; font-family: Orb; font-size: 15px; color: rgba(255,255,255,.8); }
+#cam .who { position: absolute; left: 760px; top: 24px; width: 212px; text-align: center; font-family: Orb; font-size: 14px; letter-spacing: 3px; padding: 9px 16px; border-radius: 8px; display: none; }
+#cam .who.on { display: block; background: rgba(255,90,106,.9); color: #fff; box-shadow: 0 0 24px rgba(255,90,106,.6); }
+#cam .who.mv { display: block; background: rgba(255,200,80,.9); color: #1a1000; }
+#cam .hint { left: 760px; top: 524px; width: 212px; text-align: right; }
+#cam .corner { position: absolute; width: 34px; height: 34px; border-color: rgba(92,225,255,.75); border-style: solid; }
+#cam .c1 { left: 14px; top: 14px; border-width: 2px 0 0 2px; } #cam .c2 { left: 952px; top: 14px; border-width: 2px 2px 0 0; }
+#cam .c3 { left: 14px; top: 514px; border-width: 0 0 2px 2px; } #cam .c4 { left: 952px; top: 514px; border-width: 0 2px 2px 0; }
+#cam .scan { position: absolute; left: 0; top: 0; width: 1000px; height: 3px; background: linear-gradient(90deg, transparent, rgba(92,225,255,.45), transparent); animation: scan 6s linear infinite; }
+
+/* energia: fluxo sol → casa ↔ rede */
+#en { left: 1124px; top: 150px; width: 700px; height: 562px; }
+#en .k { position: absolute; left: 30px; top: 26px; }
+#en svg { position: absolute; left: 0; top: 0; }
+.flow { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 22; animation: flow linear infinite; }
+.wire { fill: none; stroke: rgba(92,225,255,.12); stroke-width: 12; stroke-linecap: round; }
+.node circle.ring { fill: rgba(6,16,30,.95); stroke-width: 3; }
+.nv { position: absolute; width: 220px; text-align: center; }
+.nv b { display: block; font-family: Raj; font-weight: 700; font-size: 46px; line-height: 1; }
+.nv small { display: block; font-family: Orb; font-size: 11px; letter-spacing: 3px; color: #9bb4cc; margin-top: 6px; }
+#en .foot { position: absolute; left: 30px; top: 486px; width: 640px; display: flex; gap: 34px; }
+#en .foot div { font-family: Orb; font-size: 11px; letter-spacing: 2px; color: #8aa3bb; }
+#en .foot b { display: block; font-family: Raj; font-size: 30px; color: #fff; letter-spacing: 0; margin-top: 4px; font-weight: 700; }
+#en .hint { left: 470px; top: 30px; width: 200px; text-align: right; }
+
+/* fileira de baixo */
+#cl { left: 96px; top: 744px; width: 392px; height: 256px; padding: 26px 30px; }
+#cl .big { font-family: Raj; font-weight: 700; font-size: 104px; line-height: .9; margin-top: 14px; }
+#cl .big sup { font-size: 46px; vertical-align: 40px; }
+#cl .cond { font-family: Orb; font-size: 13px; letter-spacing: 3px; color: #dff3ff; margin-top: 8px; }
+#cl .side { position: absolute; left: 232px; top: 66px; width: 140px; font-size: 21px; color: #b9d0e4; line-height: 1.45; }
+#cl .side b { color: #fff; }
+#cl .tom { position: absolute; left: 30px; top: 212px; font-size: 19px; color: #9bb4cc; }
+#cl .hint { left: 196px; top: 28px; width: 170px; text-align: right; white-space: nowrap; }
+
+#lz { left: 512px; top: 744px; width: 584px; height: 256px; padding: 26px 30px; background: linear-gradient(160deg, rgba(12,28,50,.6), rgba(4,10,20,.75)); }
+#lz.t { border-color: rgba(92,225,255,.1); }
+#lz .row { position: absolute; left: 22px; top: 70px; display: flex; gap: 14px; }
+.lt { position: relative; width: 126px; height: 160px; border-radius: 18px; background: rgba(9,22,44,.85); border: 1px solid rgba(92,225,255,.14); text-align: center; transition: all .2s; }
+.lt svg { margin-top: 20px; }
+.lt .n { font-size: 24px; margin-top: 8px; color: #b9cbdc; }
+.lt .s { font-family: Orb; font-size: 11px; letter-spacing: 2px; color: var(--mute); margin-top: 4px; }
+.lt.on { background: radial-gradient(circle at 50% 30%, rgba(255,200,80,.35), rgba(30,22,6,.9) 70%); border-color: rgba(255,200,80,.6); }
+.lt.on .n { color: #fff; } .lt.on .s { color: var(--gold); }
+.lt.on .bulb { fill: var(--gold); }
+.lt svg { overflow: visible; } .lt.on svg { filter: drop-shadow(0 0 12px rgba(255,200,80,.85)); }
+.lt .bulb { fill: #2a3d55; transition: all .25s; }
+.lt.busy { opacity: .55; }
+.lt.focus { border-color: var(--cyan); box-shadow: 0 0 0 3px var(--cyan), 0 0 30px rgba(92,225,255,.5); transform: scale(1.06); z-index: 5; }
+
+#pa { left: 1120px; top: 744px; width: 340px; height: 256px; padding: 26px 30px; }
+.li { display: flex; align-items: center; font-size: 22px; height: 31px; color: #cfe3f3; }
+.li i { width: 11px; height: 11px; border-radius: 50%; margin-right: 12px; background: var(--green); box-shadow: 0 0 8px var(--green); flex: none; }
+.li span { flex: 1; }
+.li em { font-style: normal; font-family: Orb; font-size: 11px; letter-spacing: 2px; color: #8aa3bb; }
+.li.op i { background: var(--gold); box-shadow: 0 0 10px var(--gold); } .li.op em { color: var(--gold); }
+.li.on i { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); } .li.on em { color: var(--cyan); }
+.li.na i { background: var(--mute); box-shadow: none; }
+#pa .sep { height: 1px; background: rgba(92,225,255,.14); margin: 8px 0 10px; }
+.acs { display: flex; align-items: center; gap: 8px; }
+.acs b { font-family: Orb; font-size: 11px; letter-spacing: 2px; color: #8aa3bb; font-weight: 500; margin-right: 4px; }
+.acs span { font-size: 18px; padding: 3px 10px; border-radius: 12px; background: rgba(9,22,44,.9); border: 1px solid rgba(111,135,160,.3); color: #7d93aa; white-space: nowrap; }
+.acs span.on { border-color: var(--cyan); color: #fff; background: rgba(92,225,255,.18); box-shadow: 0 0 12px rgba(92,225,255,.35); }
+
+#cs { left: 1484px; top: 744px; width: 340px; height: 256px; padding: 26px 30px; }
+.ld { margin-top: 10px; }
+.ld .r { display: flex; font-size: 20px; color: #cfe3f3; }
+.ld .r span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ld .r b { font-family: Raj; font-weight: 700; color: #fff; }
+.ld .bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.08); margin-top: 4px; overflow: hidden; }
+.ld .bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--cyan), #9af0ff); transition: width .8s ease; }
+.ld.hi .bar i { background: linear-gradient(90deg, var(--gold), #ffe3a0); }
+#cs .hint { left: 160px; top: 28px; width: 150px; text-align: right; }
+
+#toast { position: absolute; left: 760px; top: 1018px; width: 400px; text-align: center; font-size: 22px; color: #cfe3f3; opacity: 0; transition: opacity .3s; }
+#toast.on { opacity: 1; }
+#off { position: absolute; left: 96px; top: 1030px; font-family: Orb; font-size: 12px; letter-spacing: 3px; color: var(--red); display: none; }
+
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes flow { to { stroke-dashoffset: -240; } }
+@keyframes scan { from { transform: translateY(0); } to { transform: translateY(562px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.rays { transform-origin: 130px 150px; animation: spin 40s linear infinite; }
+body.in .t, body.in #chips { animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+body.in #en { animation-delay: .06s; } body.in #cl { animation-delay: .12s; } body.in #lz { animation-delay: .16s; } body.in #pa { animation-delay: .2s; } body.in #cs { animation-delay: .24s; }
+@keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body class="in">
+<div id="amb"></div><div id="vig"></div><div id="grid"></div>
+<div id="brand">SKIPPY <b>// CASA</b></div>
+<div id="quip"></div>
+<div id="clock"><b id="hh">--:--</b><span id="dd"></span></div>
+<div id="back" class="f" data-a="back">◂ CENTRAL</div>
+<div id="chips"></div>
+
+<div id="cam" class="t f" data-a="cam">
+  <img><img><div class="scan"></div><div class="hud"></div>
+  <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+  <div class="lab"><i></i><span id="camlab">PÁTIO</span> · AO VIVO</div>
+  <div class="who" id="who"></div>
+  <div class="hint">OK · TELA CHEIA</div>
+</div>
+
+<div id="en" class="t f" data-a="energia">
+  <div class="k">ENERGIA // AGORA</div><div class="hint">OK · DETALHES</div>
+  <svg width="700" height="480" viewBox="0 0 700 480">
+    <defs><radialGradient id="sg"><stop offset="0" stop-color="#fff6d0"/><stop offset=".5" stop-color="#ffc850"/><stop offset="1" stop-color="rgba(255,200,80,0)"/></radialGradient></defs>
+    <path class="wire" d="M130 150 C 220 150, 260 300, 350 320"/>
+    <path class="wire" d="M570 150 C 480 150, 440 300, 350 320"/>
+    <path id="fs" class="flow" d="M130 150 C 220 150, 260 300, 350 320" stroke="#ffc850"/>
+    <path id="fr" class="flow" d="M570 150 C 480 150, 440 300, 350 320" stroke="#5ce1ff"/>
+    <g class="node" id="nsun"><circle cx="130" cy="150" r="78" fill="url(#sg)" opacity=".0" id="sunglow"/>
+      <g class="rays" id="rays"></g>
+      <circle class="ring" cx="130" cy="150" r="46" stroke="#ffc850"/>
+      <circle cx="130" cy="150" r="17" fill="#ffc850" id="sundisc"/></g>
+    <g class="node"><circle class="ring" cx="570" cy="150" r="46" stroke="#5ce1ff" id="gridring"/>
+      <path d="M570 124 L556 176 M570 124 L584 176 M552 140 L588 140 M548 156 L592 156 M562 140 L578 156 M578 140 L562 156" stroke="#5ce1ff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+    <g class="node"><circle class="ring" cx="350" cy="330" r="58" stroke="#e6f8ff"/>
+      <path d="M322 336 L350 310 L378 336 L378 360 L322 360 Z" fill="none" stroke="#e6f8ff" stroke-width="3.5" stroke-linejoin="round"/>
+      <rect x="343" y="340" width="14" height="20" fill="#e6f8ff"/></g>
+  </svg>
+  <div class="nv" style="left:20px;top:214px"><b id="vsun">--</b><small id="lsun">SOLAR</small></div>
+  <div class="nv" style="left:460px;top:214px"><b id="vgrid">--</b><small id="lgrid">REDE CEEE</small></div>
+  <div class="nv" style="left:240px;top:398px"><b id="vcasa">--</b><small>CASA CONSUMINDO</small></div>
+  <div class="foot"><div>HOJE<b id="ehoje">--</b></div><div>ONTEM<b id="eontem">--</b></div><div>NO MÊS<b id="emes">--</b></div><div>SALDO DO CICLO<b id="eciclo">--</b></div></div>
+</div>
+
+<div id="cl" class="t f" data-a="tempo">
+  <div class="k">LÁ FORA</div><div class="hint">OK · PREVISÃO</div>
+  <div class="big" id="trua">--<sup>°</sup></div><div class="cond" id="cond"></div>
+  <div class="side" id="side"></div><div class="tom" id="tom"></div>
+</div>
+
+<div id="lz" class="t"><div class="k">LUZES</div><div class="row" id="lights"></div></div>
+
+<div id="pa" class="t"><div class="k">PORTAS &amp; AR</div><div id="doors" style="margin-top:14px"></div></div>
+
+<div id="cs" class="t f" data-a="energia"><div class="k">QUEM GASTA</div><div class="hint">OK · ENERGIA</div><div id="loads"></div></div>
+
+<div id="toast"></div><div id="off">SEM SINAL DO SERVIDOR</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const br = (v, nd = 1) => v == null || isNaN(v) ? '--' : Number(v).toFixed(nd).replace('.', ',');
+const C = window.Casa;   // ponte Java (Activity .Page): open(intentUri), back()
+const PAGE = p => `intent:#Intent;component=dev.skippy.channel/.Page;S.path=${p};end`;
+const PONTE = f => `intent:#Intent;component=dev.skippy.channel/.Ponte;S.focus=${f};end`;
+let D = null;
+
+// relógio
+const tick = () => { const d = new Date(); hh.textContent = d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+  dd.textContent = d.toLocaleDateString('pt-BR', {weekday: 'long', day: '2-digit', month: 'long'}).toUpperCase();
+};
+tick(); setInterval(tick, 1000);
+
+// raios do sol (desenhados uma vez)
+(() => { let r = ''; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, x1 = 130 + Math.cos(a) * 56, y1 = 150 + Math.sin(a) * 56, x2 = 130 + Math.cos(a) * 70, y2 = 150 + Math.sin(a) * 70;
+  r += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffc850" stroke-width="4" stroke-linecap="round"/>`; } $('#rays').innerHTML = r; })();
+
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
+
+// ---------- desenho ----------
+const BULB = '<svg width="54" height="64" viewBox="0 0 54 64"><path class="bulb" d="M27 4C15 4 6 13 6 25c0 8 4 13 8 17 2 2 3 4 3 7v3h20v-3c0-3 1-5 3-7 4-4 8-9 8-17C48 13 39 4 27 4z"/><rect x="18" y="55" width="18" height="4" rx="2" fill="#4a6280"/><rect x="20" y="60" width="14" height="3" rx="1.5" fill="#4a6280"/></svg>';
+function draw() {
+  if (!D) return;
+  const e = D.energy || {}, sol = e.now, sun = sol != null && sol >= 0.05;
+  // energia
+  $('#vsun').textContent = sol == null ? '--' : sun ? br(sol, sol < 1 ? 2 : 1) + ' kW' : '0';
+  $('#lsun').textContent = sun ? 'SOLAR GERANDO' : 'PAINEL DORMINDO';
+  $('#sunglow').setAttribute('opacity', sun ? Math.min(1, .35 + sol / D.peak) : 0);
+  $('#sundisc').setAttribute('fill', sun ? '#ffc850' : '#3a4a60'); $('#rays').style.opacity = sun ? 1 : .15;
+  const casa = D.consumo, rede = D.rede;
+  $('#vcasa').textContent = casa == null ? '--' : casa >= 1000 ? br(casa / 1000, 2) + ' kW' : Math.round(casa) + ' W';
+  $('#vgrid').textContent = rede == null ? '--' : Math.abs(rede) >= 1000 ? br(Math.abs(rede) / 1000, 2) + ' kW' : Math.round(Math.abs(rede)) + ' W';
+  $('#lgrid').textContent = rede == null ? 'REDE CEEE' : rede > 5 ? 'PUXANDO DA CEEE' : rede < -5 ? 'DEVOLVENDO À CEEE' : 'REDE EM EQUILÍBRIO';
+  $('#vgrid').style.color = rede > 5 ? '#fff' : rede < -5 ? 'var(--green)' : '#9bb4cc';
+  const fs = $('#fs'), fr = $('#fr');
+  fs.style.display = sun ? '' : 'none'; fs.style.animationDuration = sun ? Math.max(.8, 6 - 5 * sol / D.peak) + 's' : '';
+  fr.style.display = rede != null && Math.abs(rede) > 5 ? '' : 'none';
+  fr.style.animationDuration = Math.max(.8, 6 - Math.abs(rede || 0) / 800) + 's';
+  fr.style.animationDirection = rede < 0 ? 'reverse' : 'normal'; fr.setAttribute('stroke', rede < 0 ? '#5dffa8' : '#5ce1ff');
+  $('#ehoje').textContent = br(e.today) + ' kWh'; $('#eontem').textContent = br(e.yday) + ' kWh'; $('#emes').textContent = br(e.month, 0) + ' kWh';
+  $('#eciclo').textContent = (e.cycle > 0 ? '+' : '') + br(e.cycle, 0) + ' kWh';
+  // clima
+  const t = D.tempo || {};
+  $('#trua').innerHTML = br(t.t_rua) + '<sup>°</sup>'; $('#cond').textContent = t.cond_pt || '';
+  $('#side').innerHTML = `SALA <b>${br(t.t_sala)}°</b><br>UMID. <b>${br(t.u_rua, 0)}%</b><br>${t.max != null ? `<b>${br(t.max, 0)}°</b> / ${br(t.min, 0)}°` : ''}`;
+  const a = t.amanha || {};
+  $('#tom').textContent = a.mm != null ? (a.mm >= 1 ? `Amanhã: chuva, ${br(a.mm, 0)} mm` : `Amanhã: seco, máx. ${br(a.max, 0)}°`) : '';
+  // luzes (mantém foco)
+  const L = $('#lights'), had = L.children.length === (D.lights || []).length;
+  if (!had) L.innerHTML = (D.lights || []).map((l, i) => `<div class="lt f" data-a="luz" data-id="${l.id}">${BULB}<div class="n">${esc(l.name)}</div><div class="s"></div></div>`).join('');
+  (D.lights || []).forEach((l, i) => { const el = L.children[i]; if (el.classList.contains('busy')) return;
+    el.classList.toggle('on', l.on); el.querySelector('.s').textContent = !l.ok ? 'SEM SINAL' : l.on ? (l.dim && l.bri < 100 ? l.bri + '%' : 'ACESA') : 'APAGADA'; });
+  // portas e ar
+  $('#doors').innerHTML = (D.doors || []).map(d => `<div class="li${!d.ok ? ' na' : d.open ? ' op' : ''}"><i></i><span>${esc(d.name)}</span><em>${!d.ok ? 'SEM SINAL' : d.open ? 'ABERTA' : 'FECHADA'}</em></div>`).join('')
+    + '<div class="sep"></div>'
+    + '<div class="acs"><b>AR</b>' + (D.ac || []).map(x => `<span class="${x.on ? 'on' : ''}">${esc(x.name)}${x.on && x.target ? ' ' + br(x.target, 0) + '°' : ''}</span>`).join('') + '</div>';
+  // consumo
+  const LD = (D.loads || []).slice(0, 4), mx = Math.max(1, ...LD.map(x => x.w));
+  $('#loads').innerHTML = LD.length ? LD.map(x => `<div class="ld${x.w >= 500 ? ' hi' : ''}"><div class="r"><span>${esc(x.name)}</span><b>${x.w >= 1000 ? br(x.w / 1000, 1) + ' kW' : Math.round(x.w) + ' W'}</b></div><div class="bar"><i style="width:${Math.max(4, 100 * x.w / mx)}%"></i></div></div>`).join('')
+    : '<div style="margin-top:30px;color:#8aa3bb;font-size:22px">Nada medido ligado agora.</div>';
+  // câmera: pessoa / movimento
+  const w = $('#who'); w.className = 'who' + (D.person ? ' on' : D.motion ? ' mv' : ''); w.textContent = D.person ? '● PESSOA NO PÁTIO' : D.motion ? 'MOVIMENTO' : '';
+  $('#camlab').textContent = (D.cam && D.cam.label) || 'PÁTIO';
+  // resumo em chips
+  const ch = [], open = (D.doors || []).filter(d => d.ok && d.open), lit = (D.lights || []).filter(l => l.on), acs = (D.ac || []).filter(x => x.on);
+  if (D.person) ch.push(['hot', 'PESSOA NO PÁTIO']);
+  ch.push(open.length ? ['warn', open.length === 1 ? 'PORTA ' + open[0].name.toUpperCase() + ' ABERTA' : open.length + ' PORTAS ABERTAS'] : ['ok', 'TODAS AS PORTAS FECHADAS']);
+  ch.push(lit.length ? ['warn', lit.length === 1 ? 'LUZ ' + lit[0].name.toUpperCase() + ' ACESA' : lit.length + ' LUZES ACESAS'] : ['ok', 'LUZES APAGADAS']);
+  if (acs.length) ch.push(['warn', 'AR ' + acs.map(x => x.name.toUpperCase()).join(' + ') + ' LIGADO']);
+  if (sun) ch.push(['ok', 'SOL GERANDO ' + br(sol, 1) + ' kW']);
+  if (rede < -5) ch.push(['ok', 'VENDENDO PRA CEEE']);
+  if (a.mm >= 5) ch.push(['warn', 'CHUVA AMANHÃ']);
+  $('#chips').innerHTML = ch.map(([k, t]) => `<div class="chip ${k}"><i></i>${t}</div>`).join('');
+  focus();
+}
+
+// ---------- câmera: quadro novo a cada 3 s com crossfade; o fundo inteiro respira a cor do pátio ----------
+let camN = 0;
+function camTick() {
+  if (document.hidden || !D || !D.cam) return;
+  const u = D.cam.snap + '&t=' + Date.now(), im = new Image();
+  im.onload = () => { const I = document.querySelectorAll('#cam img'), nx = I[camN ^= 1], old = I[camN ^ 1];
+    nx.src = u; nx.classList.add('on'); old.classList.remove('on'); $('#amb').style.backgroundImage = `url("${u}")`; };
+  im.src = u;
+}
+setInterval(camTick, 3000);
+
+// ---------- dados ----------
+async function load() {
+  if (document.hidden) return;
+  try { D = await (await fetch('/api/casa', {cache: 'no-store'})).json(); $('#off').style.display = 'none'; draw(); }
+  catch (e) { $('#off').style.display = 'block'; }
+}
+async function quip() {
+  if (document.hidden) return;
+  try { const q = await (await fetch('/api/quip?where=casa', {cache: 'no-store'})).json(); const e = $('#quip'); e.className = q.mood || ''; e.textContent = '“' + q.text + '”'; } catch (e) {}
+}
+load().then(camTick); quip();
+setInterval(load, 5000); setInterval(quip, 45000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); camTick(); document.body.classList.remove('in'); void document.body.offsetWidth; document.body.classList.add('in'); } });
+
+// ---------- navegação espacial (setas escolhem o vizinho mais próximo na direção) ----------
+let cur = null;
+const fs_ = () => [...document.querySelectorAll('.f')];
+function focus() {
+  if (!cur || !document.body.contains(cur)) cur = $('#cam');
+  document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus'));
+  cur.classList.add('focus');
+}
+function move(dx, dy) {
+  const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
+  let best = null, bs = 1e9;
+  fs_().forEach(e => { if (e === cur) return;
+    const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, vx = x - cx, vy = y - cy;
+    const along = vx * dx + vy * dy; if (along <= 4) return;
+    const across = Math.abs(vx * dy - vy * dx), sc = along + across * 2.2;
+    if (sc < bs) { bs = sc; best = e; } });
+  if (best) { cur = best; focus(); }
+}
+async function toggleLight(el) {
+  const id = el.dataset.id; el.classList.add('busy'); el.classList.toggle('on');
+  try {
+    const r = await fetch('/api/light', {method: 'POST', body: JSON.stringify({id, action: 'toggle'})});
+    if (!r.ok) throw 0;
+    const L = await r.json(); if (D) D.lights = L;
+  } catch (e) { el.classList.toggle('on'); toast('A luz não respondeu'); }
+  el.classList.remove('busy'); draw();
+}
+function act() {
+  const a = cur.dataset.a;
+  if (a === 'back') return C ? C.back() : history.back();
+  if (a === 'luz') return toggleLight(cur);
+  const go = {cam: PONTE('camera'), energia: PAGE('/energia'), tempo: PAGE('/tempo')}[a];
+  if (go && C) C.open(go);
+}
+document.addEventListener('keydown', ev => {
+  const k = ev.key;
+  if (k === 'ArrowRight') move(1, 0); else if (k === 'ArrowLeft') move(-1, 0);
+  else if (k === 'ArrowDown') move(0, 1); else if (k === 'ArrowUp') move(0, -1);
+  else if (k === 'Enter') { if (!ev.repeat) act(); }
+  else return;
+  ev.preventDefault();
+});
+focus();
+</script>
+</body>
+</html>

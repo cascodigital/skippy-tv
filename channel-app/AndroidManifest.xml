@@ -1,6 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.skippy.channel" android:versionCode="VC" android:versionName="1.VC">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.skippy.channel" android:versionCode="VC" android:versionName="2.0.0">
   <uses-sdk android:minSdkVersion="25" android:targetSdkVersion="30"/>
   <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+  <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA"/>
@@ -20,6 +22,9 @@
               android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize" android:hardwareAccelerated="true"/>
     <activity android:name=".Page" android:exported="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
               android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize" android:hardwareAccelerated="true"/>
+    <activity android:name=".Hub" android:exported="true" android:launchMode="singleTask" android:excludeFromRecents="true" android:stateNotNeeded="true"
+              android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+              android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize" android:hardwareAccelerated="true"/>
     <activity android:name=".Home" android:exported="true" android:launchMode="singleTask" android:excludeFromRecents="true"
               android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:stateNotNeeded="true"
               android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize">
@@ -34,9 +39,10 @@
         <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
       </intent-filter>
     </activity-alias>
-    <!-- tela inicial oficial no Android TV (Shield). Desligado por padrão; o Home liga fora do Fire TV.
+    <!-- tela inicial oficial no Android TV (Shield) = a Central (.Hub) desde 13/12/2026; a home antiga (.Home) virou a CASA dentro dela.
+         Desligado por padrão; Home/Hub ligam fora do Fire TV.
          Depois: adb shell cmd package set-home-activity dev.skippy.channel/.HomeAlias -->
-    <activity-alias android:name=".HomeAlias" android:targetActivity=".Home" android:enabled="false" android:exported="true">
+    <activity-alias android:name=".HomeAlias" android:targetActivity=".Hub" android:enabled="false" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
         <category android:name="android.intent.category.HOME"/>
@@ -44,6 +50,10 @@
       </intent-filter>
     </activity-alias>
     <service android:name=".Watch" android:exported="false"/>
+    <!-- protetor de tela (artes do Plex). Ativado por settings secure screensaver_components -->
+    <service android:name=".Dream" android:exported="true" android:label="Skippy // Biblioteca" android:permission="android.permission.BIND_DREAM_SERVICE">
+      <intent-filter><action android:name="android.service.dreams.DreamService"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+    </service>
     <receiver android:name=".Sync" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED"/>

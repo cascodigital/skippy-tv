@@ -2,7 +2,7 @@
 import io, json, os, random, threading, time, urllib.parse, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
-import quips, plexw, re
+import quips, plexw, hub, re
 
 HOUSE = json.load(open(os.environ.get('HOUSE_JSON', os.path.join(os.environ.get('APP_DIR', '/app'), 'house.json'))))   # docs/HOUSE.md
 PLEX = os.environ.get('PLEX_URL', HOUSE['plex']['url'])
@@ -569,6 +569,45 @@ def energia_data():
         return {'curve': cur, 'days': sorted(days.items())[-7:]}
     return {**e, **cached('energia_hist', 120, curve), 'peak': float(EN.get('peak_kw', 5))}
 
+# ---------- tela CASA da Central (/casa): um JSON com tudo que a casa está fazendo agora ----------
+CASA = HOUSE.get('casa', {})
+def fresh(x, sec):
+    from datetime import datetime, timezone
+    try: return x.get('state') == 'on' and (datetime.now(timezone.utc) - datetime.fromisoformat(x['last_changed'])).total_seconds() < sec
+    except Exception: return False
+def casa_data():
+    def build():
+        from concurrent.futures import ThreadPoolExecutor
+        ents = {CASA.get('consumo'), CASA.get('rede'), CASA.get('person'), CAM.get('motion_entity')}
+        ents |= {d['entity'] for d in CASA.get('doors', [])} | {l['entity'] for l in CASA.get('loads', [])}
+        for a in CASA.get('ac', []): ents |= {a.get('power'), a.get('climate')}
+        ents.discard(None)
+        with ThreadPoolExecutor(12) as ex: st = dict(zip(ents, ex.map(hass, ents)))
+        def num(e):
+            try: return float(st[e]['state'])
+            except Exception: return None
+        doors = [{'name': d['name'], 'open': st[d['entity']]['state'] == 'on', 'ok': st[d['entity']]['state'] in ('on', 'off')} for d in CASA.get('doors', [])]
+        acs = []
+        for a in CASA.get('ac', []):
+            w = num(a['power']) if a.get('power') else None
+            cl = st.get(a.get('climate'), {}) if a.get('climate') else {}
+            on = (cl.get('state') not in (None, 'off', 'unavailable', 'unknown')) if a.get('climate') else (w or 0) >= a.get('on_w', 40)
+            acs.append({'name': a['name'], 'on': bool(on), 'w': w, 'mode': cl.get('state'), 'target': (cl.get('attributes') or {}).get('temperature')})
+        loads = sorted([{'name': l['name'], 'w': num(l['entity'])} for l in CASA.get('loads', []) if (num(l['entity']) or 0) >= 1],
+                       key=lambda x: -x['w'])
+        try: t = tempo_data()
+        except Exception: t = {}
+        d0 = (t.get('daily') or [{}])[0]; d1 = (t.get('daily') or [{}, {}])[1] if len(t.get('daily') or []) > 1 else {}
+        return {'energy': energy_state(), 'consumo': num(CASA.get('consumo')), 'rede': num(CASA.get('rede')),
+                # a detecção de pessoa da Tapo às vezes trava em "on" por dias: só vale se mudou há menos de 3 min
+                'person': fresh(st.get(CASA.get('person'), {}), 180), 'motion': fresh(st.get(CAM.get('motion_entity'), {}), 180),
+                'doors': doors, 'ac': acs, 'loads': loads, 'lights': lights_state(), 'peak': float(EN.get('peak_kw', 5)),
+                'tempo': {'cond': t.get('cond'), 'cond_pt': t.get('cond_pt'), 't_rua': t.get('t_rua'), 'u_rua': t.get('u_rua'), 't_sala': t.get('t_sala'),
+                          'u_sala': t.get('u_sala'), 'max': d0.get('temperature'), 'min': d0.get('templow'), 'sun_up': t.get('sun_up'),
+                          'amanha': {'cond': d1.get('condition'), 'mm': d1.get('precipitation'), 'max': d1.get('temperature')}},
+                'cam': {'snap': f"{GO2RTC}/api/frame.jpeg?src={CAM['stream']}", 'label': CAM.get('label', 'PÁTIO')}, 'at': int(time.time())}
+    return cached('casa', 4, build)
+
 def page_intent(path):
     return f'intent:#Intent;component=dev.skippy.channel/.Page;S.path={path};end'
 
@@ -718,14 +757,40 @@ class Handler(BaseHTTPRequestHandler):
             v['cont'] = [dict(x, open=via_skippy(plexw.link(x, PLEX_MID), 'com.plexapp.android')) for x in v['cont']]
             v['new'] = [dict(x, open=via_skippy(plexw.link(x, PLEX_MID), 'com.plexapp.android')) for x in v['new']]
             body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
+        elif p == '/hub':
+            cfg = {'node': NODES.get(self.client_address[0]) or ''}
+            body = open(APPD + '/hub.html', encoding='utf-8').read().replace('/*__CFG__*/{}', json.dumps(cfg)).encode()
+            ct = 'text/html; charset=utf-8'
+        elif p == '/api/hub/plex':
+            body = json.dumps(hub.plex(PLEX, PLEX_TOKEN), ensure_ascii=False).encode(); ct = 'application/json'
+        elif p == '/api/hub/show':
+            q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
+            v = hub.show(PLEX, PLEX_TOKEN, q.get('key', [''])[0])
+            if v is None: return self.reply(404, b'{}', 'application/json')
+            body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
+        elif p == '/api/hub/search':
+            q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
+            body = json.dumps(hub.yt_search(q.get('q', [''])[0]), ensure_ascii=False).encode(); ct = 'application/json'
+        elif p == '/api/hub/trailer':
+            q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
+            body = json.dumps(hub.trailer(PLEX, PLEX_TOKEN, q.get('key', [''])[0])).encode(); ct = 'application/json'
+        elif p == '/casa':
+            body = open(APPD + '/casa.html', encoding='utf-8').read().encode(); ct = 'text/html; charset=utf-8'
+        elif p == '/api/casa':
+            body = json.dumps(casa_data(), ensure_ascii=False).encode(); ct = 'application/json'
+        elif p == '/dream':
+            body = open(APPD + '/dream.html', encoding='utf-8').read().encode(); ct = 'text/html; charset=utf-8'
+        elif p == '/api/hub/yt':
+            body = json.dumps(hub.yt(), ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/plex/img':
             q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
             u = q.get('u', [''])[0]
-            if not re.fullmatch(r'/library/metadata/\d+/(thumb|art)/\d+', u):   # só pôster/arte do Plex
+            if not re.fullmatch(r'/library/metadata/\d+/(thumb|art|clearLogo)/\d+', u):   # só pôster/arte/logo do Plex
                 return self.reply(403, b'', 'text/plain')
-            w_, h_ = (min(800, int(q.get(k, ['300'])[0])) for k in ('w', 'h'))
+            w_, h_ = (min(1280, int(q.get(k, ['300'])[0])) for k in ('w', 'h'))
             qq = urllib.parse.urlencode({'width': w_, 'height': h_, 'minSize': 1, 'upscale': 1, 'url': u, 'X-Plex-Token': PLEX_TOKEN})
-            body = get(f'{PLEX}/photo/:/transcode?{qq}'); ct = 'image/jpeg'
+            if 'clearLogo' in u: qq += '&format=png'   # logo precisa de transparência
+            body = get(f'{PLEX}/photo/:/transcode?{qq}'); ct = 'image/png' if 'clearLogo' in u else 'image/jpeg'
         elif p == '/api/quip':
             q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
             node = q.get('node', [None])[0] or NODES.get(self.client_address[0])
@@ -738,9 +803,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def reply(self, code, body, ct):
         self.send_response(code); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(body)))
-        self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(body)
+        self.send_header('Cache-Control', 'public, max-age=86400' if self.path.startswith('/plex/img') and code == 200 else 'no-store'); self.end_headers(); self.wfile.write(body)
 
     def do_POST(self):
+        if self.path.split('?')[0] == '/api/hub/mark':   # marcar visto/não visto no Plex (filme, episódio ou série inteira)
+            try:
+                n = int(self.headers.get('Content-Length') or 0); j = json.loads(self.rfile.read(n) or b'{}')
+                ok = hub.mark(PLEX, PLEX_TOKEN, j.get('key'), bool(j.get('watched')))
+                return self.reply(200 if ok else 500, json.dumps({'ok': ok}).encode(), 'application/json')
+            except Exception as e:
+                return self.reply(500, json.dumps({'erro': str(e)}).encode(), 'application/json')
         if self.path.split('?')[0] != '/api/light':
             return self.reply(404, b'{}', 'application/json')
         try:
@@ -758,4 +830,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     threading.Thread(target=refresher, daemon=True).start()
+    hub.start()
     ThreadingHTTPServer(("0.0.0.0", 8099), Handler).serve_forever()

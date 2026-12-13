@@ -377,6 +377,8 @@ recent_topics = []   # assuntos das últimas frases: não repetir o mesmo em seq
 
 def pick(c, where='ponte', node=None):
     cands = rules(c, node)
+    if where == 'casa':   # tela CASA da Central: só a casa, nada de Plex/filme/série
+        cands = [x for x in cands if x[3] != 'plex' and not re.search(r'plex|filme|epis[oó]d|s[ée]rie|maratona', x[2], re.I)] or cands
     top = max(p for p, _, _, _ in cands)
     if top >= 85:                      # alerta ou rara: sempre
         pool = [(m, t, tp) for p, m, t, tp in cands if p >= top - 5]

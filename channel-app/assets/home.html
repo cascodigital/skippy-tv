@@ -196,17 +196,18 @@ const DOCK_ALL = [
   {b: 'ponte', go: ['@ponte']},
   {b: 'settings', go: ['com.amazon.tv.launcher/.ui.SettingsActivity', 'com.android.tv.settings/.MainSettings']},
 ];
-// Shield da sala (André, 10/12/2026): usa de verdade só Plex, YouTube e Globoplay
+// Shield da sala (André, 10/12/2026): usa de verdade só Plex, YouTube e Globoplay.
+// Desde 13/12/2026 os três grandes abrem a Central Skippy (Activity .Hub); os apps oficiais ficam no Todos os apps.
 const DOCK_SALA = [
-  {b: 'plex', go: ['com.plexapp.android']},
-  {b: 'youtube', go: ['com.google.android.youtube.tv']},
-  {b: 'globoplay', go: ['com.globo.globotv']},
+  {b: 'plex', go: ['@hub:inicio']},
+  {b: 'youtube', go: ['@hub:yt']},
+  {b: 'globoplay', go: ['@globo']},
   {b: 'ponte', go: ['@ponte'], mini: true},
   {b: 'settings', go: ['com.android.tv.settings/.MainSettings'], mini: true},
 ];
 let DOCK = [];
 // apps fora do dock que ganham o banner do tema
-const THEMED = {'org.videolan.vlc': 'vlc', 'com.amazon.venezia': 'apps', 'com.netflix.ninja': 'netflix', 'com.amazon.amazonvideo.livingroom': 'primevideo',
+const THEMED = {'com.plexapp.android': 'plexapp', 'com.google.android.youtube.tv': 'ytapp', 'com.globo.globotv': 'globoapp', 'org.videolan.vlc': 'vlc', 'com.amazon.venezia': 'apps', 'com.netflix.ninja': 'netflix', 'com.amazon.amazonvideo.livingroom': 'primevideo',
   'com.google.android.youtube.tvmusic': 'youtubemusic', 'com.hbo.hbonow': 'max', 'com.wbd.stream': 'max', 'org.xbmc.kodi': 'kodi', 'com.android.vending': 'playstore'};
 const HIDE = new Set(['com.spocky.projengmenu', 'dev.projectivy.blueprint.app', 'com.android.tv.settings', 'com.amazon.tv.launcher', 'com.amazon.firebat', 'com.amazon.ssm', 'com.amazon.vizzini.ftvcds',
   'com.amazon.minitv.android.app', 'com.amazon.imdb.tv.android.app', 'com.amazon.hedwig', 'com.amazon.tahoe',
@@ -344,7 +345,10 @@ function enter() { document.body.classList.remove('enter'); void document.body.o
 function activate() {
   if (row === 0) { const c = CARDS[idx[0]]; if (c && (c.go || c.intent)) Launcher.open(c.go || c.intent); }
   else if (row === 1) { const a = DOCK[idx[1]];
-    if (a.go === '@ponte') Launcher.open('intent:#Intent;component=dev.skippy.channel/.Ponte;end'); else Launcher.launch(a.go); }
+    if (a.go === '@ponte') Launcher.open('intent:#Intent;component=dev.skippy.channel/.Ponte;end');
+    else if (a.go.startsWith('@hub:')) Launcher.open('intent:#Intent;component=dev.skippy.channel/.Hub;S.tab=' + a.go.slice(5) + ';end');
+    else if (a.go === '@globo') Launcher.open('intent://globoplay.globo.com/agora-na-tv/#Intent;scheme=https;package=com.globo.globotv;end');
+    else Launcher.launch(a.go); }
   else { const a = ALL[idx[2]]; if (a) Launcher.launch(a.spec); }
 }
 
@@ -359,7 +363,7 @@ document.addEventListener('keydown', ev => {
   if (row === 2 && !ALL.length) row = 1;
   focus(); ev.preventDefault();
 });
-window.onBack = () => { if (row !== 1) { row = 1; focus(); } return true; };
+window.onBack = () => { if (row !== 1) { row = 1; focus(); return true; } return false; };
 window.onHomePressed = () => { row = 1; idx[1] = 0; focus(); };
 window.onHome = () => { visible = true; enter(); loadFeed(); camTick(); };
 
@@ -379,11 +383,11 @@ async function loadFeed() {
 
 try {
   const raw = JSON.parse(Launcher.apps()), have = new Set(raw.map(a => a.pkg));
-  const ok = g => g === '@ponte' || have.has(g.split('/')[0]) || (g.includes('/') && Launcher.has(g));
+  const ok = g => g === '@ponte' || g.startsWith('@hub:') || (g === '@globo' && have.has('com.globo.globotv')) || have.has(g.split('/')[0]) || (g.includes('/') && Launcher.has(g));
   const sala = !have.has('com.amazon.tv.launcher');   // Fire TV do quarto tem o launcher da Amazon; o Shield não
   document.body.classList.toggle('sala', sala);
   DOCK = (sala ? DOCK_SALA : DOCK_ALL).map(d => ({b: d.b, mini: d.mini, go: d.go.find(ok)})).filter(d => d.go).slice(0, 8);
-  const fav = new Set(DOCK.map(a => a.go.split('/')[0]));
+  const fav = new Set(DOCK.map(a => a.go.split('/')[0]).filter(g => !g.startsWith('@')));
   ALL = raw.filter(a => !HIDE.has(a.pkg) && !fav.has(a.pkg))
     .sort((a, b) => (b.tv - a.tv) || a.label.localeCompare(b.label, 'pt-BR'));
   if (!sala) ALL.push({pkg: 'amazon', spec: 'com.amazon.tv.launcher/.ui.HomeActivity_vNext', label: 'Tela da Amazon', banner: false,

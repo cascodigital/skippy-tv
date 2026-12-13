@@ -26,6 +26,11 @@ and `vidaa/deploy.sh` stop with a message if `house.json` is missing.
 | `lights[]` | The light groups of the Bridge panel and the lights card. `id` (short slug, used by the lines), `name`, `entities` (one or more `light.*`, toggled together), `dimmable` (adds a brightness bar; use on single lights with brightness). **This is the allow-list**: the server refuses any other light. 3-5 groups fit the panel. | yes |
 | `devices[]` | One entry per TV box: `ip` (fixed, set a DHCP reservation), `room`, `bridge` and `label` (HUD texts), `media_player` (HA entity of that TV, used by the lines), `wallpaper` (MP4 baked into the APK), `fire_tv: true` on Amazon devices. The server tells rooms apart by the requesting IP. | yes |
 | `extras.laptop_open` | Optional boolean used by one joke. | no |
+| `casa.consumo`, `casa.rede` | House screen (2.0): whole-house power (W) and grid power (W, positive = importing, negative = exporting). | for House |
+| `casa.person` | Camera person sensor; only shown if it changed in the last 3 min (some stick `on`). | no |
+| `casa.doors[]` | `{name, entity}` door/contact sensors (`on` = open). | no |
+| `casa.ac[]` | `{name, power, on_w}` for an A/C on a smart plug (on above `on_w` W) or `{name, climate}` for a `climate.*`. | no |
+| `casa.loads[]` | `{name, entity}` power sensors; the House screen ranks the top four as "who is using it". | no |
 
 ## What is still house-specific outside house.json
 

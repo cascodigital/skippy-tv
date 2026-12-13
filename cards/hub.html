@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Skippy // Central</title>
+<style>
+@font-face { font-family: Orb; src: url(/static/Orbitron.ttf); }
+@font-face { font-family: Raj; src: url(/static/Rajdhani-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: Raj; src: url(/static/Rajdhani-Bold.ttf); font-weight: 700; }
+:root { --cyan: #5ce1ff; --cyan-d: rgba(92,225,255,.35); --navy: #050b14; --ink: #e6f8ff; --mute: #7d97b2; --gold: #ffc850; --red: #ff4b5c; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: none; text-size-adjust: none; }
+/* o WebView do Shield enxerga a viewport ~1640 px: nada ancorado com right:, sempre largura fixa */
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--navy); color: var(--ink); font-family: Raj, sans-serif; font-weight: 600; }
+
+/* ---------- fundo: wallpaper espacial + arte do item em foco ---------- */
+#base { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: url(/static/wallpaper.jpg) center/cover; opacity: .55; }
+#bd { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+#bd .l { position: absolute; left: 480px; top: 0; width: 1440px; height: 810px; background: center/cover no-repeat; opacity: 0;
+         transition: opacity 1s ease; transform-origin: 60% 40%; }
+#bd .l.on { opacity: 1; animation: kb 30s ease-out forwards; }
+@keyframes kb { from { transform: scale(1.0); } to { transform: scale(1.08); } }
+#veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(5,11,20,1) 0%, rgba(5,11,20,.97) 25%, rgba(5,11,20,.55) 48%, rgba(5,11,20,.08) 75%, rgba(5,11,20,.25) 100%),
+              linear-gradient(0deg, rgba(5,11,20,1) 0%, rgba(5,11,20,.96) 26%, rgba(5,11,20,.35) 52%, rgba(5,11,20,0) 68%, rgba(5,11,20,.7) 100%); }
+
+/* ---------- barra de cima ---------- */
+#nav { position: absolute; left: 96px; width: 1728px; top: 44px; height: 60px; display: flex; align-items: center; z-index: 5; }
+#nav .brand { font-family: Orb; font-size: 15px; letter-spacing: 4px; color: var(--cyan); margin-right: 40px; white-space: nowrap; text-shadow: 0 0 14px var(--cyan-d); }
+#nav .brand i { font-style: normal; color: var(--ink); opacity: .55; }
+.tab { position: relative; font-family: Orb; font-size: 18px; letter-spacing: 3px; color: #9bb4cc; padding: 12px 20px; margin-right: 4px; white-space: nowrap;
+       border-radius: 30px; transition: color .2s, background .2s, box-shadow .2s, transform .2s; }
+.tab.cur { color: var(--ink); }
+.tab.cur::after { content: ''; position: absolute; left: 22px; right: 22px; bottom: 2px; height: 3px; border-radius: 2px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+.tab.live::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--red); margin-right: 10px; vertical-align: 2px;
+       box-shadow: 0 0 8px var(--red); animation: blink 1.6s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.tab.focus { background: rgba(92,225,255,.14); color: #fff; box-shadow: 0 0 0 2px var(--cyan), 0 0 22px rgba(92,225,255,.45); transform: scale(1.06); }
+#nav .sp { flex: 1; }
+#offs { margin-left: auto; }   /* o WebView do Shield não esticava o .sp: CASA e relógio vão pro canto direito */
+.off { font-family: Orb; font-size: 13px; letter-spacing: 2px; color: #6f879f; padding: 8px 12px; white-space: nowrap; border: 1px solid rgba(125,151,178,.3); border-radius: 18px; margin-left: 10px; background: rgba(5,11,20,.6);
+       transition: all .2s; }
+.off.focus { color: #fff; border-color: var(--cyan); box-shadow: 0 0 16px rgba(92,225,255,.45); background: rgba(92,225,255,.12); }
+#clock { font-family: Orb; font-size: 30px; margin-left: 34px; text-shadow: 0 0 18px var(--cyan-d); }
+
+/* ---------- destaque (item em foco) ---------- */
+#hero { position: absolute; left: 96px; top: 136px; width: 980px; height: 470px; overflow: hidden; z-index: 3; transition: opacity .25s; }
+#hero.swap { opacity: 0; }
+#hero .src { font-family: Orb; font-size: 14px; letter-spacing: 4px; color: var(--cyan); margin-bottom: 18px; }
+#hero .src.yt { color: #ff6b6b; } #hero .src.gl { color: #ff8a3d; }
+#hero .logo { display: block; max-width: 560px; max-height: 140px; margin-bottom: 20px; filter: drop-shadow(0 4px 18px rgba(0,0,0,.8)); }
+#hero h1 { font-family: Raj; font-weight: 700; font-size: 76px; line-height: .98; letter-spacing: .5px; text-shadow: 0 4px 24px rgba(0,0,0,.9); margin-bottom: 18px;
+           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#hero h1.yt { font-size: 58px; line-height: 1.04; }
+#hero .ep { font-size: 34px; color: #fff; margin: -4px 0 12px; text-shadow: 0 2px 14px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hero .ep b { font-family: Orb; font-size: 22px; color: var(--cyan); letter-spacing: 2px; margin-right: 14px; font-weight: 500; }
+#hero .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; font-size: 27px; color: #cfe3f3; margin-bottom: 18px; text-shadow: 0 2px 10px #000; }
+#hero .meta .chip { font-family: Orb; font-size: 13px; letter-spacing: 2px; padding: 5px 10px; border: 1px solid rgba(207,227,243,.45); border-radius: 6px; color: #cfe3f3; }
+#hero .meta .star { color: var(--gold); }
+#hero .meta .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--mute); }
+#hero .meta .new { color: var(--gold); font-family: Orb; font-size: 14px; letter-spacing: 2px; }
+#hero p { font-size: 25px; line-height: 1.28; color: #b9d0e4; text-shadow: 0 2px 10px #000; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-width: 900px; }
+#hero .pg { display: flex; align-items: center; gap: 16px; margin-top: 20px; font-size: 24px; color: #cfe3f3; }
+#hero .pg .b { width: 300px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
+#hero .pg .b i { display: block; height: 100%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+#hero .ok { margin-top: 22px; font-family: Orb; font-size: 14px; letter-spacing: 4px; color: var(--mute); }
+#hero .ok b { color: var(--ink); border: 1px solid var(--mute); border-radius: 5px; padding: 3px 8px; margin-right: 10px; font-weight: 500; }
+
+/* ---------- fileiras ---------- */
+#rows { position: absolute; left: 0; top: 0; width: 1920px; z-index: 4; transition: transform .38s cubic-bezier(.2,.8,.2,1); }
+.row { position: absolute; left: 96px; width: 1728px; transition: opacity .3s; }
+.row.gone { opacity: 0; }
+.row h3 { font-family: Orb; font-weight: 500; font-size: 19px; letter-spacing: 4px; color: #a9c6dd; margin-bottom: 16px; text-shadow: 0 2px 8px #000; }
+.row.cur h3 { color: var(--cyan); }
+.row h3 small { font-family: Raj; font-size: 21px; letter-spacing: 1px; color: var(--mute); margin-left: 14px; }
+.track { position: relative; display: flex; gap: 22px; transition: transform .32s cubic-bezier(.2,.8,.2,1); }
+.c { position: relative; flex: none; border-radius: 12px; overflow: hidden; background: #0d1b2e; opacity: .82;
+     box-shadow: 0 8px 24px rgba(0,0,0,.5); transition: transform .22s ease, box-shadow .22s ease, opacity .22s; }
+.c.p { width: 200px; height: 300px; }
+.c.l { width: 352px; height: 198px; }
+.c img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.c .t { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 12px; font-size: 22px; line-height: 1.1; color: #fff;
+        background: linear-gradient(0deg, rgba(0,0,0,.92), rgba(0,0,0,0)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c.p .t { display: none; }
+.c .pr { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
+.c .pr i { display: block; height: 100%; background: var(--cyan); }
+.c.l .pr { bottom: 6px; }
+.c .seen { position: absolute; right: 10px; top: 10px; width: 30px; height: 30px; border-radius: 50%; background: rgba(5,11,20,.8); border: 2px solid var(--cyan);
+           color: var(--cyan); font-size: 18px; line-height: 26px; text-align: center; }
+.c .bdg { position: absolute; left: 0; top: 14px; padding: 4px 12px 4px 10px; border-radius: 0 6px 6px 0; background: var(--gold); color: #1a1205;
+          font-family: Orb; font-size: 11px; letter-spacing: 1px; font-weight: 500; max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c .pub { position: absolute; left: 10px; top: 10px; padding: 2px 8px; border-radius: 5px; background: rgba(0,0,0,.82); font-size: 17px; font-weight: 600; color: #b9cbdc; letter-spacing: .5px; }
+.c .pub.new { background: rgba(92,225,255,.92); color: #021018; }
+.c .pub.old { color: #7f8ea0; }
+#cprev { position: absolute; left: 900px; top: 140px; width: 924px; height: 440px; z-index: 3; display: none; }
+#cprev.on { display: block; }
+#cprev .strip { position: absolute; left: 0; bottom: 58px; display: flex; align-items: flex-end; gap: 16px; }
+#cprev .pc { border-radius: 10px; overflow: hidden; background: #0b1a2c center/cover no-repeat; box-shadow: 0 12px 34px rgba(0,0,0,.65); transition: width .35s ease, height .35s ease; flex: none; }
+#cprev .pc:first-child { box-shadow: 0 0 0 3px var(--cyan), 0 0 26px rgba(92,225,255,.5); }
+#cprev .cap { position: absolute; left: 0; bottom: 0; font-family: Orb; font-size: 15px; letter-spacing: 3px; color: #9bb4cc; white-space: nowrap; }
+#cprev .cap b { color: var(--cyan); font-weight: 500; margin-right: 14px; font-size: 22px; letter-spacing: 5px; }
+.tab svg { width: 20px; height: 20px; vertical-align: -3px; margin-right: 10px; fill: currentColor; }
+.c .du { position: absolute; right: 10px; top: 10px; padding: 2px 8px; border-radius: 5px; background: rgba(0,0,0,.82); font-size: 19px; color: #fff; }
+.c .du.lv { background: var(--red); font-family: Orb; font-size: 12px; letter-spacing: 2px; padding: 5px 8px; }
+.c .ne { position: absolute; left: 14px; top: 12px; font-family: Orb; font-size: 13px; letter-spacing: 2px; color: var(--cyan); text-shadow: 0 1px 6px #000; }
+.c.focus { opacity: 1; transform: scale(1.09); z-index: 3; box-shadow: 0 0 0 3px var(--cyan), 0 0 34px rgba(92,225,255,.55), 0 14px 34px rgba(0,0,0,.7); }
+.c .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center;
+         font-size: 26px; color: #cfe3f3; background: linear-gradient(160deg, #13294a, #070f1c); }
+.c.big { width: 720px; height: 300px; }
+.c.a { width: 288px; height: 162px; background: linear-gradient(160deg, rgba(14,30,52,.95), rgba(4,9,18,.95)); border: 1px solid rgba(92,225,255,.18); }
+.c.a.st { padding: 22px 24px; }
+.c.a.st small { display: block; font-family: Orb; font-size: 12px; letter-spacing: 3px; color: var(--cyan); }
+.c.a.st b { display: block; font-family: Raj; font-weight: 700; font-size: 44px; color: #fff; margin-top: 14px; line-height: 1; }
+.c.a.st i { position: absolute; left: 24px; bottom: 18px; font-style: normal; font-family: Raj; font-weight: 600; font-size: 18px; color: #7d93aa; }
+.c.a.st.focus i { color: #cfe3f3; }
+.c.a.ic img { width: 72px; height: 72px; position: absolute; left: 108px; top: 26px; }
+.c.a.ic .t { background: none; text-align: center; font-family: Orb; font-size: 14px; letter-spacing: 1px; color: var(--cyan); }
+.c.big .gl { position: absolute; inset: 0; background: radial-gradient(circle at 25% 40%, rgba(255,138,61,.35), rgba(5,11,20,.95) 70%), #070f1c; }
+.c.big .gl b { position: absolute; left: 44px; top: 70px; font-family: Orb; font-size: 46px; letter-spacing: 6px; color: #fff; text-shadow: 0 0 24px rgba(255,138,61,.7); font-weight: 500; }
+.c.big .gl span { position: absolute; left: 46px; top: 150px; font-size: 28px; color: #ffd9bf; }
+.c.big .gl i { position: absolute; left: 46px; top: 214px; font-style: normal; font-family: Orb; font-size: 14px; letter-spacing: 3px; color: var(--red); }
+/* temporadas */
+.pill { flex: none; font-family: Orb; font-size: 17px; letter-spacing: 2px; padding: 14px 24px; border-radius: 30px; color: #a9c6dd; opacity: .9;
+        border: 1px solid rgba(92,225,255,.25); background: rgba(9,22,44,.55); transition: all .2s; }
+.pill.sel { color: #fff; border-color: rgba(92,225,255,.7); }
+.pill small { font-family: Raj; font-size: 18px; color: var(--mute); margin-left: 8px; letter-spacing: 0; }
+.pill.focus { background: rgba(92,225,255,.16); color: #fff; box-shadow: 0 0 0 2px var(--cyan), 0 0 22px rgba(92,225,255,.45); transform: scale(1.06); }
+.msg { font-family: Orb; font-size: 18px; letter-spacing: 3px; color: var(--mute); padding: 40px 0; }
+.msg.err { color: #ff8b95; }
+/* submenu de Filmes/Séries */
+#sub { position: absolute; left: 96px; top: 122px; display: none; gap: 10px; z-index: 5; }
+body.hassub #sub { display: flex; }
+.sb { font-family: Orb; font-size: 14px; letter-spacing: 3px; color: #8ea8c0; padding: 9px 18px; border-radius: 22px; white-space: nowrap;
+      border: 1px solid rgba(92,225,255,.14); background: rgba(5,11,20,.55); transition: all .2s; }
+.sb small { font-family: Raj; font-size: 17px; letter-spacing: 0; color: var(--mute); margin-left: 8px; }
+.sb.cur { color: #fff; border-color: rgba(92,225,255,.6); }
+.sb.focus { color: #fff; background: rgba(92,225,255,.16); box-shadow: 0 0 0 2px var(--cyan), 0 0 20px rgba(92,225,255,.45); transform: scale(1.06); }
+body.hassub #hero { top: 184px; height: 430px; }
+body.hassub #hero .logo { max-height: 120px; }
+/* grade: todos os títulos numa tela só */
+.grid { display: grid; }
+.grid .c.p { width: var(--w); height: var(--h); }
+.grid .c.p.focus { transform: scale(1.12); }
+body.gridv #hero { display: none; }
+body.gridv #veil { background: rgba(5,11,20,.86); }
+#ginfo { position: absolute; left: 96px; width: 1728px; top: 1004px; height: 60px; display: none; align-items: baseline; gap: 22px; z-index: 5; white-space: nowrap; overflow: hidden; }
+body.gridv #ginfo { display: flex; }
+#ginfo b { font-family: Raj; font-weight: 700; font-size: 40px; color: #fff; text-shadow: 0 2px 12px #000; }
+#ginfo span { font-size: 25px; color: #b9d0e4; }
+#ginfo .star { color: var(--gold); }
+/* trailer: mudo no destaque (sobre a arte) e em tela cheia pelo menu */
+#tr { position: absolute; left: 480px; top: 0; width: 1440px; height: 810px; object-fit: cover; opacity: 0; transition: opacity 1.2s ease; background: transparent; }
+#tr.on { opacity: 1; }
+#trf { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; z-index: 30; display: none; }
+#trf.on { display: block; }
+#trf video { width: 1920px; height: 1080px; }
+#trf b { position: absolute; left: 96px; top: 60px; font-family: Orb; font-size: 15px; letter-spacing: 4px; color: rgba(92,225,255,.8); }
+/* menu do item (≡ ou segurar OK) */
+#menu { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 25; display: none; background: rgba(2,6,12,.6); }
+#menu.on { display: block; }
+#menu .box { position: absolute; left: 96px; top: 300px; width: 640px; padding: 34px 34px 26px; border-radius: 22px;
+  background: linear-gradient(160deg, rgba(14,30,52,.97), rgba(4,9,18,.97)); border: 1px solid rgba(92,225,255,.35); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+#menu h4 { font-family: Raj; font-weight: 700; font-size: 38px; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu .k { font-family: Orb; font-size: 13px; letter-spacing: 4px; color: var(--cyan); margin-bottom: 22px; }
+#menu .o { font-size: 30px; padding: 14px 20px; border-radius: 12px; color: #cfe3f3; margin-bottom: 6px; transition: all .15s; }
+#menu .o.focus { background: rgba(92,225,255,.16); color: #fff; box-shadow: 0 0 0 2px var(--cyan); }
+/* busca: teclado na tela */
+#kbd { position: absolute; left: 96px; top: 130px; width: 1728px; display: none; z-index: 5; }
+body.searchv #kbd { display: block; }
+body.searchv #hero { display: none; }
+body.searchv #ginfo { display: none; }
+#q { font-family: Raj; font-weight: 700; font-size: 52px; height: 64px; margin-bottom: 14px; white-space: nowrap; overflow: hidden; color: #fff; }
+#q:empty::before { content: 'Buscar no Plex e no YouTube'; color: #4f6680; font-weight: 600; }
+#q::after { content: '▌'; color: var(--cyan); animation: blink 1s steps(2) infinite; }
+#keys { display: grid; grid-template-columns: repeat(20, 78px); gap: 8px; }   /* 2 linhas: os resultados do Plex e do YouTube cabem embaixo */
+.key { height: 52px; border-radius: 10px; text-align: center; line-height: 52px; font-family: Orb; font-size: 20px; color: #b9d0e4;
+       background: rgba(9,22,44,.7); border: 1px solid rgba(92,225,255,.16); transition: all .12s; }
+.key.focus { background: rgba(92,225,255,.2); color: #fff; box-shadow: 0 0 0 2px var(--cyan), 0 0 18px rgba(92,225,255,.5); transform: scale(1.08); }
+#toast { position: absolute; left: 960px; bottom: 60px; transform: translateX(-50%) translateY(30px); opacity: 0; padding: 16px 30px; border-radius: 14px; z-index: 20;
+         background: rgba(9,22,44,.92); border: 1px solid var(--cyan); font-size: 26px; white-space: nowrap; width: max-content; transition: all .3s; }
+#toast.on { opacity: 1; transform: translateX(-50%); }
+</style>
+</head>
+<body>
+<div id="base"></div>
+<div id="bd"><div class="l"></div><div class="l"></div><video id="tr" muted playsinline preload="none"></video></div>
+<div id="veil"></div>
+<div id="nav">
+  <div class="brand">SKIPPY <i>//</i> CENTRAL</div>
+  <div id="tabs" style="display:flex"></div>
+  <div class="sp"></div>
+  <div id="offs" style="display:flex"></div>
+  <div id="clock">--:--</div>
+</div>
+<div id="sub"></div>
+<div id="hero"></div>
+<div id="ginfo"></div>
+<div id="rows"></div>
+<div id="cprev"><div class="strip"></div><div class="cap"></div></div>
+<div id="kbd"><div id="q"></div><div id="keys"></div></div>
+<div id="menu"><div class="box"><h4 id="mt"></h4><div class="k" id="mk"></div><div id="mo"></div></div></div>
+<div id="trf"><video id="trv" playsinline></video><b>TRAILER // VOLTAR PRA SAIR</b></div>
+<div id="toast"></div>
+
+<script>
+const CFG = /*__CFG__*/{};
+const PKG = {plex: 'com.plexapp.android', yt: 'com.google.android.youtube.tv', globo: 'com.globo.globotv'};
+const GLOBO_LIVE = 'https://globoplay.globo.com/agora-na-tv/';
+const TABS = [{id: 'inicio', t: 'INÍCIO'}, {id: 'filmes', t: 'FILMES'}, {id: 'series', t: 'SÉRIES'}, {id: 'yt', t: 'YOUTUBE'}, {id: 'globo', t: 'GLOBO AO VIVO', live: true}, {id: 'apps', t: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>APPS'}, {id: 'busca', t: '⌕ BUSCAR'}];
+// canto direito: a home antiga (cards da casa, câmera, energia, tempo) virou a CASA
+const OFFS = [{t: '⌂  CASA', act: 'casa'}];
+// apps: banner do tema pros conhecidos (vêm do APK em /apk/banners); o resto usa o banner/ícone do próprio app
+const THEMED = {'com.plexapp.android': 'plexapp', 'com.google.android.youtube.tv': 'ytapp', 'com.globo.globotv': 'globoapp', 'org.videolan.vlc': 'vlc',
+  'com.netflix.ninja': 'netflix', 'com.amazon.amazonvideo.livingroom': 'primevideo', 'com.google.android.youtube.tvmusic': 'youtubemusic',
+  'com.hbo.hbonow': 'max', 'com.wbd.stream': 'max', 'org.xbmc.kodi': 'kodi', 'com.android.vending': 'playstore', 'com.plexapp.mediaserver.smb': 'plexserver'};
+const HIDE = new Set(['com.spocky.projengmenu', 'dev.projectivy.blueprint.app', 'com.android.tv.settings', 'com.google.android.tvlauncher',
+  'com.android.documentsui', 'com.android.providers.downloads.ui']);
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const B = window.Skippy || {view: (u, p) => console.log('view', u, p), launch: p => console.log('launch', p), exit: () => console.log('exit')};
+
+let PLEX = null, YT = null, tab = 'inicio', detail = null;
+let ROWS = [];                  // [{id, title, kind: 'p'|'l'|'pill'|'big', items, sub}]
+let fr = -1, fc = [], navI = 0, touched = false, subF = false, kbdF = false, kI = 0, query = '', SEARCH = null, menuOn = false;   // subF = foco no submenu (fr fica -1)
+const subI = {filmes: 0, series: 0}; // fr = fileira em foco (-1 = barra de cima); fc[r] = coluna em foco na fileira r
+const saved = {};               // foco por aba, pra voltar onde estava
+
+// ---------- relógio ----------
+const tick = () => { $('#clock').textContent = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}); };
+tick(); setInterval(tick, 5000);
+
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(() => e.classList.remove('on'), 2600); }
+
+// ---------- montagem das fileiras por aba ----------
+const byAdded = a => a.slice().sort((x, y) => y.added - x.added);
+const byTitle = a => a.slice().sort((x, y) => x.title.localeCompare(y.title, 'pt-BR'));
+function genreRows(list, min, kind) {
+  const g = {};
+  list.forEach(x => (x.genres || []).forEach(t => (g[t] = g[t] || []).push(x)));
+  return Object.entries(g).filter(([, v]) => v.length >= min).sort((a, b) => b[1].length - a[1].length).slice(0, 6)
+    .map(([t, v]) => ({id: 'g-' + t, title: t, kind, items: byTitle(v)}));
+}
+function ytRow(id) { const r = YT && (YT.rows || []).find(x => x.id === id); return r ? r.items : []; }
+function ytMsg() {
+  if (!YT) return [{id: 'ytmsg', kind: 'msg', title: 'YOUTUBE', msg: 'CARREGANDO O YOUTUBE…'}];
+  if (!YT.ok && !(YT.rows || []).length) return [{id: 'ytmsg', kind: 'msg', title: 'YOUTUBE', msg: 'YOUTUBE DESLOGADO: O SKIPPY PRECISA DE COOKIES NOVOS', err: true}];
+  return [];
+}
+let APPS = null;
+function appRows() {
+  if (!APPS) { try { APPS = JSON.parse(B.apps ? B.apps() : '[]'); } catch (e) { APPS = []; } }
+  const have = new Set(APPS.map(a => a.pkg)), R = [];
+  const ban = n => '/apk/banners/banner-' + n + '.png';
+  const app = (spec, img, label, act) => ({src: 'app', type: 'app', key: spec || act, spec, img, title: label, act});
+  R.push({id: 'aset', title: 'Ajustes da Central', kind: 'a', items: SETS.map(x => ({src: 'set', type: 'set', key: 'set:' + x.id, set: x, title: x.t}))});
+  R.push({id: 'aof', title: 'Apps oficiais', kind: 'a', items: [[PKG.plex, 'plexapp', 'Plex'], [PKG.yt, 'ytapp', 'YouTube'], [PKG.globo, 'globoapp', 'Globoplay']]
+    .filter(x => have.has(x[0])).map(x => app(x[0], ban(x[1]), x[2]))});
+  const sys = [app('', ban('skippy'), 'Casa: câmera, energia, luzes', 'casa')];
+  if (B.has && B.has('com.google.android.tvlauncher/.MainActivity')) sys.push(app('com.google.android.tvlauncher/.MainActivity', ban('apps'), 'Tela original do Android TV'));
+  sys.push(app('com.android.tv.settings/.MainSettings', ban('settings'), 'Ajustes do Shield'));
+  R.push({id: 'asys', title: 'Casa e sistema', kind: 'a', items: sys});
+  const off = new Set([PKG.plex, PKG.yt, PKG.globo]);
+  const rest = APPS.filter(a => !HIDE.has(a.pkg) && !off.has(a.pkg)).sort((a, b) => (b.tv - a.tv) || a.label.localeCompare(b.label, 'pt-BR'))
+    .map(a => Object.assign(app(a.spec, THEMED[a.pkg] ? ban(THEMED[a.pkg]) : a.img, a.label), {icon: !THEMED[a.pkg] && !a.banner}));
+  if (rest.length) R.push({id: 'aall', title: 'Todos os apps', kind: 'a', items: rest, sub: rest.length + ' apps'});
+  return R;
+}
+// submenu: DESTAQUES (fileiras) e o resto abre a grade com todos os títulos do filtro
+function SUBS() {
+  if (!PLEX || (tab !== 'filmes' && tab !== 'series')) return [];
+  const mv = tab === 'filmes', L = mv ? PLEX.movies : PLEX.shows;
+  const S = [{id: 'main', t: 'DESTAQUES'}, {id: 'all', t: mv ? 'TODOS' : 'TODAS', items: byTitle(L)}];
+  const fresh = byTitle(L.filter(x => mv ? !x.watched : !x.seen));
+  if (fresh.length) S.push({id: 'fresh', t: mv ? 'NÃO VISTOS' : 'NÃO COMEÇADAS', items: fresh});
+  const g = {};
+  L.forEach(x => (x.genres || []).forEach(t => (g[t] = g[t] || []).push(x)));
+  Object.entries(g).filter(([, v]) => v.length >= 3).sort((a, b) => b[1].length - a[1].length).slice(0, 5)
+    .forEach(([t, v]) => S.push({id: 'g:' + t, t: t.toUpperCase(), items: byTitle(v)}));
+  return S;
+}
+const hasSub = () => !detail && (tab === 'filmes' || tab === 'series') && !!PLEX;
+function build() {
+  const R = [];
+  if (tab === 'apps' && !detail) return appRows();
+  if (tab === 'busca' && !detail) return searchRows();
+  const add = (id, title, kind, items, sub) => { if (items && items.length) R.push({id, title, kind, items, sub}); };
+  if (detail) {
+    const d = detail;
+    R.push({id: 'seasons', title: d.show.title, kind: 'pill', items: d.seasons});
+    add('eps', d.seasonTitle, 'l', d.eps.filter(e => e.season === d.season), '');
+    return R;
+  }
+  if (tab === 'globo') { R.push({id: 'globo', title: 'AO VIVO', kind: 'big', items: [{src: 'globo', type: 'live', key: 'globo', title: 'Globo ao vivo'}]}); return R; }
+  if (!PLEX && tab !== 'yt') { R.push({id: 'load', kind: 'msg', title: '', msg: 'CARREGANDO A BIBLIOTECA…'}); return R; }
+  const P = PLEX || {movies: [], shows: [], cont: [], recent: []};
+  // em andamento = as séries do "Continuar assistindo" do Plex (ordem de uso; pega série com episódios já apagados do disco,
+  // ex. Dexter 0/5 no servidor) + as que têm episódio visto e outros não
+  const byKey = new Map(P.shows.map(x => [x.key, x])), gk = new Set();
+  const going = [...P.cont.filter(c => c.type === 'episode').map(c => byKey.get(c.show)),
+                 ...P.shows.filter(x => x.seen > 0 && x.seen < x.leaves)].filter(x => x && !gk.has(x.key) && gk.add(x.key));
+  if (tab === 'inicio') {
+    add('cont', 'Continuar assistindo', 'l', P.cont);
+    add('wl', 'Assistir mais tarde', 'l', ytRow('wl'), 'YOUTUBE');
+    add('recent', 'Chegou no Plex', 'p', P.recent);
+    add('subs', 'Novos dos teus canais', 'l', ytRow('subs'), 'YOUTUBE');
+    add('going', 'Séries em andamento', 'p', going);
+    add('unseen', 'Filmes que tu ainda não viu', 'p', byAdded(P.movies.filter(m => !m.watched)));
+  } else if (tab === 'filmes' || tab === 'series') {
+    const sb = SUBS()[subI[tab]] || {id: 'main'};
+    if (sb.id !== 'main') { R.push({id: 'grid', kind: 'grid', title: sb.t, items: sb.items}); return R; }
+    if (tab === 'filmes') {
+      add('mcont', 'Continuar', 'p', P.movies.filter(m => m.prog));
+      add('madd', 'Adicionados recentemente', 'p', byAdded(P.movies).slice(0, 15));
+      add('mtop', 'Mais bem avaliados', 'p', P.movies.filter(m => m.rating).sort((a, b) => b.rating - a.rating).slice(0, 15));
+    } else {
+      add('scont', 'Próximos episódios', 'l', P.cont.filter(c => c.type === 'episode'));
+      add('sgoing', 'Em andamento', 'p', going);
+      add('snew', 'Novidades', 'p', P.recent.filter(x => x.type === 'show'));
+    }
+  } else if (tab === 'yt') {
+    ytMsg().forEach(r => R.push(r));
+    // ordem do André (13/12/2026): recomendados, assistir mais tarde, canais, histórico, curtidos; playlists depois
+    const ORD = ['recs', 'wl', 'subs', 'hist', 'liked'], o = r => { const i = ORD.indexOf(r.id); return i < 0 ? 99 : i; };
+    (YT && YT.rows || []).slice().sort((a, b) => o(a) - o(b)).forEach(r => add(r.id, r.title, 'l', r.items, r.pl ? 'PLAYLIST' : ''));
+  }
+  if (tab === 'inicio' && !YT) R.splice(1, 0, ...ytMsg());
+  return R;
+}
+
+// ---------- desenho ----------
+const H = {p: 300, l: 198, pill: 56, big: 300, msg: 60, a: 162};
+function card(it, kind, r, i) {
+  const at = `data-r="${r}" data-i="${i}"`;
+  if (kind === 'pill') return `<div class="pill${it.n === detail.season ? ' sel' : ''}" ${at}>${esc(it.title)}<small>${it.seen}/${it.leaves}</small></div>`;
+  if (kind === 'a' && it.src === 'set') { const x = it.set, v = x.get(); return `<div class="c a st" ${at}><small>${x.t}</small><b>${esc(x.label(v))}</b><i>OK muda · ${esc(x.hint)}</i></div>`; }
+  if (kind === 'a') return `<div class="c a${it.icon ? ' ic' : ''}" ${at}><img src="${it.img}">${it.icon ? `<div class="t">${esc(it.title)}</div>` : ''}</div>`;
+  if (kind === 'big') return `<div class="c big" ${at}><div class="gl"><b>GLOBO</b><span>Sinal ao vivo da tua regional</span><i>● AO VIVO · OK PARA ENTRAR</i></div></div>`;
+  let im = '', ex = '';
+  if (it.src === 'yt') {
+    im = `<img loading="lazy" src="${it.thumb}">`;
+    ex = `<div class="t">${esc(it.title)}</div>` + (it.live ? '<div class="du lv">AO VIVO</div>' : it.dur ? `<div class="du">${it.dur}</div>` : '');
+    const a = ago(it.pub); if (a && !it.live) ex += `<div class="pub${a.d <= 7 ? ' new' : a.d > 365 ? ' old' : ''}">${a.t}</div>`;
+  } else if (kind === 'l') {
+    const src = it.type === 'episode' && detail ? it.thumb : (it.art || it.thumb);
+    im = src ? `<img loading="lazy" src="${src}">` : `<div class="ph">${esc(it.title)}</div>`;
+    const lab = it.type === 'episode' ? (detail ? `${it.episode}. ${it.eptitle}` : `${it.title} · T${it.season}E${it.episode}`) : it.title;
+    ex = `<div class="t">${esc(lab)}</div>`;
+    if (it.type === 'episode' && !detail) ex += `<div class="ne">${it.prog ? 'CONTINUAR' : 'PRÓXIMO'}</div>`;
+  } else {
+    im = it.poster ? `<img loading="lazy" src="${it.poster}">` : `<div class="ph">${esc(it.title)}</div>`;
+    if (it.badge) ex += `<div class="bdg">${esc(it.badge).toUpperCase()}</div>`;
+  }
+  if (it.prog) ex += `<div class="pr"><i style="width:${Math.max(4, it.prog * 100)}%"></i></div>`;
+  else if (it.type === 'show' && it.seen && it.seen < it.leaves) ex += `<div class="pr"><i style="width:${Math.max(4, 100 * it.seen / it.leaves)}%"></i></div>`;
+  if (it.watched) ex += '<div class="seen">✓</div>';
+  return `<div class="c ${kind}" ${at}>${im}${ex}</div>`;
+}
+const TOP = 640;   // a fileira em foco fica sempre nesta altura
+function render() {
+  ROWS = build();
+  fc = ROWS.map((r, i) => Math.min(fc[i] || 0, Math.max(0, (r.items || []).length - 1)));
+  let y = 0;
+  $('#rows').innerHTML = ROWS.map((r, ri) => {
+    const top = y; r.y = y; y += 46 + (H[r.kind] || 200) + 44;
+    if (r.kind === 'grid') {
+      gridFit(r);
+      return `<div class="row" data-row="${ri}" style="top:0"><div class="track grid" style="grid-template-columns:repeat(${r.cols},${r.w}px);gap:${r.gap}px;--w:${r.w}px;--h:${r.h}px">` +
+        r.items.map((it, i) => card(it, 'p', ri, i)).join('') + '</div></div>';
+    }
+    const body = r.kind === 'msg' ? `<div class="msg${r.err ? ' err' : ''}">${esc(r.msg)}</div>` :
+      `<div class="track">${r.items.map((it, i) => card(it, r.kind, ri, i)).join('')}</div>`;
+    return `<div class="row" data-row="${ri}" style="top:${top}px"><h3>${esc(r.title).toUpperCase()}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h3>${body}</div>`;
+  }).join('');
+  const S = SUBS();
+  document.body.classList.toggle('hassub', hasSub());
+  document.body.classList.toggle('searchv', tab === 'busca' && !detail);
+  if (tab === 'busca') drawKeys();
+  document.body.classList.toggle('gridv', ROWS.length === 1 && ROWS[0].kind === 'grid');
+  $('#sub').innerHTML = S.map((x, i) => `<div class="sb${i === subI[tab] ? ' cur' : ''}" data-s="${i}">${esc(x.t)}${x.items ? `<small>${x.items.length}</small>` : ''}</div>`).join('');
+  $('#tabs').innerHTML = TABS.map((t, i) => `<div class="tab${t.live ? ' live' : ''}${t.id === tab && !detail ? ' cur' : ''}" data-n="${i}">${t.t}</div>`).join('');
+  $('#offs').innerHTML = OFFS.map((o, i) => `<div class="off" data-o="${i}">${o.t}</div>`).join('');
+  focus();
+}
+// maior pôster (2:3) que faz caber a grade inteira entre o submenu e a linha de informação
+const GRID_TOP = 196, GRID_H = 790, SEARCH_TOP = 356;
+function gridFit(r) {
+  const n = r.items.length, gap = 16, fixed = {p: 128, m: 168, g: 212}[PREF.capas];
+  if (fixed) { const w = fixed, h = Math.round(w * 1.5), cols = Math.floor((1728 + gap) / (w + gap)); Object.assign(r, {w, h, cols, rows: Math.ceil(n / cols), gap}); return; }
+  for (let w = 240; w >= 104; w -= 4) {
+    const h = Math.round(w * 1.5), cols = Math.floor((1728 + gap) / (w + gap)), rows = Math.ceil(n / cols);
+    if (rows * (h + gap) - gap <= GRID_H || w <= 104) { Object.assign(r, {w, h, cols, rows, gap}); return; }
+  }
+}
+function rowStep(r) { return r.kind === 'p' ? 222 : r.kind === 'l' ? 374 : r.kind === 'a' ? 310 : 0; }
+function focus() {
+  document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus'));
+  if (fr >= ROWS.length) fr = ROWS.length - 1;
+  while (fr >= 0 && ROWS[fr] && ROWS[fr].kind === 'msg') fr = fr + 1 < ROWS.length ? fr + 1 : fr - 1;
+  if (fr < 0 && kbdF && tab === 'busca') { const e = $(`.key[data-k="${kI}"]`); if (e) e.classList.add('focus'); }
+  else if (fr < 0 && subF && hasSub()) { const e = $(`.sb[data-s="${subI[tab]}"]`); if (e) e.classList.add('focus'); }
+  else if (fr < 0) {
+    subF = false; kbdF = false;
+    const n = navI < TABS.length ? $(`.tab[data-n="${navI}"]`) : $(`.off[data-o="${navI - TABS.length}"]`);
+    if (n) n.classList.add('focus');
+  }
+  const fr0 = Math.max(0, fr);
+  const R = ROWS[fr0];
+  if (R && R.kind === 'grid') {   // grade parada no lugar; só rola se não couber (biblioteca enorme)
+    const rowH = R.h + R.gap, fy = Math.floor((fc[0] || 0) / R.cols) * rowH;
+    const over = Math.max(0, R.rows * rowH - R.gap - GRID_H), off = Math.min(over, Math.max(0, fy - GRID_H + rowH * 1.5));
+    $('#rows').style.transform = `translateY(${GRID_TOP - off}px)`;
+  } else if (tab === 'busca' && !detail) {   // busca: teclado compacto em cima, resultados fixos logo abaixo (Plex + YouTube na mesma tela)
+    const y1 = ROWS[1] ? ROWS[1].y : 0;
+    $('#rows').style.transform = `translateY(${SEARCH_TOP - Math.max(0, (R ? R.y : 0) - y1)}px)`;
+  } else $('#rows').style.transform = `translateY(${TOP - (R ? R.y : 0)}px)`;
+  document.querySelectorAll('.row').forEach(e => { const k = +e.dataset.row; e.classList.toggle('gone', k < fr0); e.classList.toggle('cur', k === fr0 && fr >= 0); });
+  ROWS.forEach((r, ri) => {
+    const t = document.querySelector(`.row[data-row="${ri}"] .track`); if (!t) return;
+    if (r.kind === 'pill' || r.kind === 'grid') { t.style.transform = ''; return; }
+    const st = rowStep(r), vis = Math.floor(1728 / st), n = r.items.length, c = fc[ri] || 0;
+    const off = Math.max(0, Math.min(c - 1, n - vis)) * st;
+    t.style.transform = `translateX(${-off}px)`;
+  });
+  if (fr >= 0) { const el = document.querySelector(`[data-r="${fr}"][data-i="${fc[fr]}"]`); if (el) el.classList.add('focus'); }
+  hero();
+}
+
+// ---------- destaque ----------
+let heroKey = '';
+function cur() {
+  if (fr < 0) {
+    if (detail) return detail.show;
+    if (tab === 'globo') return {src: 'globo', type: 'live', key: 'globo'};
+    const r = ROWS.find(x => x.items && x.items.length); return r && r.items[0];
+  }
+  const R = ROWS[fr]; if (!R || !R.items) return null;
+  const it = R.items[fc[fr]];
+  if (R.kind === 'pill') { const e = detail.eps.find(x => x.key === detail.next) || detail.eps[0]; return Object.assign({}, detail.show, {_season: it}); }
+  return it;
+}
+function showOf(it) { return PLEX && it && it.show ? PLEX.shows.find(s => s.key === it.show) : null; }
+function heroHTML(it) {
+  if (!it) return '';
+  if (it.src === 'set') return `<div class="src">AJUSTES // CENTRAL</div><h1 class="yt">${esc(it.set.t.charAt(0) + it.set.t.slice(1).toLowerCase())}</h1>
+    <div class="meta"><span>${esc(it.set.label(it.set.get()))}</span><span>${esc(it.set.hint)}</span></div><div class="ok"><b>OK</b>MUDAR</div>`;
+  if (it.src === 'app') return `<div class="src">APPS // ${it.act ? 'SKIPPY' : 'ANDROID TV'}</div><h1 class="yt">${esc(it.title)}</h1>
+    <div class="ok"><b>OK</b>ABRIR</div>`;
+  if (it.src === 'globo') return `<div class="src gl">GLOBOPLAY // AO VIVO</div><h1>Globo ao vivo</h1>
+    <div class="meta"><span>Sinal da regional, direto no player do Globoplay</span></div><div class="ok"><b>OK</b>ENTRAR NO AO VIVO</div>`;
+  if (it.src === 'yt') return `<div class="src yt">YOUTUBE // ${esc(it.channel).toUpperCase()}</div><h1 class="yt">${esc(it.title)}</h1>
+    <div class="meta">${it.live ? '<span class="new">● AO VIVO</span>' : it.dur ? `<span>${it.dur}</span>` : ''}${it.views ? `<span class="dot"></span><span>${it.views}</span>` : ''}${ago(it.pub) ? `<span class="dot"></span><span>${ago(it.pub).t.toLowerCase()} · ${it.pub.split('-').reverse().join('/')}</span>` : ''}</div>
+    <div class="ok"><b>OK</b>ASSISTIR NO YOUTUBE</div>`;
+  const s = it.type === 'episode' ? (showOf(it) || detail && detail.show) : null;
+  const logo = s ? s.logo : it.logo;
+  const name = esc(it.title);
+  let h = `<div class="src">PLEX // ${it.type === 'movie' ? 'FILME' : 'SÉRIE'}</div>`;
+  h += logo ? `<img class="logo" src="${logo}" onerror="this.outerHTML='<h1>${name.replace(/'/g, '&#39;')}</h1>'">` : `<h1>${name}</h1>`;
+  if (it.type === 'episode') h += `<div class="ep"><b>T${it.season} · E${it.episode}</b>${esc(it.eptitle)}</div>`;
+  const m = [];
+  if (it.badge) m.push(`<span class="new">${esc(it.badge).toUpperCase()}</span>`);
+  if (it.type === 'show') {
+    if (it.seasons) m.push(`<span>${it.seasons} temporada${it.seasons > 1 ? 's' : ''}</span>`);
+    if (it.leaves) m.push(`<span>${it.seen ? it.seen + ' de ' : ''}${it.leaves} episódios${it.seen ? ' vistos' : ''}</span>`);
+  } else {
+    if (it.year) m.push(`<span>${it.year}</span>`);
+    if (it.dur) m.push(`<span>${it.dur >= 60 ? Math.floor(it.dur / 60) + 'h ' + (it.dur % 60) + 'min' : it.dur + ' min'}</span>`);
+  }
+  if (it.type !== 'episode' && it.year && it.type === 'show') m.unshift(`<span>${it.year}</span>`);
+  if (it.rating) m.push(`<span class="star">★ ${String(it.rating.toFixed ? it.rating.toFixed(1) : it.rating).replace('.', ',')}</span>`);
+  if (it.cr) m.push(`<span class="chip">${esc(it.cr)}</span>`);
+  (it.type === 'episode' && s ? s.genres : it.genres || []).forEach(g => m.push(`<span>${esc(g)}</span>`));
+  h += `<div class="meta">${m.join('<span class="dot"></span>')}</div>`;
+  h += `<p>${esc(it.type === 'episode' ? (it.epsummary || it.summary) : it.summary)}</p>`;
+  if (it.prog) h += `<div class="pg"><div class="b"><i style="width:${it.prog * 100}%"></i></div>faltam ${it.left} min</div>`;
+  const act = it.type === 'show' ? (detail ? 'ESCOLHER EPISÓDIO' : 'VER TEMPORADAS') : it.prog ? 'CONTINUAR NO PLEX' : 'ASSISTIR NO PLEX';
+  h += `<div class="ok"><b>OK</b>${act}</div>`;
+  return h;
+}
+function ginfo(it) {
+  if (!it || it.src !== 'plex') return '';
+  const m = [];
+  if (it.year) m.push(it.year);
+  if (it.type === 'show') { if (it.seasons) m.push(it.seasons + ' temp.'); if (it.leaves) m.push((it.seen ? it.seen + '/' : '') + it.leaves + ' ep.'); }
+  else if (it.dur) m.push(it.dur >= 60 ? Math.floor(it.dur / 60) + 'h ' + (it.dur % 60) + 'min' : it.dur + ' min');
+  (it.genres || []).forEach(g => m.push(g));
+  return `<b>${esc(it.title)}</b>${it.rating ? `<span class="star">★ ${String(it.rating.toFixed ? it.rating.toFixed(1) : it.rating).replace('.', ',')}</span>` : ''}<span>${esc(m.join('  ·  '))}</span>`;
+}
+function hero() {
+  const it = cur();
+  $('#ginfo').innerHTML = ginfo(it);
+  cprev(it);
+  const k = it ? it.src + ':' + it.key + ':' + (it._season ? it._season.key : '') : '';
+  if (k === heroKey) return; heroKey = k;
+  trailerArm(it);
+  const e = $('#hero'); e.classList.add('swap');
+  clearTimeout(hero.t); hero.t = setTimeout(() => { e.innerHTML = heroHTML(it); e.classList.remove('swap'); }, 140);
+  let art = '';
+  if (it) art = it.src === 'yt' ? it.art : it.type === 'episode' && detail ? (it.thumb ? it.thumb.replace('w=480&h=270', 'w=1280&h=720') : detail.show.art) : (it.art || (showOf(it) || {}).art || '');
+  backdrop(art, it && it.src === 'yt' ? it.thumb : '');
+}
+let bdUrl = '', bdN = 0, bdT = 0;
+function backdrop(u, fallback) {
+  clearTimeout(bdT);
+  bdT = setTimeout(() => {
+    if (u === bdUrl) return; bdUrl = u;
+    const L = document.querySelectorAll('#bd .l');
+    if (!u) { L.forEach(l => l.classList.remove('on')); return; }
+    const im = new Image();
+    im.onload = () => {
+      if (bdUrl !== u) return;
+      const src = im.naturalWidth <= 120 && fallback ? fallback : u;   // YouTube sem maxres devolve um cinza 120x90
+      const nx = L[bdN ^= 1], old = L[bdN ^ 1];
+      nx.style.backgroundImage = `url("${src}")`; nx.classList.remove('on'); void nx.offsetWidth; nx.classList.add('on'); old.classList.remove('on');
+    };
+    im.onerror = () => { if (fallback && bdUrl === u) { bdUrl = ''; backdrop(fallback, ''); } };
+    im.src = u;
+  }, 260);
+}
+
+// ---------- ações ----------
+function play(it) {
+  if (it.src === 'set') { it.set.next(); heroKey = ''; const keep = [fr, fc.slice()]; render(); fr = keep[0]; fc = keep[1]; focus(); return; }
+  if (it.src === 'yt') return B.view(it.open, PKG.yt);
+  if (it.src === 'globo') return B.view(GLOBO_LIVE, PKG.globo);
+  if (it.src === 'app') return it.act === 'casa' ? B.casa() : it.act === 'ponte' ? B.ponte() : B.launch(it.spec);
+  if (it.type === 'show') return openShow(it);
+  if (it.open) return B.view(it.open, PKG.plex);
+  toast('Sem link direto pra este título: abrindo o Plex'); B.launch(PKG.plex);
+}
+async function openShow(s, keepFocus) {
+  try {
+    const d = await (await fetch('/api/hub/show?key=' + s.key, {cache: 'no-store'})).json();
+    const nx = d.eps.find(e => e.key === d.next) || d.eps[0];
+    saved[tab] = {fr, fc: fc.slice()};
+    detail = Object.assign(d, {season: nx ? nx.season : (d.seasons[0] || {}).n});
+    detail.seasonTitle = 'Episódios';
+    fc = [];
+    const si = d.seasons.findIndex(x => x.n === detail.season);
+    fc[0] = Math.max(0, si);
+    fr = 1; render();
+    const ei = detail.eps.filter(e => e.season === detail.season).findIndex(e => nx && e.key === nx.key);
+    fc[1] = Math.max(0, ei); focus();
+  } catch (e) { toast('Não consegui abrir a série'); }
+}
+function pickSeason(i) {
+  const s = detail.seasons[i]; if (!s) return;
+  detail.season = s.n; fc[1] = 0;
+  const eps = detail.eps.filter(e => e.season === s.n);
+  const k = eps.findIndex(e => !e.watched); fc[1] = Math.max(0, k);
+  render();
+}
+function closeShow() { detail = null; const s = saved[tab] || {fr: 0, fc: []}; fr = s.fr; fc = s.fc; render(); }
+function setTab(i) {
+  const t = TABS[i].id; if (t === tab && !detail) return;
+  saved[tab] = {fr: 0, fc: fc.slice()};
+  tab = t; detail = null; subF = false; fc = (saved[tab] || {fc: []}).fc; render();
+}
+
+// ---------- controle remoto ----------
+let okT = 0, okLong = false, okDown = false;
+document.addEventListener('keydown', ev => {
+  touched = true;
+  if ($('#trf').classList.contains('on')) { if (ev.key === 'Enter') { ev.preventDefault(); } return; }
+  if (menuOn) { menuKey(ev); return; }
+  if (ev.key === 'Enter') {   // OK: age ao soltar; segurado 0,6 s abre o menu do item
+    ev.preventDefault();
+    // segurar = keydown repetido sem keyup no meio (o WebView do Shield manda repeat=false nas repetições) ou 0,6 s
+    if (okDown && okT) { clearTimeout(okT); okT = 0; okLong = true; onMenu(); }
+    else if (!okDown) { okDown = true; okLong = false; okT = setTimeout(() => { okT = 0; okLong = true; onMenu(); }, 600); }
+    return;
+  }
+  if (tab === 'busca' && fr < 0 && (kbdF || ev.key.length === 1 || ev.key === 'Backspace') && kbdKey(ev)) return;
+  handleKey(ev);
+});
+document.addEventListener('keyup', ev => {
+  if (ev.key !== 'Enter') return;
+  ev.preventDefault(); okDown = false;
+  if (okT) { clearTimeout(okT); okT = 0; }
+  if (okLong) { okLong = false; return; }
+  if (menuOn || $('#trf').classList.contains('on')) return;
+  if (tab === 'busca' && fr < 0 && kbdF) { pressKey(KEYS[kI]); return; }
+  handleKey({key: 'Enter', preventDefault() {}});
+});
+function handleKey(ev) {
+  const k = ev.key;
+  if (fr < 0 && subF) {   // submenu de Filmes/Séries
+    const S = SUBS();
+    if (k === 'ArrowRight' || k === 'ArrowLeft') { subI[tab] = Math.max(0, Math.min(S.length - 1, subI[tab] + (k === 'ArrowRight' ? 1 : -1))); subTo(); }
+    else if (k === 'ArrowUp') { subF = false; navI = TABS.findIndex(t => t.id === tab); }
+    else if (k === 'ArrowDown' || k === 'Enter') { clearTimeout(subT); applySub(); if (ROWS.some(r => r.kind !== 'msg')) { subF = false; fr = firstRow(); } }
+    else return;
+    ev.preventDefault(); focus(); return;
+  }
+  if (fr < 0) {   // barra de cima
+    const N = TABS.length + OFFS.length;
+    if (k === 'ArrowRight') { navI = Math.min(N - 1, navI + 1); if (navI < TABS.length) navTo(); }
+    else if (k === 'ArrowLeft') { navI = Math.max(0, navI - 1); if (navI < TABS.length) navTo(); }
+    else if (k === 'ArrowDown') { if (navI >= TABS.length) navI = TABS.findIndex(t => t.id === tab); clearTimeout(navT); setTab(navI);
+      if (tab === 'busca') kbdF = true; else if (hasSub()) subF = true; else if (ROWS.some(r => r.kind !== 'msg')) fr = firstRow(); }
+    else if (k === 'Enter') {
+      if (navI >= TABS.length) { const o = OFFS[navI - TABS.length]; if (o.act === 'casa') B.casa(); }
+      else if (TABS[navI].id === 'globo') play({src: 'globo'});
+      else if (ROWS.some(r => r.kind !== 'msg')) fr = firstRow();
+    } else return;
+    ev.preventDefault(); focus(); return;
+  }
+  const R = ROWS[fr];
+  if (R.kind === 'grid') {
+    const n = R.items.length, c = fc[fr] || 0;
+    if (k === 'ArrowRight') fc[fr] = Math.min(n - 1, c + 1);
+    else if (k === 'ArrowLeft') fc[fr] = Math.max(0, c - 1);
+    else if (k === 'ArrowDown') { if (Math.floor(c / R.cols) < R.rows - 1) fc[fr] = Math.min(n - 1, c + R.cols); }
+    else if (k === 'ArrowUp') { if (c >= R.cols) fc[fr] = c - R.cols; else { fr = -1; subF = true; } }
+    else if (k === 'Enter') { ev.preventDefault(); play(R.items[c]); return; }
+    else return;
+    ev.preventDefault(); focus(); return;
+  }
+  if (k === 'ArrowRight') fc[fr] = Math.min((R.items || []).length - 1, (fc[fr] || 0) + 1);
+  else if (k === 'ArrowLeft') fc[fr] = Math.max(0, (fc[fr] || 0) - 1);
+  else if (k === 'ArrowDown') { let n = fr + 1; while (ROWS[n] && ROWS[n].kind === 'msg') n++; if (ROWS[n]) fr = n; }
+  else if (k === 'ArrowUp') { let n = fr - 1; while (n >= 0 && ROWS[n].kind === 'msg') n--; fr = n; if (fr < 0) { navI = detail ? navI : TABS.findIndex(t => t.id === tab); subF = hasSub(); kbdF = tab === 'busca' && !detail; } }
+  else if (k === 'Enter') { ev.preventDefault(); const it = R.items && R.items[fc[fr]]; if (!it) return;
+    if (R.kind === 'pill') { pickSeason(fc[fr]); fr = 1; focus(); } else play(it); return; }
+  else return;
+  ev.preventDefault();
+  if (R.kind === 'pill' && (k === 'ArrowRight' || k === 'ArrowLeft')) { pickSeason(fc[fr]); return; }
+  focus();
+}
+function firstRow() { const i = ROWS.findIndex(r => r.kind !== 'msg'); return i < 0 ? 0 : i; }
+let navT = 0, subT = 0;
+function applySub() { fc = []; render(); }
+function subTo() { clearTimeout(subT); $('#sub').querySelectorAll('.sb').forEach((e, i) => e.classList.toggle('cur', i === subI[tab])); subT = setTimeout(applySub, 260); }
+function navTo() { clearTimeout(navT); const i = navI; navT = setTimeout(() => { if (fr < 0 && navI === i) { setTab(i); fr = -1; focus(); } }, 220); }
+// Voltar: série aberta -> lista; fileira -> barra; barra -> sai pra home. Devolve true se tratou.
+window.onBack = () => {
+  if ($('#trf').classList.contains('on')) { closeTrailer(); return true; }
+  if (menuOn) { closeMenu(); return true; }
+  if (detail) { closeShow(); return true; }
+  if (tab === 'busca' && fr >= 0) { fr = -1; kbdF = true; focus(); return true; }
+  if (tab === 'busca' && kbdF) { kbdF = false; navI = TABS.findIndex(t => t.id === tab); focus(); return true; }
+  if (fr >= 0) { fr = -1; navI = TABS.findIndex(t => t.id === tab); subF = hasSub(); focus(); return true; }
+  if (subF) { subF = false; focus(); return true; }
+  return false;
+};
+// é a tela inicial: Home do controle já na Central = volta pro INÍCIO, no topo
+window.onHomePressed = () => { detail = null; saved.inicio = {fr: 0, fc: []}; goTab('inicio'); };
+window.goTab = t => { const i = TABS.findIndex(x => x.id === t); if (i < 0) return; detail = null; if (t !== tab) setTab(i); fr = t === 'globo' || t === 'busca' ? -1 : firstRow(); kbdF = t === 'busca'; navI = i; fc = fc.map(() => 0); focus(); };
+window.onAway = () => { stopTrailer(); closeTrailer(); };
+window.onShow = () => { loadPlex(); if (detail) refreshShow(); };
+async function refreshShow() {
+  try { const d = await (await fetch('/api/hub/show?key=' + detail.show.key, {cache: 'no-store'})).json();
+    Object.assign(detail, {eps: d.eps, seasons: d.seasons, next: d.next}); render(); } catch (e) {}
+}
+
+
+// ---------- ajustes da Central (aba APPS, primeira fileira); guardados no próprio WebView ----------
+const PREF = Object.assign({capas: 'auto', trailer: 10}, (() => { try { return JSON.parse(localStorage.getItem('hubpref') || '{}'); } catch (e) { return {}; } })());
+if (typeof PREF.trailer !== 'number' && PREF.trailer !== 'off') PREF.trailer = 10;   // 'on' antigo = 10 s
+const savePref = () => localStorage.setItem('hubpref', JSON.stringify(PREF));
+const cyc = (L, v) => L[(L.indexOf(v) + 1) % L.length];
+const SAVER = [1, 2, 5, 10, 15, 30, 60, 0];
+const SETS = [
+  {id: 'saver', t: 'PROTETOR DE TELA', hint: 'até entrar',
+   get: () => B.saverGet ? B.saverGet() : -1,
+   label: v => v < 0 ? '—' : v === 0 ? 'Desligado' : v >= 60 ? '1 hora' : v + ' min',
+   next() { const v = this.get(), n = cyc(SAVER, SAVER.includes(v) ? v : 15); if (!(B.saverSet && B.saverSet(n))) toast('O Shield recusou mudar o protetor'); else toast(n ? `Protetor de tela em ${this.label(n)}` : 'Protetor de tela desligado'); }},
+  {id: 'capas', t: 'CAPAS NA GRADE', hint: 'TODAS e gêneros',
+   get: () => PREF.capas, label: v => ({auto: 'Automático', p: 'Pequenas', m: 'Médias', g: 'Grandes'})[v],
+   next() { PREF.capas = cyc(['auto', 'p', 'm', 'g'], PREF.capas); savePref(); }},
+  {id: 'trailer', t: 'TRAILER NO DESTAQUE', hint: 'parado até tocar, mudo',
+   get: () => PREF.trailer, label: v => v === 'off' ? 'Desligado' : 'Após ' + v + ' s',
+   next() { PREF.trailer = cyc([5, 10, 15, 20, 30, 'off'], PREF.trailer); savePref(); if (PREF.trailer === 'off') stopTrailer(); }},
+];
+
+// data aproximada do vídeo: HOJE, ONTEM, HÁ 3 DIAS, HÁ 2 SEMANAS, HÁ 5 MESES, HÁ 12 ANOS
+function ago(pub) {
+  if (!pub) return null;
+  const [y, m, d] = pub.split('-').map(Number), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const n = Math.round((t0 - new Date(y, m - 1, d)) / 864e5);
+  const t = n <= 0 ? 'HOJE' : n === 1 ? 'ONTEM' : n < 7 ? `HÁ ${n} DIAS` : n < 30 ? (n < 14 ? 'HÁ 1 SEMANA' : `HÁ ${Math.floor(n / 7)} SEMANAS`)
+    : n < 365 ? (n < 60 ? 'HÁ 1 MÊS' : `HÁ ${Math.floor(n / 30)} MESES`) : n < 730 ? 'HÁ 1 ANO' : `HÁ ${Math.floor(n / 365)} ANOS`;
+  return {d: n, t};
+}
+// prévia do tamanho das capas: pôsteres reais da biblioteca no tamanho exato que a grade vai usar
+function cprev(it) {
+  const on = !!(it && it.src === 'set' && it.set.id === 'capas' && PLEX);
+  $('#cprev').classList.toggle('on', on);
+  if (!on) return;
+  const r = {items: PLEX.movies}; gridFit(r);
+  const st = $('#cprev .strip');
+  if (!st.children.length) {
+    const pick = PLEX.movies.filter(x => x.poster).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8);
+    st.innerHTML = pick.map(x => `<div class="pc" style="background-image:url('${x.poster}')"></div>`).join('');
+  }
+  const n = Math.max(1, Math.min(st.children.length, Math.floor((924 + 16) / (r.w + 16))));
+  [...st.children].forEach((e, i) => { e.style.display = i < n ? '' : 'none'; e.style.width = r.w + 'px'; e.style.height = r.h + 'px'; });
+  const nome = {auto: 'AUTO', p: 'PEQUENAS', m: 'MÉDIAS', g: 'GRANDES'}[PREF.capas];
+  $('#cprev .cap').innerHTML = `<b>${nome}</b>${r.cols} POR LINHA · ${PLEX.movies.length} FILMES EM ${r.rows} LINHA${r.rows > 1 ? 'S' : ''}${PREF.capas === 'auto' ? ' · CABE TUDO NA TELA' : r.rows * (r.h + 16) > GRID_H + 16 ? ' · ROLA' : ''}`;
+}
+
+// ---------- busca (Plex na hora, YouTube pelo servidor) ----------
+const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890'.split('').concat(['␣', '⌫', '✕']);
+const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function drawKeys() {
+  $('#q').textContent = query;
+  if (!$('#keys').children.length) $('#keys').innerHTML = KEYS.map((k, i) => `<div class="key" data-k="${i}">${k}</div>`).join('');
+}
+function searchRows() {
+  const R = [], q = norm(query.trim());
+  if (!q) { R.push({id: 'sh', kind: 'msg', title: '', msg: 'DIGITE PRA BUSCAR NOS FILMES, SÉRIES E NO YOUTUBE'}); return R; }
+  if (PLEX) {
+    const hit = PLEX.movies.concat(PLEX.shows).filter(x => norm(x.title).includes(q) || (x.genres || []).some(g => norm(g).startsWith(q)))
+      .sort((a, b) => (norm(a.title).startsWith(q) ? 0 : 1) - (norm(b.title).startsWith(q) ? 0 : 1) || a.title.localeCompare(b.title, 'pt-BR'));
+    if (hit.length) R.push({id: 'sp', title: 'No Plex', kind: 'p', items: hit, sub: hit.length + ''});
+  }
+  if (SEARCH && norm(SEARCH.q) === q && SEARCH.items.length) R.push({id: 'sy', title: 'No YouTube', kind: 'l', items: SEARCH.items});
+  else if (q.length >= 2) R.push({id: 'syl', kind: 'msg', title: '', msg: SEARCH && SEARCH.q === '…' + q ? 'BUSCANDO NO YOUTUBE…' : 'BUSCANDO NO YOUTUBE…'});
+  if (!R.length) R.push({id: 'sn', kind: 'msg', title: '', msg: 'NADA ENCONTRADO'});
+  return R;
+}
+let sT = 0;
+function setQuery(q) {
+  query = q.slice(0, 40); fc = []; render();
+  clearTimeout(sT);
+  const qq = query.trim();
+  if (qq.length >= 2) sT = setTimeout(async () => {
+    try { const v = await (await fetch('/api/hub/search?q=' + encodeURIComponent(qq), {cache: 'no-store'})).json();
+      if (v.q === query.trim()) { SEARCH = v; const keep = fr; render(); fr = keep; focus(); } } catch (e) {}
+  }, 700);
+}
+function pressKey(k) {
+  if (k === '⌫') setQuery(query.slice(0, -1));
+  else if (k === '✕') setQuery('');
+  else if (k === '␣') setQuery(query + ' ');
+  else setQuery(query + k.toLowerCase());
+  kbdF = true; focus();
+}
+function kbdKey(ev) {   // true = tratou
+  const k = ev.key, C = 20, N = KEYS.length;
+  if (k.length === 1) { pressKey(k === ' ' ? '␣' : k); ev.preventDefault(); return true; }
+  if (k === 'Backspace') { pressKey('⌫'); ev.preventDefault(); return true; }
+  if (!kbdF) return false;
+  if (k === 'ArrowRight') kI = Math.min(N - 1, kI + 1);
+  else if (k === 'ArrowLeft') kI = Math.max(0, kI - 1);
+  else if (k === 'ArrowUp') { if (kI >= C) kI -= C; else { kbdF = false; navI = TABS.findIndex(t => t.id === tab); } }
+  else if (k === 'ArrowDown') { if (kI + C < N) kI += C; else if (ROWS.some(r => r.kind !== 'msg')) { kbdF = false; fr = firstRow(); } }
+  else return false;
+  ev.preventDefault(); focus(); return true;
+}
+
+// ---------- trailer: parado N s (ajuste, padrão 10) num filme/série, o fundo vira o trailer sem som ----------
+let trT = 0;
+const trKey = it => it && it.src === 'plex' ? (it.type === 'episode' ? it.show : (it.type === 'movie' || it.type === 'show') ? it.key : null) : null;
+function stopTrailer() { clearTimeout(trT); const v = $('#tr'); v.classList.remove('on'); try { v.pause(); } catch (e) {} v.removeAttribute('src'); }
+function trailerArm(it) {
+  stopTrailer();
+  const key = trKey(it);
+  if (!key || PREF.trailer === 'off' || document.body.classList.contains('gridv') || tab === 'busca' || menuOn) return;
+  const hk = heroKey;
+  trT = setTimeout(async () => {
+    try {
+      const r = await (await fetch('/api/hub/trailer?key=' + key)).json();
+      if (!r.url || hk !== heroKey) return;
+      const v = $('#tr'); v.src = r.url; v.muted = true;
+      v.onplaying = () => { if (hk === heroKey) v.classList.add('on'); };
+      v.onended = () => v.classList.remove('on');
+      v.onerror = () => v.classList.remove('on');
+      v.play().catch(() => {});
+    } catch (e) {}
+  }, (+PREF.trailer || 10) * 1000);
+}
+async function fullTrailer(it) {
+  const key = trKey(it); if (!key) return;
+  try {
+    const r = await (await fetch('/api/hub/trailer?key=' + key)).json();
+    if (!r.url) { toast('Sem trailer pra este título'); return; }
+    stopTrailer();
+    const v = $('#trv'); v.src = r.url; v.muted = false; $('#trf').classList.add('on');
+    v.onended = closeTrailer; v.play().catch(() => {});
+  } catch (e) { toast('Não consegui carregar o trailer'); }
+}
+function closeTrailer() { const v = $('#trv'); try { v.pause(); } catch (e) {} v.removeAttribute('src'); $('#trf').classList.remove('on'); }
+
+// ---------- menu do item (botão ≡ do controle ou segurar OK) ----------
+let MOPTS = [], mI = 0, mItem = null;
+async function markIt(it, w) {
+  try {
+    const r = await fetch('/api/hub/mark', {method: 'POST', body: JSON.stringify({key: it.key, watched: w})});
+    toast(r.ok ? (w ? 'Marcado como visto' : 'Marcado como não visto') : 'O Plex recusou');
+    plexSig = ''; await loadPlex(); if (detail) await refreshShow();
+  } catch (e) { toast('Sem resposta do Plex'); }
+}
+window.onMenu = () => {
+  if (menuOn) { closeMenu(); return; }
+  let it = null;
+  if (fr >= 0 && ROWS[fr] && ROWS[fr].items) it = ROWS[fr].kind === 'pill' ? detail.show : ROWS[fr].items[fc[fr]];
+  if (!it) return;
+  const O = [];
+  if (it.src === 'plex') {
+    if (it.type === 'show') O.push(['Ver temporadas e episódios', () => openShow(it)]);
+    else O.push([it.prog ? 'Continuar no Plex' : 'Assistir no Plex', () => play(it)]);
+    if (it.type === 'episode' && !detail) O.push(['Ver a série', () => openShow({key: it.show})]);
+    if (trKey(it)) O.push(['Ver trailer', () => fullTrailer(it)]);
+    const seen = it.type === 'show' ? it.seen >= it.leaves && it.leaves > 0 : it.watched;
+    O.push([seen ? 'Marcar como não visto' : (it.type === 'show' ? 'Marcar a série inteira como vista' : 'Marcar como visto'), () => markIt(it, !seen)]);
+    if (it.type === 'show' && it.seen && !seen) O.push(['Marcar a série como não vista', () => markIt(it, false)]);
+  } else if (it.src === 'yt') {
+    O.push(['Assistir no YouTube', () => play(it)]);
+    if (it.channel) O.push([`Buscar mais de ${it.channel}`, () => { closeMenu(); goTab('busca'); setQuery(it.channel); fr = -1; kbdF = true; focus(); }]);
+  } else if (it.src === 'app' || it.src === 'globo') O.push(['Abrir', () => play(it)]);
+  if (!O.length) return;
+  MOPTS = O; mI = 0; mItem = it; menuOn = true; stopTrailer();
+  $('#mt').textContent = it.type === 'episode' && !detail ? `${it.title} · T${it.season}E${it.episode}` : it.type === 'episode' ? `${it.episode}. ${it.eptitle}` : it.title;
+  $('#mk').textContent = it.src === 'yt' ? 'YOUTUBE' : it.src === 'plex' ? 'PLEX' : 'APP';
+  drawMenu(); $('#menu').classList.add('on');
+};
+function drawMenu() { $('#mo').innerHTML = MOPTS.map((o, i) => `<div class="o${i === mI ? ' focus' : ''}">${esc(o[0])}</div>`).join(''); }
+function closeMenu() { menuOn = false; $('#menu').classList.remove('on'); heroKey = ''; hero(); }
+function menuKey(ev) {
+  const k = ev.key; ev.preventDefault();
+  if (k === 'ArrowDown') mI = Math.min(MOPTS.length - 1, mI + 1);
+  else if (k === 'ArrowUp') mI = Math.max(0, mI - 1);
+  else if (k === 'Enter') { okLong = true; if (ev.repeat) return; const f = MOPTS[mI][1]; closeMenu(); f(); return; }   // okLong: o keyup deste OK não aciona o item
+  else if (k === 'ArrowLeft' || k === 'Escape') { closeMenu(); return; }
+  drawMenu();
+}
+
+// ---------- dados ----------
+let plexSig = '', ytSig = '';
+async function loadPlex() {
+  try { const t = await (await fetch('/api/hub/plex', {cache: 'no-store'})).text(); if (t === plexSig) return; plexSig = t; PLEX = JSON.parse(t); if (!detail) { render(); if (!touched && fr < 0 && tab !== 'globo') { fr = firstRow(); focus(); } } }
+  catch (e) { toast('Sem resposta do Plex'); }
+}
+async function loadYT() {
+  try { const t = await (await fetch('/api/hub/yt', {cache: 'no-store'})).text(); if (t === ytSig) return; ytSig = t; YT = JSON.parse(t); if (!detail && (tab === 'yt' || tab === 'inicio')) { render(); if (!touched && fr < 0 && tab === 'yt') { fr = firstRow(); focus(); } } }
+  catch (e) {}
+}
+const q = new URLSearchParams(location.search);
+if (q.get('tab') && TABS.some(t => t.id === q.get('tab'))) tab = q.get('tab');
+navI = TABS.findIndex(t => t.id === tab);
+fr = tab === 'globo' ? -1 : 0;
+render(); loadPlex(); loadYT();
+setInterval(loadYT, 60000); setInterval(() => { if (document.visibilityState !== 'hidden') loadPlex(); }, 120000);
+</script>
+</body>
+</html>

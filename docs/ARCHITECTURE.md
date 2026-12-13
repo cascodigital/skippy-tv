@@ -70,6 +70,41 @@ change every 9 s. With Projectivy the same data becomes a card (`card_plex`).
 - Media for the README is captured in "demo mode": while `/data/demo_blur` exists the server blurs every camera
   frame it hands out (card image and the live tile via `/camblur.jpg`). Remove the file afterwards.
 
+## Skippy Central (2.0, 2026-12-13) — the Shield's home
+
+Measured on the Shield (Android TV 11), not assumed:
+
+- **Home**: `HomeAlias` (category HOME) targets `.Hub`. `com.google.android.tvlauncher` has HOME priority 2 and wins
+  over `set-home-activity` whenever it is enabled, so it is kept `disable-user`. `Hub` is `singleTask`; on
+  `onNewIntent` with category HOME it calls `onHomePressed()` (go to the top of Início) unless an app was opened in
+  the last 6 h (`away` flag, cleared in `onResume`), in which case the page keeps its place. Back never finishes it.
+- **Back inside Plex/YouTube** cannot be taken over (the apps keep it).
+  Home is the way back, and it works because Central is the home.
+- **Plex deep links**: `ACTION_VIEW https://watch.plex.tv/<type>/<slug>` handled by the Plex app opens the detail
+  page (one more OK plays). Plex Companion (`:32500`) does not listen on this Shield, so there is no remote play.
+- **WebView viewport**: the page is laid out at 1920x1080 and the WebView is scaled to the screen, but the CSS
+  viewport reports about 1640 px; anything placed with `right:` or `left:50%` lands wrong. Every element uses fixed
+  `left` + width.
+- **Keys**: the Shield swallows `KEYCODE_MENU` before the app (nothing reaches `dispatchKeyEvent`). Holding OK
+  arrives in the WebView as a second `keydown` without a `keyup` in between and with `repeat=false`, so "hold" is
+  detected as a repeated keydown or 600 ms, whichever comes first.
+- **Trailers**: the local library has no trailer files, so they come from Plex's metadata service. The title's
+  `plex://movie/<id>` guid → `https://metadata.provider.plex.tv/library/metadata/<id>/extras` lists trailers with
+  1080p/720p MP4 parts; the part URL answers 302 to a public, signed CDN URL that the WebView plays directly
+  (cached 12 h).
+- **YouTube**: yt-dlp `extract_flat` on `/playlist?list=WL`, `/feed/subscriptions`, `/feed/history`,
+  `/playlist?list=LL`, `/` and `/feed/playlists`, every 15 min. Flat entries carry no date at all
+  (`upload_date`, `timestamp` and `release_timestamp` are `None`), so dates come from `"uploadDate"` in each watch
+  page (12 in parallel: 336 videos in 49 s the first time, then only new ones). Search is `ytsearch24:`, with
+  dates filled in the background.
+- **Boot**: the Shield starts the home before Wi-Fi; `onReceivedError` on the main frame now shows a waiting
+  screen and retries every 3 s (proved by stopping the container: back by itself ~3 s after `docker start`).
+- **Screensaver**: `Dream.java` (`BIND_DREAM_SERVICE`) shows `/dream`. The delay is `system screen_off_timeout`
+  (needs `appops … WRITE_SETTINGS allow`) and on/off is `secure screensaver_enabled` (needs
+  `pm grant … WRITE_SECURE_SETTINGS`); both grants are lost on a clean reinstall.
+- **House** runs in `Page` with `keep=true` so it survives under Ponte/weather/energy, and calls
+  `WebView.onPause/onResume` so its timers stop while hidden (the JS also checks `document.hidden`).
+
 ## Shield with Projectivy (lighter option)
 
 - Launcher: Projectivy 4.72 (Premium) with the animated MP4 as wallpaper and the Skippy icon pack.
