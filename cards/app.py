@@ -780,6 +780,18 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(casa_data(), ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/dream':
             body = open(APPD + '/dream.html', encoding='utf-8').read().encode(); ct = 'text/html; charset=utf-8'
+        elif p == '/api/hub/client':   # a Central conta a versão do Plex instalada (vigia: rota interna do app pode mudar)
+            q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
+            v = (q.get('plex', [''])[0])[:40]
+            if re.fullmatch(r'[\w.\-]+', v or ''):
+                try:
+                    tmp = '/data/client.json.tmp'
+                    json.dump({'plex': v, 'node': NODES.get(self.client_address[0]) or '', 'at': int(time.time())}, open(tmp, 'w')); os.replace(tmp, '/data/client.json')
+                except Exception as e: print('client', e, flush=True)
+            body = b'{}'; ct = 'application/json'
+        elif p == '/api/hub/ytpos':
+            q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
+            body = json.dumps(hub.yt_pos(q.get('v', [''])[0], q.get('list', [''])[0])).encode(); ct = 'application/json'
         elif p == '/api/hub/yt':
             body = json.dumps(hub.yt(), ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/plex/img':

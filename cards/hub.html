@@ -241,6 +241,7 @@ function genreRows(list, min, kind) {
   return Object.entries(g).filter(([, v]) => v.length >= min).sort((a, b) => b[1].length - a[1].length).slice(0, 6)
     .map(([t, v]) => ({id: 'g-' + t, title: t, kind, items: byTitle(v)}));
 }
+try { if (B.ver) fetch('/api/hub/client?plex=' + encodeURIComponent(B.ver(PKG.plex))); } catch (e) {}
 function ytRow(id) { const r = YT && (YT.rows || []).find(x => x.id === id); return r ? r.items : []; }
 function ytMsg() {
   if (!YT) return [{id: 'ytmsg', kind: 'msg', title: 'YOUTUBE', msg: 'CARREGANDO O YOUTUBE…'}];
@@ -301,6 +302,7 @@ function build() {
                  ...P.shows.filter(x => x.seen > 0 && x.seen < x.leaves)].filter(x => x && !gk.has(x.key) && gk.add(x.key));
   if (tab === 'inicio') {
     add('cont', 'Continuar assistindo', 'l', P.cont);
+    add('ytcont', 'Continuar no YouTube', 'l', ytRow('cont'), 'YOUTUBE');
     add('wl', 'Assistir mais tarde', 'l', ytRow('wl'), 'YOUTUBE');
     add('recent', 'Chegou no Plex', 'p', P.recent);
     add('subs', 'Novos dos teus canais', 'l', ytRow('subs'), 'YOUTUBE');
@@ -321,7 +323,7 @@ function build() {
   } else if (tab === 'yt') {
     ytMsg().forEach(r => R.push(r));
     // ordem do André (13/12/2026): recomendados, assistir mais tarde, canais, histórico, curtidos; playlists depois
-    const ORD = ['recs', 'wl', 'subs', 'hist', 'liked'], o = r => { const i = ORD.indexOf(r.id); return i < 0 ? 99 : i; };
+    const ORD = ['cont', 'recs', 'wl', 'subs', 'hist', 'liked'], o = r => { const i = ORD.indexOf(r.id); return i < 0 ? 99 : i; };
     (YT && YT.rows || []).slice().sort((a, b) => o(a) - o(b)).forEach(r => add(r.id, r.title, 'l', r.items, r.pl ? 'PLAYLIST' : ''));
   }
   if (tab === 'inicio' && !YT) R.splice(1, 0, ...ytMsg());
@@ -521,12 +523,32 @@ function backdrop(u, fallback) {
 // ---------- ações ----------
 function play(it) {
   if (it.src === 'set') { it.set.next(); heroKey = ''; const keep = [fr, fc.slice()]; render(); fr = keep[0]; fc = keep[1]; focus(); return; }
-  if (it.src === 'yt') return B.view(it.open, PKG.yt);
+  if (it.src === 'yt') return playYt(it);
   if (it.src === 'globo') return B.view(GLOBO_LIVE, PKG.globo);
   if (it.src === 'app') return it.act === 'casa' ? B.casa() : it.act === 'ponte' ? B.ponte() : B.launch(it.spec);
   if (it.type === 'show') return openShow(it);
+  if (it.open && it.open.startsWith('plex://libraries/') && B.plexPlay) {
+    // play direto (17/12/2026): o app abre o Plex, espera ele subir e manda autoplay=1 (+ offset em segundos pra retomar).
+    // Deep link com autoplay e o Plex fechado cai no paywall "Remote Watch Pass" (medido), por isso o app abre antes.
+    toast(it.off > 30 ? 'Continuando no Plex…' : 'Abrindo no Plex…');
+    return B.plexPlay(it.open + '?autoplay=1' + (it.off > 30 ? '&offset=' + (it.off - 3) : ''));
+  }
   if (it.open) return B.view(it.open, PKG.plex);
   toast('Sem link direto pra este título: abrindo o Plex'); B.launch(PKG.plex);
+}
+// YouTube: retoma de onde parou (posição exata da página de histórico/playlist, buscada na hora; máx. 3 s)
+async function playYt(it) {
+  if (playYt.busy) return; playYt.busy = true;
+  let url = it.open;
+  try {
+    const lst = (/[?&]list=([\w-]+)/.exec(it.open) || [])[1] || '';
+    const ac = new AbortController(); const k = setTimeout(() => ac.abort(), 3000);
+    const d = await (await fetch(`/api/hub/ytpos?v=${it.key}&list=${lst}`, {cache: 'no-store', signal: ac.signal})).json();
+    clearTimeout(k);
+    if (d.t > 5) { url += `&t=${Math.max(0, d.t - 3)}s`; toast('Continuando de ' + Math.floor(d.t / 60) + ':' + String(d.t % 60).padStart(2, '0')); }
+  } catch (e) {}
+  playYt.busy = false;
+  B.view(url, PKG.yt);
 }
 async function openShow(s, keepFocus) {
   try {

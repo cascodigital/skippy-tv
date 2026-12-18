@@ -4,6 +4,7 @@
 import json, os, re, threading, time, urllib.error, urllib.parse, urllib.request
 
 YT_COOKIES = os.environ.get('YT_COOKIES', '/data/yt-cookies.txt')
+PLEX_MID = os.environ.get('PLEX_MID', '')
 YT_EVERY = 15 * 60          # refresh do YouTube em segundo plano
 YT_N = 40                   # itens por fileira
 
@@ -41,6 +42,7 @@ def _meta(m):
         'dur': int(dur / 60000) if dur else None,
         'prog': round(off / dur, 3) if off and dur else 0,
         'left': int((dur - off) / 60000) if off and dur else None,
+        'off': int(off / 1000) if off else 0,   # segundos, pro play direto retomar (offset= do deep link)
         'watched': bool(m.get('viewCount')) and not off,
         'added': m.get('addedAt') or 0, 'last': m.get('lastViewedAt') or 0,
         'poster': img(m.get('grandparentThumb') if ep else (m.get('thumb') or m.get('parentThumb')), 240, 360),
@@ -53,7 +55,7 @@ def _meta(m):
         it['seasons'] = m.get('childCount') or 0
         it['watched'] = it['leaves'] > 0 and it['seen'] >= it['leaves']
     if ep:
-        it.update(show=m.get('grandparentRatingKey'), season=m.get('parentIndex'), episode=m.get('index'),
+        it.update(show=m.get('grandparentRatingKey'), skey=m.get('parentRatingKey'), season=m.get('parentIndex'), episode=m.get('index'),
                   eptitle=m.get('title') or '', thumb=img(m.get('thumb'), 480, 270),
                   epsummary=m.get('summary') or '', aired=m.get('originallyAvailableAt'))
     it['open'] = link(it)
@@ -61,8 +63,17 @@ def _meta(m):
 
 def link(it):
     """Link que o app do Plex entende e que abre o item exato (watch.plex.tv). Sem slug: só o app."""
+    if it['type'] == 'episode' and PLEX_MID and it.get('show') and it.get('skey'):
+        # mesma rota interna dos filmes: episódio NA BIBLIOTECA, foco no episódio, 1 OK toca (o watch.plex.tv abria o Discover)
+        return (f"plex://libraries/{PLEX_MID}/show/{it.get('slug') or 'x'}/{it['show']}"
+                f"/s/{it.get('season') or 1}/{it['skey']}/e/{it.get('episode') or 1}/{it['key']}")
     if it['type'] == 'episode' and it.get('slug'):
         return f"https://watch.plex.tv/show/{it['slug']}/season/{it.get('season') or 1}/episode/{it.get('episode') or 1}"
+    if it['type'] == 'movie' and PLEX_MID:
+        # rota interna do app novo do Plex (tv.plex.app, achada no bundle 2026.24): abre o filme NA BIBLIOTECA, com
+        # "Assistir" em foco (+1 OK toca). O watch.plex.tv/movie/<slug> abre a página Discover ("Onde assistir", sem play).
+        # Slug é só enfeite na rota (medido com "x"); `?autoplay=1` com o app frio cai no paywall "Remote Watch Pass".
+        return f"plex://libraries/{PLEX_MID}/movie/{it.get('slug') or 'x'}/{it['key']}"
     if it['type'] == 'movie' and it.get('slug'):
         return f"https://watch.plex.tv/movie/{it['slug']}"
     if it['type'] == 'show' and it.get('slug'):
@@ -142,7 +153,7 @@ def _vid(e, lst=None):
     if not re.fullmatch(r'[\w-]{11}', vid) or t in ('[Deleted video]', '[Private video]'): return None
     live = e.get('live_status') == 'is_live'
     return {'src': 'yt', 'type': 'video', 'key': vid, 'title': t, 'channel': e.get('channel') or e.get('uploader') or '',
-            'dur': _dur(e.get('duration')), 'live': live, 'views': _views(e.get('view_count')),
+            'dur': _dur(e.get('duration')), 'secs': int(e.get('duration') or 0), 'live': live, 'views': _views(e.get('view_count')),
             'thumb': f'https://i.ytimg.com/vi/{vid}/hqdefault.jpg', 'art': f'https://i.ytimg.com/vi/{vid}/maxresdefault.jpg',
             'open': f'https://www.youtube.com/watch?v={vid}' + (f'&list={lst}' if lst else '')}
 
@@ -168,10 +179,35 @@ def _yt_fetch():
                     if items: rows.append({'id': 'pl-' + p['id'], 'title': p.get('title') or 'Playlist', 'items': items, 'list': p['id'], 'pl': True})
                 except Exception as e: print('yt pl', p.get('id'), e, flush=True)
         except Exception as e: errs.append(f'playlists: {str(e)[:120]}'); print('yt playlists', e, flush=True)
+    # posição salva de cada vídeo (17/12/2026): barra de progresso no card e fileira "Continuar no YouTube".
+    # Sai do watchEndpoint.startTimeSeconds das páginas de histórico e Assistir mais tarde (o yt-dlp não traz).
+    pos = {}
+    for u in ('https://www.youtube.com/playlist?list=WL', 'https://www.youtube.com/feed/history'):
+        try: pos.update(_positions(y_open(u)))
+        except Exception as e: print('yt posições', u[24:], e, flush=True)
+    for r in rows:
+        for it in r['items']:
+            t = pos.get(it['key'], 0)
+            if t > 5 and it['secs'] and t < it['secs'] * 0.95:
+                it['off'], it['prog'] = t, round(t / it['secs'], 3)
+    hist = next((r for r in rows if r['id'] == 'hist'), None)
+    cont = [it for it in (hist['items'] if hist else []) if it.get('prog')][:20]
+    if cont: rows.insert(0, {'id': 'cont', 'title': 'Continuar no YouTube', 'items': cont, 'list': None})
     # deslogado: o YouTube devolve feed de inscrições/histórico vazio ou com erro de login
     ok = any(r['id'] in ('wl', 'subs', 'hist') for r in rows)
     return {'ok': ok, 'msg': '' if ok else ('YouTube deslogado: ' + '; '.join(errs)[:300] if errs else 'YouTube deslogado'),
             'rows': rows, 'at': int(time.time())}
+
+def y_open(u):
+    import yt_dlp
+    with yt_dlp.YoutubeDL({'cookiefile': YT_COOKIES, 'quiet': True, 'socket_timeout': 15}) as y:
+        return y.urlopen(u).read().decode('utf-8', 'ignore')
+
+def _positions(h):
+    out = {}
+    for m in re.finditer(r'"watchEndpoint":\{"videoId":"([\w-]{11})"[^{}]{0,300}?"startTimeSeconds":(\d+)', h):
+        out.setdefault(m.group(1), int(m.group(2)))
+    return out
 
 def yt_refresh_loop():
     while True:
@@ -223,6 +259,30 @@ def _withpub(items):
 def yt():
     with _lock: v = _yt['v']
     return dict(v, rows=[dict(r, items=_withpub(r['items'])) for r in v.get('rows', [])])
+
+# posição salva do vídeo (17/12/2026): o deep link do YouTube da TV sempre abre do zero; a página de histórico (e a da
+# playlist) traz o ponto exato em watchEndpoint.startTimeSeconds. Buscado NO CLIQUE (a fileira tem até 15 min de atraso).
+_pos = {}
+def yt_pos(vid, lst=None):
+    if not re.fullmatch(r'[\w-]{11}', vid or ''): return {'t': 0}
+    c = _pos.get(vid)
+    if c and time.time() - c[0] < 15: return {'t': c[1]}
+    urls = ['https://www.youtube.com/feed/history']
+    if lst and re.fullmatch(r'[\w-]{2,64}', lst): urls.append(f'https://www.youtube.com/playlist?list={lst}')
+    import yt_dlp
+    from concurrent.futures import ThreadPoolExecutor
+    def get(u):
+        try:
+            with yt_dlp.YoutubeDL({'cookiefile': YT_COOKIES, 'quiet': True, 'socket_timeout': 6}) as y:
+                h = y.urlopen(u).read().decode('utf-8', 'ignore')
+            m = re.search(r'"watchEndpoint":\{"videoId":"' + re.escape(vid) + r'"[^{}]{0,300}?"startTimeSeconds":(\d+)', h)
+            return int(m.group(1)) if m else None
+        except Exception as e:
+            print('yt pos', u[24:50], e, flush=True); return None
+    with ThreadPoolExecutor(2) as ex: r = [x for x in ex.map(get, urls) if x is not None]
+    t = r[0] if r else 0
+    _pos[vid] = (time.time(), t)
+    return {'t': t}
 
 def start():
     threading.Thread(target=yt_refresh_loop, daemon=True).start()
