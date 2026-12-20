@@ -67,7 +67,7 @@ house = {
     '_doc': 'Rascunho gerado por tools/discover_ha.py. Revise cada TODO e cada escolha (veja os comentários no stderr). Esquema: docs/HOUSE.md',
     'server': {'public_url': os.environ.get('PUBLIC_URL', 'http://TODO-docker-host:8099')},
     'hass': {'url': HA},
-    'plex': {'url': os.environ.get('PLEX_URL', 'TODO (ou remova os cards do Plex)'), 'machine_id': 'TODO: curl http://PLEX:32400/identity'},
+    'jellyfin': {'url': os.environ.get('JF_URL', 'TODO: http://jellyfin:8096 (informativo; o servidor usa JF_URL do .env)')},
     'camera': {'go2rtc': os.environ.get('GO2RTC_URL', 'TODO'), 'stream': 'TODO: nome do stream no go2rtc.yaml',
                'label': 'TODO (ex.: PORTÃO)', 'title': 'TODO (ex.: Câmera do portão)',
                'motion_entity': pick(motion, 'sensor de movimento da câmera'), 'windy_per_hour': 15},

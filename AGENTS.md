@@ -12,7 +12,8 @@ before writing anything.
 - You run a shell on a machine **on the same LAN** as the TV box, with `adb`, `python3`, `ffmpeg`, `curl`,
   SSH to an always-on **Docker host**, and outbound internet (to fetch the JDK/build-tools once).
 - The user can sit in front of the TV for two minutes (accept the ADB prompt, look at the result).
-- Home Assistant reachable from the Docker host. Plex and a go2rtc camera are optional.
+- Home Assistant reachable from the Docker host. A Jellyfin server and a go2rtc camera are optional (Jellyfin is
+  required for Skippy Central).
 
 If you only have a chat window, say so and stop: this is not doable without a shell on the LAN.
 
@@ -21,8 +22,10 @@ If you only have a chat window, say so and stop: this is not doable without a sh
 Ask, in one message:
 1. TV box model(s) and the room of each. Ask them to enable *Developer options → Network/ADB debugging* and to
    **accept the "Allow debugging" prompt on the TV** when you connect (`adb connect <ip>:5555`).
-2. A Home Assistant **long-lived access token** (Profile → Security). Plex token only if they want Plex cards
-   (`Preferences.xml` → `PlexOnlineToken`, or plex.tv). Never print tokens, never commit them.
+2. A Home Assistant **long-lived access token** (Profile → Security). For library cards and Skippy Central: the
+   Jellyfin URL, an **API key** (Jellyfin Dashboard → API Keys) and the Jellyfin **user name** whose history counts
+   (`JF_URL`, `JF_KEY`, `JF_USER` in `cards/.env`). Plex is not supported since 3.0. Never print tokens or keys,
+   never commit them.
 3. Which lights matter (3-5 groups) and which one should dim; whether there is a camera in go2rtc.
 4. Language and tone for the lines (the shipped ones are Brazilian Portuguese, sarcastic Skippy persona).
 
@@ -41,7 +44,8 @@ Then edit `house.json`: resolve every `TODO`, keep only the lights the user want
 
 | Device | What you get | Notes |
 |---|---|---|
-| Android TV with Plex + YouTube (Shield tested) | **Skippy Central** (2.0) as the real home | Only if the user really uses Plex and YouTube (README → "Is this for you?"). Needs the YouTube cookies file and the grants in README → Quick start step 5. Prove: `/api/hub/yt` returns `ok: true`, Home lands on Central, OK on a Plex item opens it in the Plex app. |
+| Android TV with Jellyfin + YouTube (Shield tested) | **Skippy Central** as the real home | Only if the user really uses Jellyfin and YouTube (README → "Is this for you?"). Needs the Jellyfin Android TV app (`org.jellyfin.androidtv`) logged in to the same server and user, the YouTube cookies file and the grants in README → Quick start step 5. Prove: `/api/hub/lib` lists the library, `/api/hub/yt` returns `ok: true`, Home lands on Central, OK on a movie starts it in the Jellyfin app (the server log prints `play <ip> {'ok': True, ...}`). |
+| Android TV with Jellyfin (Shield tested) | **Pause telemetry** over the paused player (optional) | The three `adb` commands in README → "Pause telemetry". Prove: pause a video, wait ~5 s without touching the remote, take a screenshot: the SKIPPY // TELEMETRIA band is there; press any key: it is gone. Not on Fire TV. |
 | Android TV / Google TV 8+ (Shield, Chromecast GTV, Mi Box…) | Skippy launcher as the **real home** (instant) | Android 11+: the manifest already has `<queries>`; set home with `cmd package set-home-activity dev.skippy.channel/.HomeAlias`. If another launcher has an accessibility service intercepting Home, turn it off. |
 | Fire TV (Fire OS 6/7) | Skippy launcher, Amazon home for ~5 s after Home, then Skippy | Amazon blocks replacing its home (measured: accessibility, set-home and disable all refused). Needs `appops set dev.skippy.channel GET_USAGE_STATS allow`. |
 | Hisense/Toshiba VIDAA (not Android) | Same home as a web page behind a tile; bridge on the Docker host takes over VIDAA's home ~3-5 s after Home | No ADB/APK. Follow `docs/VIDAA.md` (Sidee pairing with an on-screen PIN, `vidaa/deploy.sh`). |
@@ -59,7 +63,7 @@ Both: `adb shell dumpsys deviceidle whitelist +dev.skippy.channel` (Doze cuts th
    `KEYSTORE`/`KEYSTORE_PASS_FILE`). Install with `adb install -r`, then the permissions from step 3.
 4. **On the TV** (the only proof that counts): `adb exec-out screencap -p` after each change and look at it.
    The camera must **move** (compare two frames, or the on-screen clock against the real one); cards must open the
-   right Plex item; the Home button must land on Skippy (Fire TV: within ~5 s).
+   right item in the Jellyfin app; the Home button must land on Skippy (Fire TV: within ~5 s).
 5. **Lights**: test with the user watching. Toggle one group from the Bridge panel, confirm in HA, put it back.
 
 ## 5. Rules that cost us real mistakes
@@ -77,7 +81,7 @@ Both: `adb shell dumpsys deviceidle whitelist +dev.skippy.channel` (Doze cuts th
 
 ## 6. Done means
 
-Animated wallpaper; Skippy's line above the cards; live cards (climate, camera, lights, Plex); the round Plex
-widget; the Bridge panel with the live camera (< ~1-2 s) and working lights; Home lands on Skippy; it all comes
+Animated wallpaper; Skippy's line above the cards; live cards (climate, camera, lights, library); the round
+library widget; the Bridge panel with the live camera (< ~1-2 s) and working lights; Home lands on Skippy; it all comes
 back by itself after a reboot. Leave the user a short doc of what you changed and how to roll back
 (`set-home-activity` back to their old launcher).

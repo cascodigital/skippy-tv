@@ -1,6 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.skippy.channel" android:versionCode="VC" android:versionName="2.0.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.skippy.channel" android:versionCode="VC" android:versionName="3.0.0">
   <uses-sdk android:minSdkVersion="25" android:targetSdkVersion="30"/>
   <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- isenta do bloqueio de "background activity start" (Android 10+): a Central abre o app de mídia (Jellyfin) e volta a mandar comandos com ele já na frente; sem isso o Android aborta (medido 20/12/2026, 6 de 6). Liberar: appops set dev.skippy.channel SYSTEM_ALERT_WINDOW allow -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
   <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
   <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
@@ -50,7 +52,12 @@
       </intent-filter>
     </activity-alias>
     <service android:name=".Watch" android:exported="false"/>
-    <!-- protetor de tela (artes do Plex). Ativado por settings secure screensaver_components -->
+    <!-- painel geek na pausa do Jellyfin (Pausa.java): acessibilidade só pra ver as teclas (sair da frente do menu) -->
+    <service android:name=".Pausa" android:exported="true" android:label="Skippy // Pausa" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/pausa"/>
+    </service>
+    <!-- protetor de tela (artes da biblioteca). Ativado por settings secure screensaver_components -->
     <service android:name=".Dream" android:exported="true" android:label="Skippy // Biblioteca" android:permission="android.permission.BIND_DREAM_SERVICE">
       <intent-filter><action android:name="android.service.dreams.DreamService"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
     </service>

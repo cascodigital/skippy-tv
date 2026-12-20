@@ -6,9 +6,8 @@
   "hass": {
     "url": "http://<ha-host>:8123"
   },
-  "plex": {
-    "url": "http://<plex-host>:32400",
-    "machine_id": "<plex-machine-id>"
+  "jellyfin": {
+    "url": "http://<docker-host>:8096"
   },
   "camera": {
     "go2rtc": "http://<go2rtc-host>:1984",

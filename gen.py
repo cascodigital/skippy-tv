@@ -136,15 +136,15 @@ def glowpaste(im, logo, xy):
 
 label = ImageFont.truetype(F + 'Orbitron.ttf', 44); label.set_variation_by_name('SemiBold')
 APPS = {  # pacote: (svg ou None, rótulo, texto do logo)
-    'plex': ('plex', 'PLEX', None), 'youtube': ('youtube', 'YOUTUBE', None),
+    'jellyfin': ('jellyfin', 'JELLYFIN', None), 'youtube': ('youtube', 'YOUTUBE', None),
     'globoplay': (None, 'GLOBOPLAY', 'globoplay'), 'youtubemusic': ('youtubemusic', 'YT MUSIC', None),
     'kodi': ('kodi', 'KODI', None), 'playstore': ('googleplay', 'PLAY STORE', None),
     'netflix': ('netflix', 'NETFLIX', None), 'primevideo': ('primevideo', 'PRIME VIDEO', None),
-    'downloader': ('arrow', 'DOWNLOADER', None), 'plexserver': ('plex', 'PLEX SERVER', None),
+    'downloader': ('arrow', 'DOWNLOADER', None),
     'appletv': ('appletv', 'APPLE TV', None), 'max': (None, 'MAX', 'max'), 'vlc': ('vlc', 'VLC', None),
     'apps': ('grid', 'APPS', None), 'ponte': ('cam', 'PONTE', None),
     # app oficial, pequeno, no Todos os apps (o banner grande do dock abre a Central Skippy)
-    'plexapp': ('plex', 'APP PLEX', None), 'ytapp': ('youtube', 'APP YOUTUBE', None), 'globoapp': (None, 'APP GLOBOPLAY', 'globoplay'),
+    'jfapp': ('jellyfin', 'APP JELLYFIN', None), 'ytapp': ('youtube', 'APP YOUTUBE', None), 'globoapp': (None, 'APP GLOBOPLAY', 'globoplay'),
     'skippy': (None, 'ELDER AI', 'SKIPPY'), 'settings': ('gear', 'AJUSTES', None), 'livechannels': ('tv', 'CANAIS', None),
     # Hisense VIDAA (home web)
     'disney': (None, 'DISNEY+', 'disney+'), 'spotify': (None, 'SPOTIFY', 'spotify'), 'browser': (None, 'NAVEGADOR', 'www'),

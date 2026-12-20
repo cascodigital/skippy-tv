@@ -3,7 +3,8 @@
 The code reads every house-specific value from `house.json` at the repo root: the cards server loads it at
 start (`HOUSE_JSON`, default `/app/house.json`), `channel-app/build.sh` bakes the URLs into the APK
 (`Config.java` + `assets/home.html`) and picks the wallpapers. **Tokens never go here** — they live in
-`cards/.env` on the Docker host (`HASS_TOKEN`, `PLEX_TOKEN`, see `cards/.env.example`).
+`cards/.env` on the Docker host (`HASS_TOKEN`, `JF_KEY`, see `cards/.env.example`). The Jellyfin connection
+(`JF_URL`, `JF_KEY`, `JF_USER`) and `GLANCES_URL` are read from that `.env` too, not from `house.json`.
 
 `house.json` is git-ignored: it holds LAN addresses and entity ids of a real house. The repo ships
 [`house.example.json`](../house.example.json) with `<placeholders>`; copy it (`cp house.example.json house.json`) and
@@ -15,7 +16,7 @@ and `vidaa/deploy.sh` stop with a message if `house.json` is missing.
 |---|---|---|
 | `server.public_url` | Where the TV boxes reach the cards server (LAN IP of the Docker host + `:8099`). Baked into the APK. | yes |
 | `hass.url` | Home Assistant base URL, seen **from the Docker host**. | yes |
-| `plex.url`, `plex.machine_id` | Plex Media Server and its `machineIdentifier` (`curl PLEX:32400/identity`). Remove the Plex cards if you have no Plex. | optional |
+| `jellyfin.url` | Informational only in 3.0: the server uses `JF_URL` from `cards/.env`. Keep them the same. (The 2.x `plex.*` keys are no longer read.) | no |
 | `camera.go2rtc` | go2rtc base URL. The live view needs an **H.264** stream. | optional |
 | `camera.stream` | Stream name in `go2rtc.yaml` (here `rua`). | with camera |
 | `camera.label`, `camera.title` | Text on the HUD (`AO VIVO // PÁTIO`) and the card title. | with camera |
@@ -41,4 +42,7 @@ Deliberately left in code, because it is taste, not wiring:
   specific lines simply never fire. Translate or rewrite freely — keep the priority numbers.
 - **Dock candidates** (`DOCK_ALL` in `channel-app/assets/home.html`): the first installed package of each entry is
   used, so most boxes need no change; add your apps there.
+- **Pause telemetry labels** (3.0): the "Disk" row maps this house's library paths to disk names
+  (`disco` in `jf.pausa()`), and the server box and warnings in `cards/pausa.html` name this house's server.
+  Edit both for yours; with other paths the row is simply empty.
 - **Banners** (`gen.py` → `APPS`) and the HUD texts baked into the wallpaper (`anim.py`, `HUD_NODE`).

@@ -1,13 +1,10 @@
-# skippy-cards: desenha os cards do canal "Skippy" do Shield (Plex + HASS) e serve /feed.json + /c/*.png
-import io, json, os, random, threading, time, urllib.parse, urllib.request
+# skippy-cards: desenha os cards do canal "Skippy" do Shield (Jellyfin + HASS) e serve /feed.json + /c/*.png
+import io, json, os, random, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
-import quips, plexw, hub, re
+import quips, jf, hub, re
 
 HOUSE = json.load(open(os.environ.get('HOUSE_JSON', os.path.join(os.environ.get('APP_DIR', '/app'), 'house.json'))))   # docs/HOUSE.md
-PLEX = os.environ.get('PLEX_URL', HOUSE['plex']['url'])
-PLEX_TOKEN = os.environ['PLEX_TOKEN']
-PLEX_MID = os.environ.get('PLEX_MID') or HOUSE.get('plex', {}).get('machine_id', '')
 HASS = os.environ.get('HASS_URL', HOUSE['hass']['url'])
 HASS_TOKEN = os.environ['HASS_TOKEN']
 PUBLIC = os.environ.get('PUBLIC_URL', HOUSE['server']['public_url'])
@@ -35,13 +32,9 @@ def get(url, headers=None, timeout=15):
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
 
-def plex_json(path, **q):
-    q['X-Plex-Token'] = PLEX_TOKEN
-    return json.loads(get(f'{PLEX}{path}?{urllib.parse.urlencode(q)}', {'Accept': 'application/json'}))['MediaContainer']
-
-def plex_img(path, w, h):
-    q = urllib.parse.urlencode({'width': w, 'height': h, 'minSize': 1, 'upscale': 1, 'url': path, 'X-Plex-Token': PLEX_TOKEN})
-    return Image.open(io.BytesIO(get(f'{PLEX}/photo/:/transcode?{q}'))).convert('RGBA')
+def jf_img(u):
+    """Imagem da biblioteca a partir do caminho /img?id=&t=&w=&h= (o mesmo que os aparelhos usam)."""
+    return Image.open(io.BytesIO(jf.image_from(u))).convert('RGBA')
 
 def hass(entity):
     try:
@@ -111,12 +104,12 @@ def fit_text(d, text, f, maxw):
     while text and d.textlength(text + '…', font=f) > maxw: text = text[:-1]
     return text.rstrip() + '…'
 
-def logo_or_title(im, m, title, y_bottom):
+def logo_or_title(im, it, title, y_bottom):
     d = dr(im)
-    logo = next((i['url'] for i in m.get('Image', []) if i['type'] == 'clearLogo'), None)
+    logo = it.get('logo')
     if logo:
         try:
-            lg = plex_img(logo, 600, 260)
+            lg = jf_img(logo)
             lg = lg.crop(lg.getbbox())
             k = min(470 / lg.width, 170 / lg.height); lg = lg.resize((int(lg.width * k), int(lg.height * k)), Image.LANCZOS)
             sh = Image.new('RGBA', im.size, (0, 0, 0, 0)); a = lg.split()[3]
@@ -146,31 +139,33 @@ def via_skippy(go, pkg):
     q = lambda x: urllib.parse.quote(x, safe='')
     return f'intent:#Intent;component=dev.skippy.channel/.Main;S.go={q(go)};S.pkg={pkg};end'
 
-def plex_intent(m):
-    if m['type'] == 'episode' and m.get('grandparentSlug'):
-        go = f"https://watch.plex.tv/show/{m['grandparentSlug']}/season/{m.get('parentIndex', 1)}/episode/{m.get('index', 1)}"
-    elif m['type'] == 'movie' and m.get('slug'):
-        go = f"https://watch.plex.tv/movie/{m['slug']}"
-    else:
-        go = f"plex://server://{PLEX_MID}/com.plexapp.plugins.library/library/metadata/{m['ratingKey']}"
-    return via_skippy(go, 'com.plexapp.android')
+def jf_intent(it):
+    """Card que toca direto: o app do canal (Main) abre o Jellyfin e pede o play ao servidor (jf:<id>:<segundos>).
+    Série sem episódio escolhido toca o próximo a ver."""
+    iid, off = it.get('key'), it.get('off') or 0
+    if it.get('type') in ('show', 'season'):
+        try:
+            sh = jf.show(it.get('show') or iid) or {}
+            nx = next((e for e in sh.get('eps', []) if e['key'] == sh.get('next')), None)
+            if nx: iid, off = nx['key'], nx.get('off') or 0
+        except Exception as e:
+            print('jf intent', e, flush=True)
+    return via_skippy(f'jf:{iid}:{max(0, off - 3) if off > 30 else 0}', jf.APP)
 
-def card_episode(m, chip):
-    bg = grade(plex_img(m.get('grandparentArt') or m['art'], W, H))
+def card_episode(it, chip):
+    bg = grade(jf_img(it['art']).resize((W, H)) if it.get('art') else Image.new('RGBA', (W, H), NAVY + (255,)))
     im = frame(bg, chip)
-    show = m.get('grandparentTitle') or m['title']
-    logo_or_title(im, m, show, H - 150)
+    logo_or_title(im, it, it['title'], H - 150)
     d = dr(im)
-    if m['type'] == 'episode':
-        sub = f"T{m.get('parentIndex', '?')} · E{m.get('index', '?')}   {m['title']}"
+    if it['type'] == 'episode':
+        sub = f"T{it.get('season') or '?'} · E{it.get('episode') or '?'}   {it.get('eptitle') or ''}"
     else:
-        sub = f"{m.get('year', '')}   {m.get('title', '')}" if m.get('grandparentTitle') else str(m.get('year', ''))
+        sub = str(it.get('year') or '')
     glow_text(im, (58, H - 132), fit_text(d, sub, RAJ(40), 600), RAJ(40), fill=(215, 240, 255, 255), r=4)
-    off, dur = m.get('viewOffset'), m.get('duration')
-    if off and dur:
-        frac = off / dur; label = f'{int(frac * 100)}%  //  FALTAM {max(1, int((dur - off) / 60000))} MIN'
+    if it.get('prog'):
+        frac = it['prog']; label = f"{int(frac * 100)}%  //  FALTAM {max(1, it.get('left') or 1)} MIN"
     else:
-        frac = 0; label = 'PRÓXIMO' if m['type'] == 'episode' else f"{int((dur or 0) / 60000)} MIN"
+        frac = 0; label = 'PRÓXIMO' if it['type'] == 'episode' else f"{it.get('dur') or 0} MIN"
     progress(im, frac, label)
     return im
 
@@ -183,7 +178,7 @@ _ctx = {'t': 0, 'c': None}
 def ctx():
     if not _ctx['c'] or time.time() - _ctx['t'] > 15:
         try:
-            _ctx['c'] = quips.context(HASS, HASS_TOKEN, PLEX, PLEX_TOKEN, HOUSE); _ctx['t'] = time.time()
+            _ctx['c'] = quips.context(HASS, HASS_TOKEN, HOUSE); _ctx['t'] = time.time()
         except Exception as e:
             print('ctx', e, flush=True)
     return _ctx['c']
@@ -201,10 +196,11 @@ def quip(where, node=None):
     if not c: return {'text': 'Sem contato com a casa. Ou ela me ignora, ou o Home Assistant caiu.', 'mood': 'alerta', 'where': where}
     return quips.pick(c, where, node)
 
-def circle_poster(path, d):
+def circle_poster(u, d):
     """Pôster recortado em círculo (o lado curto do pôster vira o diâmetro)."""
     try:
-        p = plex_img(path, d, int(d * 1.5)).convert('RGB')
+        q = urllib.parse.parse_qs(u.split('?', 1)[1])
+        p = jf_img(img_path(q['id'][0], q['t'][0], d, int(d * 1.5))).convert('RGB')
         p = ImageOps.fit(p, (d, d), Image.LANCZOS, centering=(0.5, 0.3))
     except Exception:
         p = Image.new('RGB', (d, d), NAVY)
@@ -212,18 +208,19 @@ def circle_poster(path, d):
     out = Image.new('RGBA', (d, d), (0, 0, 0, 0)); out.paste(p, (0, 0), m.resize((d, d), Image.LANCZOS))
     return out
 
-def card_plex(pw):
+img_path = jf.img
+
+def card_lib(pw):
     feat = pw.get('now') or pw.get('next') or (pw.get('cont') or [None])[0] or (pw.get('new') or [None])[0]
-    if not feat: raise ValueError('plex vazio')
+    if not feat: raise ValueError('biblioteca vazia')
     try:
-        u = urllib.parse.parse_qs(feat['art'].split('?', 1)[1])['u'][0]
-        bg = ImageOps.fit(plex_img(u, W, H).convert('RGB'), (W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(14))
+        bg = ImageOps.fit(jf_img(feat['art']).convert('RGB'), (W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(14))
     except Exception:
         bg = Image.new('RGB', (W, H), NAVY)
     bg = Image.blend(bg, ImageOps.colorize(ImageOps.grayscale(bg), black=(3, 8, 18), white=(120, 190, 230)), 0.5).convert('RGBA')
     bg.alpha_composite(Image.new('RGBA', (W, H), NAVY + (150,)))
-    lab = {'now': 'TOCANDO AGORA', 'next': 'PRÓXIMO EPISÓDIO', 'cont': 'CONTINUAR', 'new': 'CHEGOU NO PLEX'}[feat['kind']]
-    im = frame(bg, 'PLEX // ' + lab)
+    lab = {'now': 'TOCANDO AGORA', 'next': 'PRÓXIMO EPISÓDIO', 'cont': 'CONTINUAR', 'new': 'CHEGOU NA BIBLIOTECA'}[feat['kind']]
+    im = frame(bg, 'CINEMA // ' + lab)
     d = dr(im)
     # órbita: pôster redondo + anel de progresso + órbita tracejada
     cx, cy, R = 200, 290, 130
@@ -234,8 +231,7 @@ def card_plex(pw):
     if feat.get('prog'):
         rd.arc([cx - R - 14, cy - R - 14, cx + R + 14, cy + R + 14], -90, -90 + 360 * feat['prog'], fill=CYAN + (255,), width=8)
     im.alpha_composite(ring.filter(ImageFilter.GaussianBlur(5))); im.alpha_composite(ring)
-    pu = urllib.parse.parse_qs(feat['poster'].split('?', 1)[1])['u'][0] if '?' in feat['poster'] else ''
-    im.alpha_composite(circle_poster(pu, 2 * R), (cx - R, cy - R))
+    im.alpha_composite(circle_poster(feat.get('poster') or '', 2 * R), (cx - R, cy - R))
     if feat.get('prog'):
         t = f"{int(feat['prog'] * 100)}%"; f = ORB(22); tw = d.textlength(t, font=f)
         d.rounded_rectangle([cx - tw / 2 - 14, cy + R - 6, cx + tw / 2 + 14, cy + R + 30], 16, fill=NAVY + (230,), outline=CYAN + (200,), width=2)
@@ -249,7 +245,7 @@ def card_plex(pw):
     news = [n for n in pw.get('new', []) if n['key'] != feat['key']][:2]
     if news:
         d.text((x, y), 'CHEGOU', font=ORB(17), fill=CYAN + (200,))
-        d.text((x + 110, y - 4), fit_text(d, '  ·  '.join(f"{n['show']}" + (f" {n['sub'].replace('Temporada ', 'T')}" if n['type'] == 'season' else '') for n in news), RAJ(28), 420), font=RAJ(28), fill=(225, 242, 255, 255))
+        d.text((x + 110, y - 4), fit_text(d, '  ·  '.join(n['show'] for n in news), RAJ(28), 420), font=RAJ(28), fill=(225, 242, 255, 255))
         y += 50
     wk = pw.get('week')
     if wk:
@@ -259,7 +255,7 @@ def card_plex(pw):
         y += 50
         if wk.get('top') and wk.get('top_n', 0) >= 2:
             d.text((x, y), fit_text(d, f"Maratona: {wk['top']}, {wk['top_n']} ep. Eu vi. Eu julguei.", RAJ(26), 520), font=RAJ(26), fill=(185, 215, 240, 235))
-    d.text((x, H - 66), 'OK PARA ABRIR NO PLEX', font=ORB(16), fill=CYAN + (180,))
+    d.text((x, H - 66), 'OK PARA ASSISTIR', font=ORB(16), fill=CYAN + (180,))
     return im, feat
 
 def card_quote(q):
@@ -504,10 +500,10 @@ def card_energy(e, bare=False):
     d.text((58, H - 70), 'OK para o painel de energia', font=ORB(18), fill=CYAN + (220,))
     return im
 
-def backdrop(m):
-    # fundo do "modo cinema" da home: arte da série/filme pelo proxy /plex/img (só caminho de arte do Plex passa)
-    a = m.get('grandparentArt') or m.get('art')
-    return f"{PUBLIC}/plex/img?{urllib.parse.urlencode({'u': a, 'w': 800, 'h': 450})}" if a else ''
+def backdrop(it):
+    # fundo do "modo cinema" da home: arte da série/filme pelo proxy /img
+    a = it.get('art') or ''
+    return PUBLIC + a.replace('w=1280', 'w=800').replace('h=720', 'h=450') if a else ''
 
 # ---------- páginas /tempo e /energia (abertas pela Activity Page a partir dos cards) ----------
 def hass_post(path, body, timeout=15):
@@ -634,12 +630,12 @@ def render():
     except Exception as e:
         print('quote', e, flush=True)
     try:
-        pw = plexw.data(PLEX, PLEX_TOKEN)
-        im_, feat = card_plex(pw)
-        state['plex_sala'] = {'id': 'plexorb', 'title': feat['show'], 'desc': feat['sub'], 'img': save(im_, 'plexorb'),
-                              'intent': via_skippy(plexw.link(feat, PLEX_MID), 'com.plexapp.android')}
+        pw = jf.widget()
+        im_, feat = card_lib(pw)
+        state['orbita_sala'] = {'id': 'plexorb', 'title': feat['show'], 'desc': feat['sub'], 'img': save(im_, 'plexorb'),
+                              'intent': jf_intent(feat)}
     except Exception as e:
-        print('plexorb', e, flush=True)
+        print('orbita', e, flush=True)
     try:
         cards.append({'id': 'camera', 'title': CAM['title'], 'desc': 'Ao vivo · OK para abrir', 'img': save(card_camera(), 'camera'),
                       'live': {'kind': 'cam', 'over': save(card_camera(True), 'camover'), 'snap': f"{PUBLIC}/camblur.jpg?x=1" if os.path.exists(DEMO) else f"{GO2RTC}/api/frame.jpeg?src={CAM['stream']}"},
@@ -664,22 +660,23 @@ def render():
         except Exception as e:
             print('energia', e, flush=True)
     try:
-        for m in plex_json('/hubs/continueWatching/items', includeImages=1).get('Metadata', [])[:7]:
+        lib = jf.library()
+        for m in lib['cont'][:7]:
             try:
-                ep = f"T{m.get('parentIndex', '?')} · E{m.get('index', '?')} — {m['title']}" if m['type'] == 'episode' else str(m.get('year', ''))
-                cards.append({'id': 'cw' + m['ratingKey'], 'title': re.sub(r'\s*\(\d{4}\)$', '', m.get('grandparentTitle') or m['title']), 'desc': ep, 'art': backdrop(m),
-                              'img': save(card_episode(m, 'CONTINUAR'), 'cw' + m['ratingKey']), 'intent': plex_intent(m)})
+                ep = f"T{m.get('season') or '?'} · E{m.get('episode') or '?'} — {m.get('eptitle') or ''}" if m['type'] == 'episode' else str(m.get('year') or '')
+                cards.append({'id': 'cw' + m['key'], 'title': m['title'], 'desc': ep, 'art': backdrop(m),
+                              'img': save(card_episode(m, 'CONTINUAR'), 'cw' + m['key']), 'intent': jf_intent(m)})
             except Exception as e:
                 print('cw', m.get('title'), e, flush=True)
-        for m in plex_json('/hubs/home/recentlyAdded', type=1, count=3, includeImages=1).get('Metadata', [])[:3]:
+        for m in [x for x in lib['recent'] if x['type'] == 'movie'][:3]:
             try:
-                cards.append({'id': 'new' + m['ratingKey'], 'title': m['title'], 'art': backdrop(m),
-                              'desc': f"Novo no Plex · {m.get('year', '')} · {int((m.get('duration') or 0) / 60000)} min",
-                              'img': save(card_episode(m, 'NOVO NO PLEX'), 'new' + m['ratingKey']), 'intent': plex_intent(m)})
+                cards.append({'id': 'new' + m['key'], 'title': m['title'], 'art': backdrop(m),
+                              'desc': f"Filme novo · {m.get('year') or ''} · {m.get('dur') or 0} min",
+                              'img': save(card_episode(m, 'FILME NOVO'), 'new' + m['key']), 'intent': jf_intent(m)})
             except Exception as e:
                 print('new', m.get('title'), e, flush=True)
     except Exception as e:
-        print('plex', e, flush=True)
+        print('biblioteca', e, flush=True)
     for f in os.listdir(OUT):  # limpa render antigo
         if not f.endswith(f'-{ts}.png') and os.path.getmtime(f'{OUT}/{f}') < time.time() - 3600:
             os.remove(f'{OUT}/{f}')
@@ -719,7 +716,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == '/feed.json':
             f = feed(); node = NODES.get(self.client_address[0])
             if node == 'sala' and 'home=1' not in self.path:   # Projectivy: fala e órbita viram cards (a home própria mostra ao vivo)
-                extra = [c for c in (state.get('quote_sala'), state.get('plex_sala')) if c]
+                extra = [c for c in (state.get('quote_sala'), state.get('orbita_sala')) if c]
                 f = dict(f, cards=extra + f['cards'])
             # sala com home própria: energia no lugar das luzes (luzes seguem no painel Ponte); resto: sem energia
             swap = node == 'sala' and 'home=1' in self.path and any(c['id'] == 'energia' for c in f['cards'])
@@ -750,22 +747,29 @@ class Handler(BaseHTTPRequestHandler):
         elif p == '/static/video-rtc.js':
             # player do go2rtc servido daqui: import de módulo de outra origem é barrado por CORS
             body = get(f'{GO2RTC}/video-rtc.js'); ct = 'text/javascript'
-        elif p == '/api/plex':
-            v = dict(plexw.data(PLEX, PLEX_TOKEN))
+        elif p in ('/api/midia', '/api/plex'):   # /api/plex: nome antigo, o APK de antes de 20/12/2026 ainda chama
+            v = dict(jf.widget())
             for k in ('now', 'next'):
-                if v.get(k): v[k] = dict(v[k], open=via_skippy(plexw.link(v[k], PLEX_MID), 'com.plexapp.android'))
-            v['cont'] = [dict(x, open=via_skippy(plexw.link(x, PLEX_MID), 'com.plexapp.android')) for x in v['cont']]
-            v['new'] = [dict(x, open=via_skippy(plexw.link(x, PLEX_MID), 'com.plexapp.android')) for x in v['new']]
+                if v.get(k): v[k] = dict(v[k], open=jf_intent(v[k]))
+            v['cont'] = [dict(x, open=jf_intent(x)) for x in v['cont']]
+            v['new'] = [dict(x, open=jf_intent(x)) for x in v['new']]
             body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/hub':
             cfg = {'node': NODES.get(self.client_address[0]) or ''}
             body = open(APPD + '/hub.html', encoding='utf-8').read().replace('/*__CFG__*/{}', json.dumps(cfg)).encode()
             ct = 'text/html; charset=utf-8'
-        elif p == '/api/hub/plex':
-            body = json.dumps(hub.plex(PLEX, PLEX_TOKEN), ensure_ascii=False).encode(); ct = 'application/json'
+        elif p in ('/api/hub/lib', '/api/hub/plex'):   # /api/hub/plex: página da Central carregada antes de 20/12/2026
+            body = json.dumps(jf.library(), ensure_ascii=False).encode(); ct = 'application/json'
+        elif p == '/api/hub/play':   # a Central (ou o card) já abriu o app do Jellyfin; o servidor manda tocar nele
+            q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
+            try: off = int(q.get('off', ['0'])[0] or 0)
+            except ValueError: off = 0
+            v = jf.play(q.get('id', [''])[0], off, self.client_address[0])
+            print('play', self.client_address[0], v, flush=True)
+            body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/api/hub/show':
             q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
-            v = hub.show(PLEX, PLEX_TOKEN, q.get('key', [''])[0])
+            v = jf.show(q.get('key', [''])[0])
             if v is None: return self.reply(404, b'{}', 'application/json')
             body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/api/hub/search':
@@ -773,20 +777,32 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(hub.yt_search(q.get('q', [''])[0]), ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/api/hub/trailer':
             q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
-            body = json.dumps(hub.trailer(PLEX, PLEX_TOKEN, q.get('key', [''])[0])).encode(); ct = 'application/json'
+            body = json.dumps(jf.trailer(q.get('key', [''])[0], hub.YT_COOKIES)).encode(); ct = 'application/json'
         elif p == '/casa':
             body = open(APPD + '/casa.html', encoding='utf-8').read().encode(); ct = 'text/html; charset=utf-8'
         elif p == '/api/casa':
             body = json.dumps(casa_data(), ensure_ascii=False).encode(); ct = 'application/json'
+        elif p == '/pausa':   # painel geek por cima do player pausado (Pausa.java no Shield)
+            body = open(APPD + '/pausa.html', encoding='utf-8').read().encode(); ct = 'text/html; charset=utf-8'
+        elif p == '/api/hub/pausa':
+            q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
+            ip = q.get('ip', [self.client_address[0]])[0]
+            try:
+                if q.get('leve'):   # o Shield pergunta a cada 1,5 s com o Jellyfin na frente: só o estado, sem montar o painel
+                    ss = [x for x in jf.sessions() if x.get('NowPlayingItem') and (x.get('RemoteEndPoint') or '').split(':')[0] == ip]
+                    v = {'p': bool(ss and (ss[0].get('PlayState') or {}).get('IsPaused'))}
+                else: v = jf.pausa(ip)
+            except Exception as e: v = {'ok': False, 'erro': type(e).__name__}
+            body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/dream':
             body = open(APPD + '/dream.html', encoding='utf-8').read().encode(); ct = 'text/html; charset=utf-8'
-        elif p == '/api/hub/client':   # a Central conta a versão do Plex instalada (vigia: rota interna do app pode mudar)
+        elif p == '/api/hub/client':   # a Central conta a versão do app do Jellyfin instalada (vigia: sem app, sem play)
             q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
-            v = (q.get('plex', [''])[0])[:40]
-            if re.fullmatch(r'[\w.\-]+', v or ''):
+            v = (q.get('jf', [''])[0])[:40]
+            if v == '' or re.fullmatch(r'[\w.\-]+', v):
                 try:
                     tmp = '/data/client.json.tmp'
-                    json.dump({'plex': v, 'node': NODES.get(self.client_address[0]) or '', 'at': int(time.time())}, open(tmp, 'w')); os.replace(tmp, '/data/client.json')
+                    json.dump({'jf': v, 'node': NODES.get(self.client_address[0]) or '', 'at': int(time.time())}, open(tmp, 'w')); os.replace(tmp, '/data/client.json')
                 except Exception as e: print('client', e, flush=True)
             body = b'{}'; ct = 'application/json'
         elif p == '/api/hub/ytpos':
@@ -794,15 +810,14 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(hub.yt_pos(q.get('v', [''])[0], q.get('list', [''])[0])).encode(); ct = 'application/json'
         elif p == '/api/hub/yt':
             body = json.dumps(hub.yt(), ensure_ascii=False).encode(); ct = 'application/json'
-        elif p == '/plex/img':
+        elif p == '/img':   # pôster/arte/logo da biblioteca (a chave do Jellyfin fica no servidor)
             q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
-            u = q.get('u', [''])[0]
-            if not re.fullmatch(r'/library/metadata/\d+/(thumb|art|clearLogo)/\d+', u):   # só pôster/arte/logo do Plex
+            try:
+                body, ct = jf.image_bytes(q.get('id', [''])[0], q.get('t', [''])[0], q.get('w', ['300'])[0], q.get('h', ['300'])[0])
+            except ValueError:
                 return self.reply(403, b'', 'text/plain')
-            w_, h_ = (min(1280, int(q.get(k, ['300'])[0])) for k in ('w', 'h'))
-            qq = urllib.parse.urlencode({'width': w_, 'height': h_, 'minSize': 1, 'upscale': 1, 'url': u, 'X-Plex-Token': PLEX_TOKEN})
-            if 'clearLogo' in u: qq += '&format=png'   # logo precisa de transparência
-            body = get(f'{PLEX}/photo/:/transcode?{qq}'); ct = 'image/png' if 'clearLogo' in u else 'image/jpeg'
+            except urllib.error.HTTPError as e:
+                return self.reply(404 if e.code == 404 else 502, b'', 'text/plain')
         elif p == '/api/quip':
             q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
             node = q.get('node', [None])[0] or NODES.get(self.client_address[0])
@@ -815,13 +830,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def reply(self, code, body, ct):
         self.send_response(code); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(body)))
-        self.send_header('Cache-Control', 'public, max-age=86400' if self.path.startswith('/plex/img') and code == 200 else 'no-store'); self.end_headers(); self.wfile.write(body)
+        self.send_header('Cache-Control', 'public, max-age=86400' if self.path.startswith('/img') and code == 200 else 'no-store'); self.end_headers(); self.wfile.write(body)
 
     def do_POST(self):
-        if self.path.split('?')[0] == '/api/hub/mark':   # marcar visto/não visto no Plex (filme, episódio ou série inteira)
+        if self.path.split('?')[0] == '/api/hub/mark':   # marcar visto/não visto (filme, episódio ou série inteira)
             try:
                 n = int(self.headers.get('Content-Length') or 0); j = json.loads(self.rfile.read(n) or b'{}')
-                ok = hub.mark(PLEX, PLEX_TOKEN, j.get('key'), bool(j.get('watched')))
+                ok = jf.mark(j.get('key'), bool(j.get('watched')))
                 return self.reply(200 if ok else 500, json.dumps({'ok': ok}).encode(), 'application/json')
             except Exception as e:
                 return self.reply(500, json.dumps({'erro': str(e)}).encode(), 'application/json')

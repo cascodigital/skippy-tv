@@ -1,12 +1,12 @@
 # Architecture and field notes
 
-Everything below was measured on the real devices on 2026-10-25, not assumed.
+Everything below was measured on the real devices (from 2026-10-25 on; dated where it matters), not assumed.
 
 ## Hosts
 
 | Host | Role |
 |---|---|
-| `<docker-host>` (Orange Pi 5, Docker) | `skippy-cards` container, port 8099. Plex Media Server on 32400. |
+| `<docker-host>` (Orange Pi 5, Docker) | `skippy-cards` container, port 8099 (capped at 1.5 CPUs). Jellyfin server and Glances (61208) since 3.0. |
 | `<go2rtc-host>` (small x86 PC) | `go2rtc` for the patio camera (Tapo C206 facing the gate), stream `rua`, API/UI on 1984. |
 | `<ha-host>` | Home Assistant. |
 | `<shield-ip>` | NVIDIA Shield, living room. |
@@ -15,7 +15,7 @@ Everything below was measured on the real devices on 2026-10-25, not assumed.
 ## Data flow
 
 ```
-Plex (/hubs/continueWatching/items, recentlyAdded) ─┐
+Jellyfin (/Items, /UserItems/Resume, /Shows/NextUp) ┐
 Home Assistant (/api/states, /api/services/light) ──┼─► skippy-cards (:8099)    ──► /feed.json + /c/*.png
 go2rtc (/api/frame.jpeg?src=rua) ───────────────────┘          │                       │
                                                                 │ /ponte, /api/lights   │
@@ -25,10 +25,10 @@ go2rtc (/api/frame.jpeg?src=rua) ───────────────�
 go2rtc /api/stream.ts?src=rua&video=h264 ──► LiveCam.java (TS demux → MediaCodec → SurfaceView)
 ```
 
-- `skippy-cards` renders cards in a **background thread** every 4 min (a cold render takes ~16 s:
-  Plex image transcodes + camera snapshot) and always answers `/feed.json` from cache (~30 ms).
+- `skippy-cards` renders cards in a **background thread** every 4 min (a cold render took ~16 s with Plex:
+  library images + camera snapshot) and always answers `/feed.json` from cache (~30 ms).
   A light action resets the timer so the lights card redraws right away.
-- Card art: Plex backdrop graded to navy/cyan, the show's transparent **clearLogo**, episode line,
+- Card art: the library backdrop (Jellyfin since 3.0) graded to navy/cyan, the show's transparent **clearLogo**, episode line,
   cyan progress bar, cut-corner HUD frame with scanlines.
 - Lights allow-list: `sala` = `light.luz_da_sala` (dimmable, `brightness_pct`), `quarto` = `light.luz_quarto`,
   `cozinha` = the three kitchen relays together, `rua` = `light.luzes_do_patio` (the patio group).
@@ -42,12 +42,14 @@ makes the Home button instant. Android 11 needs `<queries>`/`QUERY_ALL_PACKAGES`
 Projectivy's accessibility service (it intercepts Home) must be off. Back to Projectivy:
 `cmd package set-home-activity com.spocky.projengmenu/.ui.home.MainActivity` and re-enable its accessibility service.
 
-### Plex orbit
-`cards/plexw.py` + `GET /api/plex` (cached 60 s): now playing, continue watching (progress), next episode, recently
-added (seasons and films) and the week (episodes, films, the show you binged). Posters go through `/plex/img`, an
-allow-listed proxy (`/library/metadata/<id>/(thumb|art)/<n>` only), so the Plex token never reaches the TV. The
-launcher shows it as a round glass capsule with the poster in a progress ring and a slowly orbiting dot; slides
-change every 9 s. With Projectivy the same data becomes a card (`card_plex`).
+### Library orbit
+`jf.widget()` + `GET /api/midia` (cached 60 s; `/api/plex` is kept as an alias for older APKs and the VIDAA page):
+now playing, continue watching (progress), next episode, recently added and the week (episodes, films, the show
+you binged), all from Jellyfin since 3.0 (`cards/plexw.py` did this for Plex until 2.x). Images go through `/img`,
+an allow-listed proxy (a 32-hex item id and `Primary|Backdrop|Logo|Thumb` only), so the Jellyfin API key never
+reaches the TV. The launcher shows it as a round glass capsule with the poster in a progress ring and a slowly
+orbiting dot; slides change every 9 s. With Projectivy the same data becomes a card (`card_lib`). Every item
+carries `open`, a `jf:<id>:<seconds>` intent that `Main.java` plays (see "Jellyfin playback" below).
 
 ### Live cards, cinema mode and card pages (2026-12-10)
 
@@ -58,7 +60,7 @@ change every 9 s. With Projectivy the same data becomes a card (`card_plex`).
   (`onPause` → `window.onAway`), or an SVG reactor whose arc, comet and numbers animate in CSS.
 - The solar card replaces the lights card only for a room whose own launcher asks (`node == sala` and `home=1`);
   every other client keeps the lights card. Lights stay reachable on the Bridge panel.
-- Cinema mode: Plex cards carry `art` (Plex art through `/plex/img`); focusing one cross-fades two full-screen
+- Cinema mode: library cards carry `art` (backdrop through `/img`); focusing one cross-fades two full-screen
   layers over the video wallpaper, with a slow Ken Burns zoom and a navy veil for legibility. The dock keeps the
   plain wallpaper on purpose.
 - Card pages: a card may carry `go` (an intent the new home prefers over `intent`). `/tempo` and `/energia` are
@@ -78,20 +80,23 @@ Measured on the Shield (Android TV 11), not assumed:
   over `set-home-activity` whenever it is enabled, so it is kept `disable-user`. `Hub` is `singleTask`; on
   `onNewIntent` with category HOME it calls `onHomePressed()` (go to the top of Início) unless an app was opened in
   the last 6 h (`away` flag, cleared in `onResume`), in which case the page keeps its place. Back never finishes it.
-- **Back inside Plex/YouTube** cannot be taken over (the apps keep it).
+- **Back inside Jellyfin/YouTube** cannot be taken over (the apps keep it).
   Home is the way back, and it works because Central is the home.
-- **Plex deep links**: `ACTION_VIEW https://watch.plex.tv/<type>/<slug>` handled by the Plex app opens the detail
-  page (one more OK plays). Plex Companion (`:32500`) does not listen on this Shield, so there is no remote play.
+- **Plex deep links (2.x, removed in 3.0)**: `ACTION_VIEW https://watch.plex.tv/<type>/<slug>` opened the detail
+  page (one more OK played); Plex Companion (`:32500`) did not listen on this Shield, so there was no remote play.
+  Jellyfin's Sessions API has it, which is one reason for the switch.
 - **WebView viewport**: the page is laid out at 1920x1080 and the WebView is scaled to the screen, but the CSS
   viewport reports about 1640 px; anything placed with `right:` or `left:50%` lands wrong. Every element uses fixed
   `left` + width.
 - **Keys**: the Shield swallows `KEYCODE_MENU` before the app (nothing reaches `dispatchKeyEvent`). Holding OK
   arrives in the WebView as a second `keydown` without a `keyup` in between and with `repeat=false`, so "hold" is
   detected as a repeated keydown or 600 ms, whichever comes first.
-- **Trailers**: the local library has no trailer files, so they come from Plex's metadata service. The title's
-  `plex://movie/<id>` guid → `https://metadata.provider.plex.tv/library/metadata/<id>/extras` lists trailers with
-  1080p/720p MP4 parts; the part URL answers 302 to a public, signed CDN URL that the WebView plays directly
-  (cached 12 h).
+- **Trailers** (3.0): the local library has no trailer files. `jf.trailer()` takes the item's `RemoteTrailers`
+  (YouTube links from TMDb) or, without one, `ytsearch1:"<original title> <year> filme|série trailer"`, and
+  resolves it with yt-dlp to an MP4 **without audio**, at most 720p: YouTube no longer offers progressive MP4 with
+  audio for most videos (measured 2026-12-20), and the hero plays muted anyway. The full-screen trailer with sound
+  opens the same video in the YouTube app. Episodes use their series' trailer. Cached 3 h. 2.x took them from
+  Plex's metadata service (`metadata.provider.plex.tv/library/metadata/<id>/extras`).
 - **YouTube**: yt-dlp `extract_flat` on `/playlist?list=WL`, `/feed/subscriptions`, `/feed/history`,
   `/playlist?list=LL`, `/` and `/feed/playlists`, every 15 min. Flat entries carry no date at all
   (`upload_date`, `timestamp` and `release_timestamp` are `None`), so dates come from `"uploadDate"` in each watch
@@ -105,6 +110,66 @@ Measured on the Shield (Android TV 11), not assumed:
 - **House** runs in `Page` with `keep=true` so it survives under Ponte/weather/energy, and calls
   `WebView.onPause/onResume` so its timers stop while hidden (the JS also checks `document.hidden`).
 
+## Jellyfin playback (3.0, 2026-12-20)
+
+Measured on the Shield with the official Jellyfin Android TV app (`org.jellyfin.androidtv`):
+
+- **The app only listens while it is in the foreground.** With the app in the background its session disappears
+  from the server's `/Sessions`, so it cannot be told to play. Central (`playJf` in `hub.html`) and the card
+  trampoline (`Main.playJellyfin`, for `jf:<id>:<seconds>` intents) therefore launch the app first and then call
+  `GET /api/hub/play?id=<item>&off=<s>`.
+- `jf.play()` polls `/Sessions` every 0.4 s, up to 12 s, for a session that `SupportsRemoteControl`, whose client
+  is "Jellyfin for Android…" and whose `RemoteEndPoint` is the IP that asked (that is how it finds the right box).
+  The session typically shows up ~1.5 s after the launch. It then sends
+  `POST /Sessions/<id>/Playing?playCommand=PlayNow&itemIds=<item>&startPositionTicks=<off × 10⁷>`.
+- About 1 start in 6 ignored the start position and began at zero (measured), so for resumes over 30 s it checks
+  the session 4 s later and sends `POST /Sessions/<id>/Playing/Seek` if the position is more than 30 s short.
+- **Resume position**: the page's library is cached 90 s, so it can be behind. Before playing, the server reads the
+  item's `PlaybackPositionTicks` and uses it when it is newer (later) than what the page sent. Playback starts 3 s
+  before the saved point.
+- Central reports the installed Jellyfin app version (`/api/hub/client`), so a missing app is visible on the server.
+- **Trailers and heat**: resolving one trailer is yt-dlp plus deno (YouTube's JS challenges), about 2 cores for
+  6-9 s. A server-side loop that pre-warmed trailers took the ARM board to 80-87 °C (normal: 64-66 °C). 3.0 drops
+  the loop: the page asks for a trailer only after the focus has stayed 1.5 s on a title (scrolling a row fires
+  nothing), and `docker-compose.yml` caps the container at `cpus: "1.5"`.
+
+## Pause telemetry (3.0, 2026-12-20)
+
+`Pausa.java` (accessibility service, label "Skippy // Pausa") + `cards/pausa.html` + `jf.pausa()`.
+
+- **Pause signal**: the Jellyfin app does **not** publish play/pause to Android's MediaSession (it stays at
+  `state=0`, measured), but it reports to the server within ~2 s. So the service checks which app is in the
+  foreground (`UsageStatsManager` events, the same technique as `Watch.java`; needs `GET_USAGE_STATS`) and, only
+  while Jellyfin is in front, asks `GET /api/hub/pausa?leve=1` every 1.5 s. The light answer is just
+  `{"p": true|false}` from `/Sessions` for the requesting IP.
+- **Why accessibility**: the first version covered Jellyfin's audio/subtitle menu. An accessibility service with
+  `flagRequestFilterKeyEvents` sees every remote key without consuming it (`onKeyEvent` returns `false`, Jellyfin
+  receives everything): any key hides the panel at once, and it returns 5 s after the last key if still paused
+  (`QUIETO`). `canRetrieveWindowContent` is `false`: it never
+  reads the screen.
+- **Window**: `TYPE_ACCESSIBILITY_OVERLAY` with `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCHABLE`, a transparent 1920x1080
+  WebView scaled to the screen. The page draws only a band in the middle (top 212 px, height 520 px): with the
+  video paused, Jellyfin keeps its title at the top and its controls at the bottom, and the band repeats neither.
+  The page is reloaded on every pause (fresh data, no timers running during playback) and refreshes itself every
+  15 s while shown.
+- **TV output**: the service passes the current `Display.Mode` (physical size and refresh rate) and the display's
+  HDR capabilities as `?disp=3840x2160@23.976,HDR10,...`. The page calls the rate matched when `Hz / fps` is within
+  0.004 of an integer (TAXA CASADA), otherwise SEM CASAR and a hint to enable Jellyfin's "Refresh rate switching".
+- **Play method**: Jellyfin calls it "Transcode" even when it only re-wraps the streams. The page splits it using
+  `TranscodingInfo.IsVideoDirect/IsAudioDirect`: Direct Play / Direct Stream; **Remux** (both copied; e.g. Dolby
+  Vision or HDR10+ to a TV without them, reason `VideoRangeTypeNotSupported`, goes out as HDR10 with nothing
+  converted); audio converted; video re-encoded (hardware type or CPU). `TranscodeReasons` are translated.
+- **Server**: Glances API v4 (`/api/4/quicklook`, `/api/4/sensors`, `GLANCES_URL`), 2 s timeout; without Glances
+  the server box just shows dashes.
+- **"Skippy says"** rotates every 9 s: technical warnings first (re-encoding, rate not matched, server ≥ 80 °C),
+  then `_fatos()` lines from the library (tagline; episode N of M in the season and how many you have seen; studio;
+  the director's and up to 8 actors' other movies/series in your library, best rated first; critic and community
+  score). Cached per item (200 items).
+- **Fire TV**: not supported. Fire OS never bound a third-party accessibility service in our tests (see the Fire TV
+  section), and this panel depends on one.
+- Enable: `settings put secure enabled_accessibility_services dev.skippy.channel/dev.skippy.channel.Pausa`,
+  `settings put secure accessibility_enabled 1`, `appops set dev.skippy.channel GET_USAGE_STATS allow`.
+
 ## Shield with Projectivy (lighter option)
 
 - Launcher: Projectivy 4.72 (Premium) with the animated MP4 as wallpaper and the Skippy icon pack.
@@ -113,8 +178,8 @@ Measured on the Shield (Android TV 11), not assumed:
   Watch Next settings every other app is unticked, so only Skippy cards show.
 - **Card click**: Projectivy rewrites the intent's package to the card's owner app, so every card opens
   `dev.skippy.channel/.Main` with `S.go=<url>` + `S.pkg=<app>` and `Main` forwards it.
-  Plex opens the exact episode with `https://watch.plex.tv/show/<slug>/season/N/episode/N`
-  (`/movie/<slug>` for films); `plex://server://…` only opens Plex home.
+  Movie and episode cards carry `S.go=jf:<id>:<seconds>`: `Main` opens the Jellyfin app and asks the server to
+  play that item in it (see "Jellyfin playback"). A series card plays its next episode.
 - Applying things without touching the remote:
   - wallpaper: `am start -a android.intent.action.VIEW -t video/mp4 -d content://media/external/video/media/<id> -n com.spocky.projengmenu/.ui.launcherActivities.SetBackgroundActivity --grant-read-uri-permission`
   - icon pack: `am start -a tv.projectivy.APPLY_ICONPACK -n com.spocky.projengmenu/.ui.launcherActivities.ApplyIconPackActivity` + OK
@@ -183,14 +248,14 @@ card (◀▶, 10 % steps), ◀ on any light goes to the camera, OK on the camera
 ## Skippy's mouth (screen only, never sound)
 
 `cards/quips.py` reads the house every 15 s (all Home Assistant states, one hour of patio-camera motion history,
-Plex sessions, the clock) and turns it into one-liners with a priority. `GET /api/quip` returns
+Jellyfin sessions, the clock) and turns it into one-liners with a priority. `GET /api/quip` returns
 `{text, mood}` (`normal` cyan, `alerta` red, `rara` gold). Used by the Bridge panel ("TRANSMISSÃO",
 typed letter by letter every 20 s), the Fire TV home (line above the cards, every 30 s) and the
 "Ponte // Sala" card (its frame turns red/gold with the mood).
 
 - Priority bands: live motion at the gate (100, but only if it is not a windy day — the Tapo fires 30+ times
   an hour when the palm tree moves, so then it jokes about the palm tree instead), date eggs (90-95),
-  door open > 20 min (85), Plex playing/paused (80), 1-5 am (75), lights/climate/weekday (40-65),
+  door open > 20 min (85), Jellyfin playing/paused (80), 1-5 am (75), lights/climate/weekday (40-65),
   personality lines (10). Below 85 it mixes the hottest topic, another real fact and personality, and
   always picks the line said longest ago.
 - `binary_sensor.tapo_c206_person_detection` sticks at `on` (measured): the code uses `motion_alarm`.

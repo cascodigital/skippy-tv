@@ -7,7 +7,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
-// Protetor de tela do Shield: artes da biblioteca do Plex passando (página /dream do skippy-cards).
+// Protetor de tela do Shield: artes da biblioteca (Jellyfin) passando (página /dream do skippy-cards).
 // Ligar: settings put secure screensaver_components dev.skippy.channel/.Dream ; screensaver_enabled 1
 public class Dream extends DreamService {
     WebView web;

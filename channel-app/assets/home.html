@@ -131,7 +131,7 @@ body.apps #tx { opacity: 0; }
            text-shadow: 0 0 30px var(--cyan), 0 0 80px var(--cyan); }
 #warp h2 { position: absolute; top: 560px; width: 100%; text-align: center; font-family: Raj; font-size: 32px; color: #9fd8f0; }
 
-/* órbita do Plex: cápsula de vidro com pôster redondo, anel de progresso e slides */
+/* órbita da biblioteca: cápsula de vidro com pôster redondo, anel de progresso e slides */
 #orb { position: absolute; left: 1060px; top: 650px; width: 764px; height: 132px; border-radius: 66px; overflow: hidden;
        background: linear-gradient(100deg, rgba(10,26,48,.78), rgba(6,14,28,.55)); border: 1px solid rgba(92,225,255,.28);
        box-shadow: inset 0 0 30px rgba(92,225,255,.08), 0 10px 30px rgba(0,0,0,.35); transition: opacity .4s; }
@@ -185,7 +185,7 @@ const FEED = '__SERVER__/feed.json?home=1';   // home própria: sem os cards ext
 // dock fixo: banner do tema + o que abre (pacote, pacote/activity ou ação interna)
 // dock: o primeiro pacote instalado de cada item (o mesmo HTML serve o Fire TV do quarto e o Shield da sala)
 const DOCK_ALL = [
-  {b: 'plex', go: ['com.plexapp.android']},
+  {b: 'jellyfin', go: ['org.jellyfin.androidtv']},
   {b: 'youtube', go: ['com.amazon.firetv.youtube', 'com.google.android.youtube.tv']},
   {b: 'netflix', go: ['com.netflix.ninja']},
   {b: 'globoplay', go: ['com.globo.globotv']},
@@ -196,10 +196,10 @@ const DOCK_ALL = [
   {b: 'ponte', go: ['@ponte']},
   {b: 'settings', go: ['com.amazon.tv.launcher/.ui.SettingsActivity', 'com.android.tv.settings/.MainSettings']},
 ];
-// Shield da sala (André, 10/12/2026): usa de verdade só Plex, YouTube e Globoplay.
+// Shield da sala (dono da casa, 10/12/2026): usa de verdade só filmes/séries (Jellyfin desde 20/12/2026), YouTube e Globoplay.
 // Desde 13/12/2026 os três grandes abrem a Central Skippy (Activity .Hub); os apps oficiais ficam no Todos os apps.
 const DOCK_SALA = [
-  {b: 'plex', go: ['@hub:inicio']},
+  {b: 'jellyfin', go: ['@hub:inicio']},
   {b: 'youtube', go: ['@hub:yt']},
   {b: 'globoplay', go: ['@globo']},
   {b: 'ponte', go: ['@ponte'], mini: true},
@@ -207,7 +207,7 @@ const DOCK_SALA = [
 ];
 let DOCK = [];
 // apps fora do dock que ganham o banner do tema
-const THEMED = {'com.plexapp.android': 'plexapp', 'com.google.android.youtube.tv': 'ytapp', 'com.globo.globotv': 'globoapp', 'org.videolan.vlc': 'vlc', 'com.amazon.venezia': 'apps', 'com.netflix.ninja': 'netflix', 'com.amazon.amazonvideo.livingroom': 'primevideo',
+const THEMED = {'org.jellyfin.androidtv': 'jfapp', 'com.google.android.youtube.tv': 'ytapp', 'com.globo.globotv': 'globoapp', 'org.videolan.vlc': 'vlc', 'com.amazon.venezia': 'apps', 'com.netflix.ninja': 'netflix', 'com.amazon.amazonvideo.livingroom': 'primevideo',
   'com.google.android.youtube.tvmusic': 'youtubemusic', 'com.hbo.hbonow': 'max', 'com.wbd.stream': 'max', 'org.xbmc.kodi': 'kodi', 'com.android.vending': 'playstore'};
 const HIDE = new Set(['com.spocky.projengmenu', 'dev.projectivy.blueprint.app', 'com.android.tv.settings', 'com.amazon.tv.launcher', 'com.amazon.firebat', 'com.amazon.ssm', 'com.amazon.vizzini.ftvcds',
   'com.amazon.minitv.android.app', 'com.amazon.imdb.tv.android.app', 'com.amazon.hedwig', 'com.amazon.tahoe',
@@ -264,7 +264,7 @@ function focus() {
   if (c) { cardinfo.querySelector('b').textContent = c.title; cardinfo.querySelector('span').textContent = c.desc || ''; }
 }
 
-// modo cinema: card do Plex em foco (ou o Plex no dock) troca o fundo pela arte do título; debounce pra rolagem rápida
+// modo cinema: card de filme/série em foco troca o fundo pela arte do título; debounce pra rolagem rápida
 let bdUrl = '', bdT = 0, bdN = 0;
 function backdrop() {
   let u = '';
@@ -412,7 +412,7 @@ quip(); setInterval(quip, 30000);
 // easter egg: código Konami → salto hiperespacial (estrelas esticando) e volta
 const KON = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight'];
 let kseq = [], warping = false;
-const DEST = ['Destino: Plex. Tempo estimado: 0 s. Distância percorrida: nenhuma.', 'Destino: a geladeira. Rota calculada.',
+const DEST = ['Destino: a biblioteca. Tempo estimado: 0 s. Distância percorrida: nenhuma.', 'Destino: a geladeira. Rota calculada.',
   'Destino: Alfa Centauri. Cancelado: o Wi-Fi não pega lá.', 'Destino: o mesmo sofá. Viagem incrível, né?'];
 function warp() {
   if (warping) return; warping = true;
@@ -436,17 +436,17 @@ function warp() {
 document.addEventListener('keydown', ev => { if (warping) { ev.stopPropagation(); ev.preventDefault(); return; } kseq.push(ev.key); kseq = kseq.slice(-8); if (kseq.join() === KON.join()) { kseq = []; row = 1; idx[1] = 0; focus(); warp(); ev.stopPropagation(); ev.preventDefault(); } }, true);
 </script>
 <script>
-// órbita do Plex: slides do /api/plex (agora, continuar, próximo, chegou, semana), troca a cada 9 s
+// órbita da biblioteca: slides do /api/midia (agora, continuar, próximo, chegou, semana), troca a cada 9 s
 const SRV = '__SERVER__';
 let OS = [], oi = 0;
 function slides(v) {
   const s = [], ago = t => { const d = Math.floor((Date.now() / 1000 - (t || 0)) / 86400); return d < 1 ? 'hoje' : d < 2 ? 'ontem' : 'há ' + d + ' dias'; };
-  if (v.now) s.push({lab: v.now.state === 'paused' ? 'PLEX // PAUSADO' : 'PLEX // TOCANDO AGORA', live: true, tt: v.now.show, st: v.now.sub + (v.now.left != null ? ' · faltam ' + v.now.left + ' min' : ''), img: v.now.poster, prog: v.now.prog});
-  if (v.next) s.push({lab: 'PLEX // PRÓXIMO EPISÓDIO', tt: v.next.show, st: v.next.sub, img: v.next.poster, prog: 0});
-  (v.cont || []).slice(0, 2).forEach(c => s.push({lab: 'PLEX // CONTINUAR', tt: c.show, st: c.sub + (c.left != null ? ' · faltam ' + c.left + ' min' : ''), img: c.poster, prog: c.prog}));
-  (v.new || []).slice(0, 3).forEach(n => s.push({lab: 'PLEX // CHEGOU ' + ago(n.added).toUpperCase(), tt: n.show, st: n.sub, img: n.poster, prog: 0}));
+  if (v.now) s.push({lab: v.now.state === 'paused' ? 'PAUSADO' : 'TOCANDO AGORA', live: true, tt: v.now.show, st: v.now.sub + (v.now.left != null ? ' · faltam ' + v.now.left + ' min' : ''), img: v.now.poster, prog: v.now.prog});
+  if (v.next) s.push({lab: 'PRÓXIMO EPISÓDIO', tt: v.next.show, st: v.next.sub, img: v.next.poster, prog: 0});
+  (v.cont || []).slice(0, 2).forEach(c => s.push({lab: 'CONTINUAR', tt: c.show, st: c.sub + (c.left != null ? ' · faltam ' + c.left + ' min' : ''), img: c.poster, prog: c.prog}));
+  (v.new || []).slice(0, 3).forEach(n => s.push({lab: 'CHEGOU ' + ago(n.added).toUpperCase(), tt: n.show, st: n.sub, img: n.poster, prog: 0}));
   const w = v.week;
-  if (w && (w.eps || w.movies)) s.push({lab: 'PLEX // TUA SEMANA', stat: String(w.eps + w.movies), tt: w.eps + ' episódio' + (w.eps !== 1 ? 's' : '') + ' · ' + w.movies + ' filme' + (w.movies !== 1 ? 's' : ''),
+  if (w && (w.eps || w.movies)) s.push({lab: 'TUA SEMANA', stat: String(w.eps + w.movies), tt: w.eps + ' episódio' + (w.eps !== 1 ? 's' : '') + ' · ' + w.movies + ' filme' + (w.movies !== 1 ? 's' : ''),
     st: w.top && w.top_n >= 2 ? 'Maratona: ' + w.top + ', ' + w.top_n + ' ep. Eu vi. Eu julguei.' : 'Ritmo moderado. Eu esperava mais de ti.', prog: 0});
   return s;
 }
@@ -465,12 +465,12 @@ function show(i) {
     t.classList.remove('out');
   }, 450);
 }
-async function loadPlex() {
-  try { const v = await (await fetch(SRV + '/api/plex', {cache: 'no-store'})).json(); const n = slides(v);
+async function loadLib() {
+  try { const v = await (await fetch(SRV + '/api/midia', {cache: 'no-store'})).json(); const n = slides(v);
     if (JSON.stringify(n) !== JSON.stringify(OS)) { OS = n; oi = oi % Math.max(1, OS.length); show(oi); }
   } catch (e) {}
 }
-loadPlex(); setInterval(loadPlex, 60000);
+loadLib(); setInterval(loadLib, 60000);
 setInterval(() => { if (OS.length > 1) { oi = (oi + 1) % OS.length; show(oi); } }, 9000);
 </script>
 </body>

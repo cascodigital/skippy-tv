@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Skippy // Pausa</title>
+<style>
+@font-face { font-family: Orb; src: url(/static/Orbitron.ttf); }
+@font-face { font-family: Raj; src: url(/static/Rajdhani-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: Raj; src: url(/static/Rajdhani-Bold.ttf); font-weight: 700; }
+:root { --cyan: #5ce1ff; --cyan-d: rgba(92,225,255,.35); --ink: #e6f8ff; --mute: #86a3bf; --gold: #ffc850; --green: #5cffa8; --red: #ff6b7a; }
+/* v2 (20/12/2026): só a faixa do meio. Em cima o Jellyfin mostra título/episódio/hora; embaixo, os botões e a barra
+   dele (com o vídeo PAUSADO eles NÃO somem). Nada aqui repete o que ele já mostra.
+   O WebView do Shield enxerga a viewport ~1640 px: nada ancorado com right:, sempre left + largura fixa. */
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; color: var(--ink); font-family: Raj, sans-serif; font-weight: 600; }
+#faixa { position: absolute; left: 72px; top: 212px; width: 1776px; height: 520px; box-sizing: border-box; padding: 22px 28px 0;
+  background: rgba(3,9,17,.9); border: 1px solid rgba(92,225,255,.22); border-radius: 18px;
+  box-shadow: 0 18px 60px rgba(0,0,0,.6), inset 0 0 40px rgba(92,225,255,.05); opacity: 0; transform: translateY(8px); transition: opacity .35s, transform .35s; }
+#faixa.on { opacity: 1; transform: none; }
+#cab { height: 30px; position: relative; }
+#cab .brand { font-family: Orb; font-size: 13px; letter-spacing: 5px; color: var(--cyan); text-shadow: 0 0 14px var(--cyan-d); position: absolute; left: 0; top: 6px; }
+#cab .brand i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); margin-right: 12px; box-shadow: 0 0 12px var(--gold); animation: pulso 1.6s infinite; }
+@keyframes pulso { 50% { opacity: .25; } }
+#cab .pz { position: absolute; left: 1420px; width: 300px; text-align: right; top: 0; font-size: 22px; color: var(--gold); }
+#diag { transition: opacity .35s; margin-top: 6px; font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#grid { position: relative; margin-top: 14px; height: 400px; }
+.box { position: absolute; width: 562px; box-sizing: border-box; padding: 12px 18px 10px; background: rgba(12,26,42,.7); border: 1px solid rgba(92,225,255,.14); border-radius: 12px; }
+.box h3 { margin: 0 0 6px; font-family: Orb; font-size: 12px; letter-spacing: 4px; color: var(--cyan); font-weight: 500; height: 18px; }
+.box h3 em { font-style: normal; float: right; color: var(--gold); letter-spacing: 1px; font-family: Raj; font-size: 17px; font-weight: 700; }
+.r { display: flex; font-size: 20px; line-height: 28px; }
+.r .k { width: 150px; color: var(--mute); flex: none; }
+.r .v { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tag { display: inline-block; padding: 0 8px; border-radius: 5px; font-family: Orb; font-size: 12px; letter-spacing: 1px; line-height: 22px; margin-right: 6px; border: 1px solid; vertical-align: 2px; }
+.ok { color: var(--green); border-color: rgba(92,255,168,.45); }
+.warn { color: var(--gold); border-color: rgba(255,200,80,.5); }
+.bad { color: var(--red); border-color: rgba(255,107,122,.5); }
+.cy { color: var(--cyan); border-color: var(--cyan-d); }
+#vid { left: 0; top: 0; } #aud { left: 579px; top: 0; } #rep { left: 1158px; top: 0; }
+#leg { left: 0; } #fil { left: 579px; } #srv { left: 1158px; }
+#arq { position: absolute; left: 28px; top: 486px; width: 1720px; font-size: 16px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#arq b { font-family: Orb; font-size: 11px; letter-spacing: 3px; color: var(--cyan); font-weight: 500; margin-right: 10px; }
+</style></head>
+<body>
+<div id="faixa">
+  <div id="cab"><div class="brand"><i></i>SKIPPY // TELEMETRIA</div><div class="pz" id="pz"></div></div>
+  <div id="diag"></div>
+  <div id="grid">
+    <div class="box" id="vid"></div><div class="box" id="aud"></div><div class="box" id="rep"></div>
+    <div class="box" id="leg"></div><div class="box" id="fil"></div><div class="box" id="srv"></div>
+  </div>
+  <div id="arq"></div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const hms = s => { s = Math.max(0, s | 0); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const n = (v, d = 0) => v == null ? '' : Number(v).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const mbps = k => k ? (k >= 1000 ? n(k / 1000, 1) + ' Mb/s' : n(k) + ' kb/s') : '—';
+const gb = b => b ? (b >= 1e9 ? n(b / 1e9, 2) + ' GB' : n(b / 1e6) + ' MB') : '—';
+const row = (k, v) => v === '' || v == null || v === false ? '' : `<div class="r"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+const tag = (t, c = 'cy') => `<span class="tag ${c}">${esc(t)}</span>`;
+const hdrNome = h => ({DOVI: 'Dolby Vision', DOVIWithHDR10: 'Dolby Vision + HDR10', DOVIWithHDR10Plus: 'Dolby Vision + HDR10+', DOVIWithSDR: 'Dolby Vision',
+  DOVIWithHLG: 'Dolby Vision + HLG', HDR10Plus: 'HDR10+', HDR10: 'HDR10', HLG: 'HLG'})[h] || h;
+const srv = d => (d.servidor && d.servidor.nome) || 'servidor';
+const Q = new URLSearchParams(location.search);
+const T0 = Date.now();
+
+// "3840x2160@23.976,HDR10,DV" -> {w,h,hz,hdr:[...]}
+function disp() {
+  const s = Q.get('disp') || ''; const m = s.match(/^(\d+)x(\d+)@([\d.]+)(.*)$/);
+  return m ? {w: +m[1], h: +m[2], hz: +m[3], hdr: m[4].split(',').filter(Boolean)} : null;
+}
+const casada = (tv, fps) => { const r = tv.hz / fps; return Math.abs(r - Math.round(r)) < 0.004; };
+
+const MOTIVO = {VideoRangeTypeNotSupported: 'o app não aceita esse tipo de HDR', ContainerNotSupported: 'o app não aceita o container',
+  AudioCodecNotSupported: 'o app não aceita esse áudio', VideoCodecNotSupported: 'o app não aceita esse codec de vídeo',
+  SubtitleCodecNotSupported: 'legenda precisa ser queimada no vídeo', ContainerBitrateExceedsLimit: 'bitrate acima do limite do app',
+  VideoBitrateNotSupported: 'bitrate de vídeo acima do limite', AudioChannelsNotSupported: 'canais de áudio não suportados',
+  DirectPlayError: 'o Direct Play falhou no app', VideoLevelNotSupported: 'nível do codec acima do suportado', VideoProfileNotSupported: 'perfil do codec não suportado'};
+const motivos = t => (t && t.motivos || []).map(m => MOTIVO[m] || m).join(', ');
+// Jellyfin chama de "Transcode" até quando só troca a embalagem (vídeo e áudio copiados): separar o caso caro do barato
+function tipo(d) {
+  const t = d.transcode;
+  if (!t && d.metodo !== 'Transcode') return d.metodo === 'DirectStream' ? 'stream' : 'direto';
+  if (t && t.direto_video && t.direto_audio) return 'remux';
+  if (t && t.direto_video) return 'audio';
+  return 'video';
+}
+
+// uma frase que traduz os números (o que importa primeiro)
+function diag(d, tv) {   // técnico: só o que for notável, o mais grave primeiro
+  const v = d.video, t = d.transcode, s = d.servidor || {}, out = [];
+  const k = tipo(d), why = motivos(t) || 'sem motivo informado';
+  const tvHdr = tv && tv.hdr.length ? tv.hdr.join(', ') : '';
+  if (k === 'video') {
+    const hw = t && t.hw && t.hw !== 'none' ? 'com ' + t.hw : 'na CPU';
+    out.push(`O ${srv(d)} está recodificando o vídeo ao vivo ${hw} (${why}). Isso pesa: Direct Play sairia de graça.`);
+  } else if (k === 'audio') out.push(`Vídeo intacto; só o áudio vira ${(t.audio || '').toUpperCase()} no caminho (${why}). Leve pro ${srv(d)}.`);
+  else if (k === 'remux' && /DOVI|HDR10Plus/.test(v.hdr || '') && (t.motivos || []).includes('VideoRangeTypeNotSupported'))
+    out.push(`Arquivo em ${hdrNome(v.hdr)}; a TV só mostra ${tvHdr || 'HDR10'}, então sai em HDR10, que é o máximo dela. Nada é convertido: o ${srv(d)} só troca a embalagem.`);
+  else if (k === 'remux') out.push(`Nada convertido: vídeo e áudio vão intactos, o ${srv(d)} só troca a embalagem pra ${(t.container || 'TS').toUpperCase()} (${why}).`);
+  if (tv && v.fps && !casada(tv, v.fps))
+    out.push(`TV em ${n(tv.hz, 2)} Hz pra ${n(v.fps, 3)} fps: liga "Refresh rate switching" no Jellyfin e acaba o tremido.`);
+  if (s.temp >= 80) out.push(`O ${srv(d)} está a ${s.temp} °C. Alguém está trabalhando demais, e não é o Jellyfin.`);
+  return out;
+}
+
+function render(d) {
+  const v = d.video, a = d.audio, l = d.legenda, f = d.arquivo, t = d.transcode, tv = disp();
+  FRASES = [...diag(d, tv), ...(d.fatos || [])];
+  if (!FRASES.length) FRASES = [k0(d)];
+  if (fi >= FRASES.length) fi = 0;
+  $('#diag').textContent = FRASES[fi];
+  const hdr = v.hdr && v.hdr !== 'SDR' ? tag(hdrNome(v.hdr), 'warn') : tag('SDR');
+  $('#vid').innerHTML = `<h3>VÍDEO <em>${esc(v.rotulo)}</em></h3>`
+    + row('Formato', `${hdr}${v.bits ? tag(v.bits + '-bit') : ''}`)
+    + row('Codec', esc([v.codec, v.perfil, v.nivel ? 'nível ' + v.nivel : ''].filter(Boolean).join(' · ')))
+    + row('Resolução', esc([v.res, v.aspecto].filter(Boolean).join(' · ')))
+    + row('Quadros', v.fps ? n(v.fps, 3) + ' fps' + (v.entrelacado ? ' (entrelaçado)' : '') : '')
+    + row('Bitrate', mbps(v.kbps))
+    + row('Cor', esc([v.pixel, v.cor].filter(Boolean).join(' · ')));
+
+  $('#aud').innerHTML = `<h3>ÁUDIO <em>${esc(a.canais || '')}</em></h3>`
+    + row('Codec', esc(a.codec) + (a.atmos ? ' ' + tag('ATMOS', 'warn') : ''))
+    + row('Perfil', esc(a.perfil && !a.atmos ? a.perfil : ''))
+    + row('Idioma', esc(a.idioma))
+    + row('Amostragem', a.hz ? n(a.hz / 1000, a.hz % 1000 ? 1 : 0) + ' kHz' + (a.bits ? ' · ' + a.bits + '-bit' : '') : '')
+    + row('Bitrate', mbps(a.kbps))
+    + row('Faixas', a.faixas > 1 ? a.faixas + ' no arquivo' : '1');
+
+  const k = tipo(d);
+  const met = {direto: tag('DIRECT PLAY', 'ok'), stream: tag('DIRECT STREAM', 'ok'), remux: tag('REMUX', 'ok') + tag('SEM CONVERSÃO'),
+               audio: tag('ÁUDIO CONVERTIDO', 'warn'), video: tag('VÍDEO RECODIFICADO', 'bad')}[k];
+  $('#rep').innerHTML = `<h3>REPRODUÇÃO</h3>`
+    + row('Método', met)
+    + (t ? row('Fluxo', esc(`vídeo ${t.direto_video ? 'copiado' : '→ ' + (t.video || '?') + (t.hw && t.hw !== 'none' ? ' (' + t.hw + ')' : ' (CPU)')} · áudio ${t.direto_audio ? 'copiado' : '→ ' + (t.audio || '?')} · ${(t.container || '').toUpperCase()}`))
+        + row('Motivo', esc(motivos(t))) : '')
+    + row('Saída na TV', tv ? `${tv.w}×${tv.h} @ ${n(tv.hz, 3)} Hz` : '')
+    + row('Quadros/TV', tv && v.fps ? (casada(tv, v.fps) ? tag('TAXA CASADA', 'ok') : tag('SEM CASAR', 'warn')) : '')
+    + row('TV aceita', tv && tv.hdr.length ? esc(tv.hdr.join(' · ')) : '')
+    + (t ? '' : row('App', esc(d.cliente.app)));
+
+  $('#leg').innerHTML = `<h3>LEGENDA <em>${l.faixas ? l.faixas + ' faixas' : ''}</em></h3>`
+    + (l.ativa ? row('Ativa', esc(l.idioma) + (l.sdh ? ' ' + tag('SDH') : '') + (l.forcada ? ' ' + tag('FORÇADA', 'warn') : ''))
+        + row('Formato', esc(l.formato) + (l.externa ? ' · arquivo externo' : ' · embutida'))
+      : row('Ativa', 'desligada'));
+
+  $('#fil').innerHTML = `<h3>ARQUIVO <em>${esc(f.container)}</em></h3>`
+    + row('Tamanho', gb(f.bytes)) + row('Bitrate total', mbps(f.kbps)) + row('Disco', esc(f.disco));
+
+  const s = d.servidor || {};
+  $('#srv').innerHTML = `<h3>${esc(srv(d).toUpperCase())}</h3>`
+    + row('CPU', s.cpu != null ? s.cpu + '%' + (s.load != null ? ' · carga ' + Math.round(s.load) + '%' : '') : '—')
+    + row('Memória', s.mem != null ? s.mem + '%' : '')
+    + row('Temperatura', s.temp != null ? `<span style="color:${s.temp >= 75 ? 'var(--red)' : s.temp >= 65 ? 'var(--gold)' : 'var(--green)'}">${s.temp} °C</span>` : '');
+
+  // linha 2 logo abaixo da mais alta da linha 1; caixas de cada linha com a mesma altura
+  const L1 = ['#vid', '#aud', '#rep'], L2 = ['#leg', '#fil', '#srv'];
+  [...L1, ...L2].forEach(q => $(q).style.minHeight = '');
+  const h1 = Math.max(...L1.map(q => $(q).offsetHeight)), h2 = Math.max(...L2.map(q => $(q).offsetHeight));
+  L1.forEach(q => $(q).style.minHeight = h1 + 'px');
+  L2.forEach(q => { $(q).style.top = (h1 + 12) + 'px'; $(q).style.minHeight = h2 + 'px'; });
+  $('#arq').innerHTML = `<b>ARQUIVO</b>${esc(f.nome)}`;
+  relogio();
+  $('#faixa').classList.add('on');
+}
+
+let FRASES = [], fi = 0;
+const k0 = d => tipo(d) === 'direto' ? 'Direto da fonte, bit a bit. O servidor nem suou.' : 'Tocando sem recodificar nada.';
+function gira() { if (FRASES.length < 2) return; const e = $('#diag'); e.style.opacity = 0;
+  setTimeout(() => { fi = (fi + 1) % FRASES.length; e.textContent = FRASES[fi]; e.style.opacity = 1; }, 350); }
+setInterval(gira, 9000);
+function relogio() { $('#pz').textContent = 'pausado há ' + hms((Date.now() - T0) / 1000); }
+
+async function carrega() {
+  try {
+    const r = await fetch('/api/hub/pausa' + (Q.get('ip') ? '?ip=' + encodeURIComponent(Q.get('ip')) : ''), {cache: 'no-store'});
+    const d = await r.json();
+    if (d.ok) render(d);
+  } catch (e) {}
+}
+carrega();
+setInterval(relogio, 1000);
+setInterval(carrega, 15000);   // servidor (CPU/temp) vivo enquanto pausado; a janela some no play
+</script>
+</body></html>

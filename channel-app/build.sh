@@ -5,6 +5,7 @@ P=$(cd "$(dirname "$0")" && pwd); T=${ANDROID_BUILD_DIR:-$HOME/android-build}   
 BT=$T/android-14; JAR=$T/android-34/android.jar; export JAVA_HOME=$(ls -d $T/jdk-*); export PATH=$JAVA_HOME/bin:$PATH
 W=$P/../dist/channel-build; rm -rf $W; mkdir -p $W/res/drawable-nodpi $W/gen $W/classes $W/dex
 cp $P/../dist/out/banner-skippy.png $W/res/drawable-nodpi/banner.png
+[ -d $P/res ] && cp -r $P/res/. $W/res/   # res/xml (acessibilidade da Pausa) e res/values
 mkdir -p $W/assets/banners
 # tudo que é da casa sai do house.json (docs/HOUSE.md)
 HJ=${HOUSE_JSON:-$P/../house.json}

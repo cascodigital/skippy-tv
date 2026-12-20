@@ -1,5 +1,60 @@
 # Changelog
 
+## 3.0.0 — 2026-12-21 — Plex replaced by Jellyfin
+
+The library behind Skippy Central and the classic home now comes from a **Jellyfin** server instead of Plex, and
+playback happens in the official Jellyfin Android TV app, started and positioned by the server. Jellyfin is free
+and open source, needs no Plex Pass, and its API exposes everything needed for the new **pause telemetry** panel;
+Central already replaced Plex's UI, so Plex's nicer interface no longer mattered.
+
+![The pause telemetry band](docs/screenshots/pause-telemetry.jpg)
+
+### Added
+- **Jellyfin client** (`cards/jf.py`, env `JF_URL`, `JF_KEY`, `JF_USER`): library, series with seasons and
+  episodes, continue watching (Resume + Next Up, ordered by last use), new arrivals, the home widget, images through
+  the `/img` proxy (the API key stays on the server), trailers and mark watched/unwatched.
+- **Play on the TV app**: OK on a movie or episode opens `org.jellyfin.androidtv` and `GET /api/hub/play` tells
+  that box's Jellyfin session to `PlayNow` at the saved position (3 s before it), with a `Seek` 4 s later if the
+  app started from zero. Movie and episode cards on the classic home do the same through `Main.java`
+  (`jf:<id>:<seconds>`).
+- **Pause telemetry** ("SKIPPY // TELEMETRIA", `Pausa.java`, `cards/pausa.html`, `/pausa`, `/api/hub/pausa`):
+  while the Jellyfin player is paused on the Shield, a band in the middle of the screen shows video (codec,
+  profile, level, HDR type, bit depth, fps, bitrate, colour), audio (codec, Atmos, language, channels, bitrate,
+  tracks), subtitles, the file (size, container, disk), the play method (Direct Play / Remux without conversion /
+  audio converted / video re-encoded, with Jellyfin's reasons), the TV output mode and whether its refresh rate
+  matches the content's fps, server CPU/memory/temperature from Glances (`GLANCES_URL`), and a rotating
+  "Skippy says" line: technical warnings first, then facts about what is playing from your own library (episode
+  N of M in the season, studio, other titles of the director and actors in your library, tagline, critic score).
+  Any remote key hides it; it returns 5 s after the last key if still paused. It is an accessibility overlay
+  (`TYPE_ACCESSIBILITY_OVERLAY`, not focusable or touchable; keys are observed, never consumed). Enable it with
+  the three `adb` commands in the README. Not supported on Fire TV.
+- `/api/hub/client`: Central reports the installed Jellyfin app version to the server.
+- README tip: Jellyfin app → Settings → Playback → "Refresh rate switching" so 23.976 fps content plays at
+  23.976 Hz (the panel shows TAXA CASADA).
+
+### Changed
+- Central, the classic home widget and cards, the screensaver and Skippy's lines read Jellyfin instead of Plex.
+  `/api/hub/plex` → `/api/hub/lib` and `/api/plex` → `/api/midia` (the old paths still answer for clients loaded
+  before the update); `/plex/img` → `/img`.
+- Trailers come from the item's Jellyfin `RemoteTrailers` (TMDb YouTube links) or a YouTube search, resolved with
+  yt-dlp **on demand**, about 1.5 s after the focus settles on a title, as a 720p video-only MP4 (the full-screen
+  trailer with sound opens in the YouTube app).
+- `docker-compose.yml` caps the cards container at 1.5 CPUs.
+- `.env` takes `JF_URL`, `JF_KEY`, `JF_USER` (and optionally `GLANCES_URL`) instead of `PLEX_TOKEN`/`PLEX_MID`/
+  `PLEX_URL`.
+
+### Removed
+- Plex support: `cards/plexw.py`, `watch.plex.tv` deep links, Plex metadata-service trailers and the `plex.*`
+  keys of `house.json`.
+- The server-side trailer pre-warm loop: each trailer costs yt-dlp + deno about 2 cores for 6-9 s, and the loop
+  kept the small ARM server at 80-87 °C.
+
+### Fixed
+- Resume started about 30 s early: the page's library is cached 90 s, so its position could be stale. The server
+  now checks the item's saved position before playing and uses it when it is further along.
+- Trailers for episodes looked up the episode instead of the series; the trailer key for an episode is now its
+  series id.
+
 ## 2.0.0 — 2026-12-13 — Skippy Central
 
 The living-room box no longer boots into a launcher with cards: it boots into **Skippy Central**, one screen for

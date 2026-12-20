@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="pausa_desc">Skippy: painel geek na pausa do Jellyfin. Só vê qual botão do controle foi apertado, pra sair da frente.</string>
+</resources>

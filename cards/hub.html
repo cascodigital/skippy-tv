@@ -171,9 +171,9 @@ body.searchv #kbd { display: block; }
 body.searchv #hero { display: none; }
 body.searchv #ginfo { display: none; }
 #q { font-family: Raj; font-weight: 700; font-size: 52px; height: 64px; margin-bottom: 14px; white-space: nowrap; overflow: hidden; color: #fff; }
-#q:empty::before { content: 'Buscar no Plex e no YouTube'; color: #4f6680; font-weight: 600; }
+#q:empty::before { content: 'Buscar filmes, séries e YouTube'; color: #4f6680; font-weight: 600; }
 #q::after { content: '▌'; color: var(--cyan); animation: blink 1s steps(2) infinite; }
-#keys { display: grid; grid-template-columns: repeat(20, 78px); gap: 8px; }   /* 2 linhas: os resultados do Plex e do YouTube cabem embaixo */
+#keys { display: grid; grid-template-columns: repeat(20, 78px); gap: 8px; }   /* 2 linhas: os resultados da biblioteca e do YouTube cabem embaixo */
 .key { height: 52px; border-radius: 10px; text-align: center; line-height: 52px; font-family: Orb; font-size: 20px; color: #b9d0e4;
        background: rgba(9,22,44,.7); border: 1px solid rgba(92,225,255,.16); transition: all .12s; }
 .key.focus { background: rgba(92,225,255,.2); color: #fff; box-shadow: 0 0 0 2px var(--cyan), 0 0 18px rgba(92,225,255,.5); transform: scale(1.08); }
@@ -205,22 +205,22 @@ body.searchv #ginfo { display: none; }
 
 <script>
 const CFG = /*__CFG__*/{};
-const PKG = {plex: 'com.plexapp.android', yt: 'com.google.android.youtube.tv', globo: 'com.globo.globotv'};
+const PKG = {jf: 'org.jellyfin.androidtv', yt: 'com.google.android.youtube.tv', globo: 'com.globo.globotv'};
 const GLOBO_LIVE = 'https://globoplay.globo.com/agora-na-tv/';
 const TABS = [{id: 'inicio', t: 'INÍCIO'}, {id: 'filmes', t: 'FILMES'}, {id: 'series', t: 'SÉRIES'}, {id: 'yt', t: 'YOUTUBE'}, {id: 'globo', t: 'GLOBO AO VIVO', live: true}, {id: 'apps', t: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>APPS'}, {id: 'busca', t: '⌕ BUSCAR'}];
 // canto direito: a home antiga (cards da casa, câmera, energia, tempo) virou a CASA
 const OFFS = [{t: '⌂  CASA', act: 'casa'}];
 // apps: banner do tema pros conhecidos (vêm do APK em /apk/banners); o resto usa o banner/ícone do próprio app
-const THEMED = {'com.plexapp.android': 'plexapp', 'com.google.android.youtube.tv': 'ytapp', 'com.globo.globotv': 'globoapp', 'org.videolan.vlc': 'vlc',
+const THEMED = {'org.jellyfin.androidtv': 'jfapp', 'com.google.android.youtube.tv': 'ytapp', 'com.globo.globotv': 'globoapp', 'org.videolan.vlc': 'vlc',
   'com.netflix.ninja': 'netflix', 'com.amazon.amazonvideo.livingroom': 'primevideo', 'com.google.android.youtube.tvmusic': 'youtubemusic',
-  'com.hbo.hbonow': 'max', 'com.wbd.stream': 'max', 'org.xbmc.kodi': 'kodi', 'com.android.vending': 'playstore', 'com.plexapp.mediaserver.smb': 'plexserver'};
+  'com.hbo.hbonow': 'max', 'com.wbd.stream': 'max', 'org.xbmc.kodi': 'kodi', 'com.android.vending': 'playstore'};
 const HIDE = new Set(['com.spocky.projengmenu', 'dev.projectivy.blueprint.app', 'com.android.tv.settings', 'com.google.android.tvlauncher',
   'com.android.documentsui', 'com.android.providers.downloads.ui']);
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const B = window.Skippy || {view: (u, p) => console.log('view', u, p), launch: p => console.log('launch', p), exit: () => console.log('exit')};
 
-let PLEX = null, YT = null, tab = 'inicio', detail = null;
+let LIB = null, YT = null, tab = 'inicio', detail = null;
 let ROWS = [];                  // [{id, title, kind: 'p'|'l'|'pill'|'big', items, sub}]
 let fr = -1, fc = [], navI = 0, touched = false, subF = false, kbdF = false, kI = 0, query = '', SEARCH = null, menuOn = false;   // subF = foco no submenu (fr fica -1)
 const subI = {filmes: 0, series: 0}; // fr = fileira em foco (-1 = barra de cima); fc[r] = coluna em foco na fileira r
@@ -241,7 +241,7 @@ function genreRows(list, min, kind) {
   return Object.entries(g).filter(([, v]) => v.length >= min).sort((a, b) => b[1].length - a[1].length).slice(0, 6)
     .map(([t, v]) => ({id: 'g-' + t, title: t, kind, items: byTitle(v)}));
 }
-try { if (B.ver) fetch('/api/hub/client?plex=' + encodeURIComponent(B.ver(PKG.plex))); } catch (e) {}
+try { if (B.ver) fetch('/api/hub/client?jf=' + encodeURIComponent(B.ver(PKG.jf))); } catch (e) {}
 function ytRow(id) { const r = YT && (YT.rows || []).find(x => x.id === id); return r ? r.items : []; }
 function ytMsg() {
   if (!YT) return [{id: 'ytmsg', kind: 'msg', title: 'YOUTUBE', msg: 'CARREGANDO O YOUTUBE…'}];
@@ -255,13 +255,13 @@ function appRows() {
   const ban = n => '/apk/banners/banner-' + n + '.png';
   const app = (spec, img, label, act) => ({src: 'app', type: 'app', key: spec || act, spec, img, title: label, act});
   R.push({id: 'aset', title: 'Ajustes da Central', kind: 'a', items: SETS.map(x => ({src: 'set', type: 'set', key: 'set:' + x.id, set: x, title: x.t}))});
-  R.push({id: 'aof', title: 'Apps oficiais', kind: 'a', items: [[PKG.plex, 'plexapp', 'Plex'], [PKG.yt, 'ytapp', 'YouTube'], [PKG.globo, 'globoapp', 'Globoplay']]
+  R.push({id: 'aof', title: 'Apps oficiais', kind: 'a', items: [[PKG.jf, 'jfapp', 'Jellyfin'], [PKG.yt, 'ytapp', 'YouTube'], [PKG.globo, 'globoapp', 'Globoplay']]
     .filter(x => have.has(x[0])).map(x => app(x[0], ban(x[1]), x[2]))});
   const sys = [app('', ban('skippy'), 'Casa: câmera, energia, luzes', 'casa')];
   if (B.has && B.has('com.google.android.tvlauncher/.MainActivity')) sys.push(app('com.google.android.tvlauncher/.MainActivity', ban('apps'), 'Tela original do Android TV'));
   sys.push(app('com.android.tv.settings/.MainSettings', ban('settings'), 'Ajustes do Shield'));
   R.push({id: 'asys', title: 'Casa e sistema', kind: 'a', items: sys});
-  const off = new Set([PKG.plex, PKG.yt, PKG.globo]);
+  const off = new Set([PKG.jf, PKG.yt, PKG.globo]);
   const rest = APPS.filter(a => !HIDE.has(a.pkg) && !off.has(a.pkg)).sort((a, b) => (b.tv - a.tv) || a.label.localeCompare(b.label, 'pt-BR'))
     .map(a => Object.assign(app(a.spec, THEMED[a.pkg] ? ban(THEMED[a.pkg]) : a.img, a.label), {icon: !THEMED[a.pkg] && !a.banner}));
   if (rest.length) R.push({id: 'aall', title: 'Todos os apps', kind: 'a', items: rest, sub: rest.length + ' apps'});
@@ -269,8 +269,8 @@ function appRows() {
 }
 // submenu: DESTAQUES (fileiras) e o resto abre a grade com todos os títulos do filtro
 function SUBS() {
-  if (!PLEX || (tab !== 'filmes' && tab !== 'series')) return [];
-  const mv = tab === 'filmes', L = mv ? PLEX.movies : PLEX.shows;
+  if (!LIB || (tab !== 'filmes' && tab !== 'series')) return [];
+  const mv = tab === 'filmes', L = mv ? LIB.movies : LIB.shows;
   const S = [{id: 'main', t: 'DESTAQUES'}, {id: 'all', t: mv ? 'TODOS' : 'TODAS', items: byTitle(L)}];
   const fresh = byTitle(L.filter(x => mv ? !x.watched : !x.seen));
   if (fresh.length) S.push({id: 'fresh', t: mv ? 'NÃO VISTOS' : 'NÃO COMEÇADAS', items: fresh});
@@ -280,7 +280,7 @@ function SUBS() {
     .forEach(([t, v]) => S.push({id: 'g:' + t, t: t.toUpperCase(), items: byTitle(v)}));
   return S;
 }
-const hasSub = () => !detail && (tab === 'filmes' || tab === 'series') && !!PLEX;
+const hasSub = () => !detail && (tab === 'filmes' || tab === 'series') && !!LIB;
 function build() {
   const R = [];
   if (tab === 'apps' && !detail) return appRows();
@@ -293,9 +293,9 @@ function build() {
     return R;
   }
   if (tab === 'globo') { R.push({id: 'globo', title: 'AO VIVO', kind: 'big', items: [{src: 'globo', type: 'live', key: 'globo', title: 'Globo ao vivo'}]}); return R; }
-  if (!PLEX && tab !== 'yt') { R.push({id: 'load', kind: 'msg', title: '', msg: 'CARREGANDO A BIBLIOTECA…'}); return R; }
-  const P = PLEX || {movies: [], shows: [], cont: [], recent: []};
-  // em andamento = as séries do "Continuar assistindo" do Plex (ordem de uso; pega série com episódios já apagados do disco,
+  if (!LIB && tab !== 'yt') { R.push({id: 'load', kind: 'msg', title: '', msg: 'CARREGANDO A BIBLIOTECA…'}); return R; }
+  const P = LIB || {movies: [], shows: [], cont: [], recent: []};
+  // em andamento = as séries do "Continuar assistindo" (ordem de uso; pega série com episódios já apagados do disco,
   // ex. Dexter 0/5 no servidor) + as que têm episódio visto e outros não
   const byKey = new Map(P.shows.map(x => [x.key, x])), gk = new Set();
   const going = [...P.cont.filter(c => c.type === 'episode').map(c => byKey.get(c.show)),
@@ -304,7 +304,7 @@ function build() {
     add('cont', 'Continuar assistindo', 'l', P.cont);
     add('ytcont', 'Continuar no YouTube', 'l', ytRow('cont'), 'YOUTUBE');
     add('wl', 'Assistir mais tarde', 'l', ytRow('wl'), 'YOUTUBE');
-    add('recent', 'Chegou no Plex', 'p', P.recent);
+    add('recent', 'Chegou na biblioteca', 'p', P.recent);
     add('subs', 'Novos dos teus canais', 'l', ytRow('subs'), 'YOUTUBE');
     add('going', 'Séries em andamento', 'p', going);
     add('unseen', 'Filmes que tu ainda não viu', 'p', byAdded(P.movies.filter(m => !m.watched)));
@@ -322,7 +322,7 @@ function build() {
     }
   } else if (tab === 'yt') {
     ytMsg().forEach(r => R.push(r));
-    // ordem do André (13/12/2026): recomendados, assistir mais tarde, canais, histórico, curtidos; playlists depois
+    // ordem do dono da casa (13/12/2026): recomendados, assistir mais tarde, canais, histórico, curtidos; playlists depois
     const ORD = ['cont', 'recs', 'wl', 'subs', 'hist', 'liked'], o = r => { const i = ORD.indexOf(r.id); return i < 0 ? 99 : i; };
     (YT && YT.rows || []).slice().sort((a, b) => o(a) - o(b)).forEach(r => add(r.id, r.title, 'l', r.items, r.pl ? 'PLAYLIST' : ''));
   }
@@ -412,7 +412,7 @@ function focus() {
     const rowH = R.h + R.gap, fy = Math.floor((fc[0] || 0) / R.cols) * rowH;
     const over = Math.max(0, R.rows * rowH - R.gap - GRID_H), off = Math.min(over, Math.max(0, fy - GRID_H + rowH * 1.5));
     $('#rows').style.transform = `translateY(${GRID_TOP - off}px)`;
-  } else if (tab === 'busca' && !detail) {   // busca: teclado compacto em cima, resultados fixos logo abaixo (Plex + YouTube na mesma tela)
+  } else if (tab === 'busca' && !detail) {   // busca: teclado compacto em cima, resultados fixos logo abaixo (biblioteca + YouTube na mesma tela)
     const y1 = ROWS[1] ? ROWS[1].y : 0;
     $('#rows').style.transform = `translateY(${SEARCH_TOP - Math.max(0, (R ? R.y : 0) - y1)}px)`;
   } else $('#rows').style.transform = `translateY(${TOP - (R ? R.y : 0)}px)`;
@@ -441,7 +441,7 @@ function cur() {
   if (R.kind === 'pill') { const e = detail.eps.find(x => x.key === detail.next) || detail.eps[0]; return Object.assign({}, detail.show, {_season: it}); }
   return it;
 }
-function showOf(it) { return PLEX && it && it.show ? PLEX.shows.find(s => s.key === it.show) : null; }
+function showOf(it) { return LIB && it && it.show ? LIB.shows.find(s => s.key === it.show) : null; }
 function heroHTML(it) {
   if (!it) return '';
   if (it.src === 'set') return `<div class="src">AJUSTES // CENTRAL</div><h1 class="yt">${esc(it.set.t.charAt(0) + it.set.t.slice(1).toLowerCase())}</h1>
@@ -456,7 +456,7 @@ function heroHTML(it) {
   const s = it.type === 'episode' ? (showOf(it) || detail && detail.show) : null;
   const logo = s ? s.logo : it.logo;
   const name = esc(it.title);
-  let h = `<div class="src">PLEX // ${it.type === 'movie' ? 'FILME' : 'SÉRIE'}</div>`;
+  let h = `<div class="src">${it.type === 'movie' ? 'FILME' : 'SÉRIE'}</div>`;
   h += logo ? `<img class="logo" src="${logo}" onerror="this.outerHTML='<h1>${name.replace(/'/g, '&#39;')}</h1>'">` : `<h1>${name}</h1>`;
   if (it.type === 'episode') h += `<div class="ep"><b>T${it.season} · E${it.episode}</b>${esc(it.eptitle)}</div>`;
   const m = [];
@@ -475,12 +475,12 @@ function heroHTML(it) {
   h += `<div class="meta">${m.join('<span class="dot"></span>')}</div>`;
   h += `<p>${esc(it.type === 'episode' ? (it.epsummary || it.summary) : it.summary)}</p>`;
   if (it.prog) h += `<div class="pg"><div class="b"><i style="width:${it.prog * 100}%"></i></div>faltam ${it.left} min</div>`;
-  const act = it.type === 'show' ? (detail ? 'ESCOLHER EPISÓDIO' : 'VER TEMPORADAS') : it.prog ? 'CONTINUAR NO PLEX' : 'ASSISTIR NO PLEX';
+  const act = it.type === 'show' ? (detail ? 'ESCOLHER EPISÓDIO' : 'VER TEMPORADAS') : it.prog ? 'CONTINUAR' : 'ASSISTIR';
   h += `<div class="ok"><b>OK</b>${act}</div>`;
   return h;
 }
 function ginfo(it) {
-  if (!it || it.src !== 'plex') return '';
+  if (!it || it.src !== 'jf') return '';
   const m = [];
   if (it.year) m.push(it.year);
   if (it.type === 'show') { if (it.seasons) m.push(it.seasons + ' temp.'); if (it.leaves) m.push((it.seen ? it.seen + '/' : '') + it.leaves + ' ep.'); }
@@ -527,14 +527,19 @@ function play(it) {
   if (it.src === 'globo') return B.view(GLOBO_LIVE, PKG.globo);
   if (it.src === 'app') return it.act === 'casa' ? B.casa() : it.act === 'ponte' ? B.ponte() : B.launch(it.spec);
   if (it.type === 'show') return openShow(it);
-  if (it.open && it.open.startsWith('plex://libraries/') && B.plexPlay) {
-    // play direto (17/12/2026): o app abre o Plex, espera ele subir e manda autoplay=1 (+ offset em segundos pra retomar).
-    // Deep link com autoplay e o Plex fechado cai no paywall "Remote Watch Pass" (medido), por isso o app abre antes.
-    toast(it.off > 30 ? 'Continuando no Plex…' : 'Abrindo no Plex…');
-    return B.plexPlay(it.open + '?autoplay=1' + (it.off > 30 ? '&offset=' + (it.off - 3) : ''));
-  }
-  if (it.open) return B.view(it.open, PKG.plex);
-  toast('Sem link direto pra este título: abrindo o Plex'); B.launch(PKG.plex);
+  return playJf(it);
+}
+// filme/episódio (20/12/2026): a Central abre o app do Jellyfin e o servidor manda ele tocar (retomando 3 s antes).
+// Com o app no fundo ele não ouve o servidor (medido), por isso abre primeiro; a sessão conecta em ~1,5 s.
+async function playJf(it) {
+  if (playJf.busy) return; playJf.busy = true; setTimeout(() => { playJf.busy = false; }, 4000);
+  const off = it.off > 30 ? it.off - 3 : 0;
+  toast(off ? 'Continuando…' : 'Abrindo…');
+  B.launch(PKG.jf);
+  try {
+    const r = await (await fetch(`/api/hub/play?id=${it.key}&off=${off}`, {cache: 'no-store'})).json();
+    if (!r.ok) toast('O Jellyfin não respondeu: escolhe o título no app');
+  } catch (e) { toast('Sem resposta do servidor'); }
 }
 // YouTube: retoma de onde parou (posição exata da página de histórico/playlist, buscada na hora; máx. 3 s)
 async function playYt(it) {
@@ -669,7 +674,7 @@ window.onBack = () => {
 window.onHomePressed = () => { detail = null; saved.inicio = {fr: 0, fc: []}; goTab('inicio'); };
 window.goTab = t => { const i = TABS.findIndex(x => x.id === t); if (i < 0) return; detail = null; if (t !== tab) setTab(i); fr = t === 'globo' || t === 'busca' ? -1 : firstRow(); kbdF = t === 'busca'; navI = i; fc = fc.map(() => 0); focus(); };
 window.onAway = () => { stopTrailer(); closeTrailer(); };
-window.onShow = () => { loadPlex(); if (detail) refreshShow(); };
+window.onShow = () => { loadLib(); if (detail) refreshShow(); };
 async function refreshShow() {
   try { const d = await (await fetch('/api/hub/show?key=' + detail.show.key, {cache: 'no-store'})).json();
     Object.assign(detail, {eps: d.eps, seasons: d.seasons, next: d.next}); render(); } catch (e) {}
@@ -706,22 +711,22 @@ function ago(pub) {
 }
 // prévia do tamanho das capas: pôsteres reais da biblioteca no tamanho exato que a grade vai usar
 function cprev(it) {
-  const on = !!(it && it.src === 'set' && it.set.id === 'capas' && PLEX);
+  const on = !!(it && it.src === 'set' && it.set.id === 'capas' && LIB);
   $('#cprev').classList.toggle('on', on);
   if (!on) return;
-  const r = {items: PLEX.movies}; gridFit(r);
+  const r = {items: LIB.movies}; gridFit(r);
   const st = $('#cprev .strip');
   if (!st.children.length) {
-    const pick = PLEX.movies.filter(x => x.poster).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8);
+    const pick = LIB.movies.filter(x => x.poster).sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 8);
     st.innerHTML = pick.map(x => `<div class="pc" style="background-image:url('${x.poster}')"></div>`).join('');
   }
   const n = Math.max(1, Math.min(st.children.length, Math.floor((924 + 16) / (r.w + 16))));
   [...st.children].forEach((e, i) => { e.style.display = i < n ? '' : 'none'; e.style.width = r.w + 'px'; e.style.height = r.h + 'px'; });
   const nome = {auto: 'AUTO', p: 'PEQUENAS', m: 'MÉDIAS', g: 'GRANDES'}[PREF.capas];
-  $('#cprev .cap').innerHTML = `<b>${nome}</b>${r.cols} POR LINHA · ${PLEX.movies.length} FILMES EM ${r.rows} LINHA${r.rows > 1 ? 'S' : ''}${PREF.capas === 'auto' ? ' · CABE TUDO NA TELA' : r.rows * (r.h + 16) > GRID_H + 16 ? ' · ROLA' : ''}`;
+  $('#cprev .cap').innerHTML = `<b>${nome}</b>${r.cols} POR LINHA · ${LIB.movies.length} FILMES EM ${r.rows} LINHA${r.rows > 1 ? 'S' : ''}${PREF.capas === 'auto' ? ' · CABE TUDO NA TELA' : r.rows * (r.h + 16) > GRID_H + 16 ? ' · ROLA' : ''}`;
 }
 
-// ---------- busca (Plex na hora, YouTube pelo servidor) ----------
+// ---------- busca (biblioteca na hora, YouTube pelo servidor) ----------
 const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890'.split('').concat(['␣', '⌫', '✕']);
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function drawKeys() {
@@ -731,10 +736,10 @@ function drawKeys() {
 function searchRows() {
   const R = [], q = norm(query.trim());
   if (!q) { R.push({id: 'sh', kind: 'msg', title: '', msg: 'DIGITE PRA BUSCAR NOS FILMES, SÉRIES E NO YOUTUBE'}); return R; }
-  if (PLEX) {
-    const hit = PLEX.movies.concat(PLEX.shows).filter(x => norm(x.title).includes(q) || (x.genres || []).some(g => norm(g).startsWith(q)))
+  if (LIB) {
+    const hit = LIB.movies.concat(LIB.shows).filter(x => norm(x.title).includes(q) || (x.genres || []).some(g => norm(g).startsWith(q)))
       .sort((a, b) => (norm(a.title).startsWith(q) ? 0 : 1) - (norm(b.title).startsWith(q) ? 0 : 1) || a.title.localeCompare(b.title, 'pt-BR'));
-    if (hit.length) R.push({id: 'sp', title: 'No Plex', kind: 'p', items: hit, sub: hit.length + ''});
+    if (hit.length) R.push({id: 'sp', title: 'Na biblioteca', kind: 'p', items: hit, sub: hit.length + ''});
   }
   if (SEARCH && norm(SEARCH.q) === q && SEARCH.items.length) R.push({id: 'sy', title: 'No YouTube', kind: 'l', items: SEARCH.items});
   else if (q.length >= 2) R.push({id: 'syl', kind: 'msg', title: '', msg: SEARCH && SEARCH.q === '…' + q ? 'BUSCANDO NO YOUTUBE…' : 'BUSCANDO NO YOUTUBE…'});
@@ -773,31 +778,39 @@ function kbdKey(ev) {   // true = tratou
 
 // ---------- trailer: parado N s (ajuste, padrão 10) num filme/série, o fundo vira o trailer sem som ----------
 let trT = 0;
-const trKey = it => it && it.src === 'plex' ? (it.type === 'episode' ? it.show : (it.type === 'movie' || it.type === 'show') ? it.key : null) : null;
+const trKey = it => it && it.src === 'jf' ? (it.type === 'episode' ? it.show : (it.type === 'movie' || it.type === 'show') ? it.key : null) : null;
 function stopTrailer() { clearTimeout(trT); const v = $('#tr'); v.classList.remove('on'); try { v.pause(); } catch (e) {} v.removeAttribute('src'); }
 function trailerArm(it) {
   stopTrailer();
   const key = trKey(it);
   if (!key || PREF.trailer === 'off' || document.body.classList.contains('gridv') || tab === 'busca' || menuOn) return;
-  const hk = heroKey;
+  const hk = heroKey, t0 = Date.now();
+  // sem pré-carga no servidor (cada trailer = yt-dlp + deno, ~2 núcleos por 6-9 s: esquentava o .46, 20/12/2026):
+  // busca 1,5 s depois do foco (não dispara rolando a fileira) e mostra quando completar o tempo parado
   trT = setTimeout(async () => {
     try {
       const r = await (await fetch('/api/hub/trailer?key=' + key)).json();
       if (!r.url || hk !== heroKey) return;
-      const v = $('#tr'); v.src = r.url; v.muted = true;
-      v.onplaying = () => { if (hk === heroKey) v.classList.add('on'); };
-      v.onended = () => v.classList.remove('on');
-      v.onerror = () => v.classList.remove('on');
-      v.play().catch(() => {});
+      const espera = Math.max(0, (+PREF.trailer || 10) * 1000 - (Date.now() - t0));
+      trT = setTimeout(() => {
+        if (hk !== heroKey) return;
+        const v = $('#tr'); v.src = r.url; v.muted = true;
+        v.onplaying = () => { if (hk === heroKey) v.classList.add('on'); };
+        v.onended = () => v.classList.remove('on');
+        v.onerror = () => v.classList.remove('on');
+        v.play().catch(() => {});
+      }, espera);
     } catch (e) {}
-  }, (+PREF.trailer || 10) * 1000);
+  }, 1500);
 }
 async function fullTrailer(it) {
   const key = trKey(it); if (!key) return;
   try {
     const r = await (await fetch('/api/hub/trailer?key=' + key)).json();
-    if (!r.url) { toast('Sem trailer pra este título'); return; }
+    if (!r.yt && !r.url) { toast('Sem trailer pra este título'); return; }
     stopTrailer();
+    // tela cheia com som: no app do YouTube (o MP4 do fundo vem sem áudio)
+    if (r.yt) return B.view(r.yt, PKG.yt);
     const v = $('#trv'); v.src = r.url; v.muted = false; $('#trf').classList.add('on');
     v.onended = closeTrailer; v.play().catch(() => {});
   } catch (e) { toast('Não consegui carregar o trailer'); }
@@ -809,9 +822,9 @@ let MOPTS = [], mI = 0, mItem = null;
 async function markIt(it, w) {
   try {
     const r = await fetch('/api/hub/mark', {method: 'POST', body: JSON.stringify({key: it.key, watched: w})});
-    toast(r.ok ? (w ? 'Marcado como visto' : 'Marcado como não visto') : 'O Plex recusou');
-    plexSig = ''; await loadPlex(); if (detail) await refreshShow();
-  } catch (e) { toast('Sem resposta do Plex'); }
+    toast(r.ok ? (w ? 'Marcado como visto' : 'Marcado como não visto') : 'O Jellyfin recusou');
+    libSig = ''; await loadLib(); if (detail) await refreshShow();
+  } catch (e) { toast('Sem resposta da biblioteca'); }
 }
 window.onMenu = () => {
   if (menuOn) { closeMenu(); return; }
@@ -819,9 +832,9 @@ window.onMenu = () => {
   if (fr >= 0 && ROWS[fr] && ROWS[fr].items) it = ROWS[fr].kind === 'pill' ? detail.show : ROWS[fr].items[fc[fr]];
   if (!it) return;
   const O = [];
-  if (it.src === 'plex') {
+  if (it.src === 'jf') {
     if (it.type === 'show') O.push(['Ver temporadas e episódios', () => openShow(it)]);
-    else O.push([it.prog ? 'Continuar no Plex' : 'Assistir no Plex', () => play(it)]);
+    else O.push([it.prog ? 'Continuar' : 'Assistir', () => play(it)]);
     if (it.type === 'episode' && !detail) O.push(['Ver a série', () => openShow({key: it.show})]);
     if (trKey(it)) O.push(['Ver trailer', () => fullTrailer(it)]);
     const seen = it.type === 'show' ? it.seen >= it.leaves && it.leaves > 0 : it.watched;
@@ -834,7 +847,7 @@ window.onMenu = () => {
   if (!O.length) return;
   MOPTS = O; mI = 0; mItem = it; menuOn = true; stopTrailer();
   $('#mt').textContent = it.type === 'episode' && !detail ? `${it.title} · T${it.season}E${it.episode}` : it.type === 'episode' ? `${it.episode}. ${it.eptitle}` : it.title;
-  $('#mk').textContent = it.src === 'yt' ? 'YOUTUBE' : it.src === 'plex' ? 'PLEX' : 'APP';
+  $('#mk').textContent = it.src === 'yt' ? 'YOUTUBE' : it.src === 'jf' ? (it.type === 'movie' ? 'FILME' : 'SÉRIE') : 'APP';
   drawMenu(); $('#menu').classList.add('on');
 };
 function drawMenu() { $('#mo').innerHTML = MOPTS.map((o, i) => `<div class="o${i === mI ? ' focus' : ''}">${esc(o[0])}</div>`).join(''); }
@@ -849,10 +862,10 @@ function menuKey(ev) {
 }
 
 // ---------- dados ----------
-let plexSig = '', ytSig = '';
-async function loadPlex() {
-  try { const t = await (await fetch('/api/hub/plex', {cache: 'no-store'})).text(); if (t === plexSig) return; plexSig = t; PLEX = JSON.parse(t); if (!detail) { render(); if (!touched && fr < 0 && tab !== 'globo') { fr = firstRow(); focus(); } } }
-  catch (e) { toast('Sem resposta do Plex'); }
+let libSig = '', ytSig = '';
+async function loadLib() {
+  try { const t = await (await fetch('/api/hub/lib', {cache: 'no-store'})).text(); if (t === libSig) return; libSig = t; LIB = JSON.parse(t); if (!detail) { render(); if (!touched && fr < 0 && tab !== 'globo') { fr = firstRow(); focus(); } } }
+  catch (e) { toast('Sem resposta da biblioteca'); }
 }
 async function loadYT() {
   try { const t = await (await fetch('/api/hub/yt', {cache: 'no-store'})).text(); if (t === ytSig) return; ytSig = t; YT = JSON.parse(t); if (!detail && (tab === 'yt' || tab === 'inicio')) { render(); if (!touched && fr < 0 && tab === 'yt') { fr = firstRow(); focus(); } } }
@@ -862,8 +875,8 @@ const q = new URLSearchParams(location.search);
 if (q.get('tab') && TABS.some(t => t.id === q.get('tab'))) tab = q.get('tab');
 navI = TABS.findIndex(t => t.id === tab);
 fr = tab === 'globo' ? -1 : 0;
-render(); loadPlex(); loadYT();
-setInterval(loadYT, 60000); setInterval(() => { if (document.visibilityState !== 'hidden') loadPlex(); }, 120000);
+render(); loadLib(); loadYT();
+setInterval(loadYT, 60000); setInterval(() => { if (document.visibilityState !== 'hidden') loadLib(); }, 120000);
 </script>
 </body>
 </html>

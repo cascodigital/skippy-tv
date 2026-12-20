@@ -13,7 +13,9 @@ public class Main extends Activity {
         super.onCreate(b);
         Intent in = getIntent();
         String go = in.getStringExtra("go");
-        if (go != null && !go.isEmpty()) {
+        if (go != null && go.startsWith("jf:")) {
+            playJellyfin(this, go);
+        } else if (go != null && !go.isEmpty()) {
             try {
                 Intent v = new Intent(Intent.ACTION_VIEW, Uri.parse(go)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 String pkg = in.getStringExtra("pkg");
@@ -29,5 +31,27 @@ public class Main extends Activity {
             Sync.run(getApplicationContext());
         }
         finish();
+    }
+
+    static final String JF = "org.jellyfin.androidtv";
+
+    // Card de filme/episódio (20/12/2026): "jf:<id>:<segundos>". Abre o app do Jellyfin e pede ao servidor que mande
+    // ele tocar o item (o app só ouve o servidor em primeiro plano, medido); o servidor espera a sessão conectar.
+    static void playJellyfin(android.content.Context c, String go) {
+        String[] p = go.split(":");
+        Intent l = c.getPackageManager().getLeanbackLaunchIntentForPackage(JF);
+        if (l == null) l = c.getPackageManager().getLaunchIntentForPackage(JF);
+        if (l == null) { Log.e(Sync.TAG, "Jellyfin não instalado"); return; }
+        c.startActivity(l.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        if (p.length < 2 || !p[1].matches("[0-9a-f]{32}")) return;
+        final String url = Config.SERVER + "/api/hub/play?id=" + p[1] + "&off=" + (p.length > 2 && p[2].matches("\\d+") ? p[2] : "0");
+        new Thread(() -> {
+            try {
+                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                h.setConnectTimeout(5000); h.setReadTimeout(20000);
+                Log.i(Sync.TAG, "play " + url + " -> " + h.getResponseCode());
+                h.disconnect();
+            } catch (Exception e) { Log.e(Sync.TAG, "play " + url, e); }
+        }).start();
     }
 }

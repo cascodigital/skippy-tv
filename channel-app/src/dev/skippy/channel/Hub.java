@@ -21,14 +21,13 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
-// Central Skippy: Plex + YouTube + Globo ao vivo numa tela (página /hub do skippy-cards).
+// Central Skippy: filmes/séries (Jellyfin) + YouTube + Globo ao vivo numa tela (página /hub do skippy-cards).
 // Desde 13/12/2026 é a TELA INICIAL do Shield (HomeAlias aponta pra cá); a home antiga (.Home) virou a CASA
 // e os apps (inclusive o launcher original do Android TV) ficam na aba APPS.
-// Não fecha nunca: quem volta do Plex/YouTube pelo Home do controle cai no mesmo lugar da lista.
+// Não fecha nunca: quem volta do Jellyfin/YouTube pelo Home do controle cai no mesmo lugar da lista.
 // Uso: intent:#Intent;component=dev.skippy.channel/.Hub;S.tab=yt;end   (tab: inicio|filmes|series|yt|globo)
 public class Hub extends Activity {
     static final String TAG = "SkippyHub";
-    static final String PLEX = "com.plexapp.android";
     final Handler ui = new Handler(Looper.getMainLooper());
     WebView web;
     String tab;
@@ -112,15 +111,10 @@ public class Hub extends Activity {
     static class Bridge {
         final Hub h;
         Bridge(Hub h) { this.h = h; }
-        // abre um link (watch.plex.tv, youtube.com/watch, globoplay) direto no app dono
+        // abre um link (youtube.com/watch, globoplay) direto no app dono
         @JavascriptInterface public void view(String url, String pkg) { h.ui.post(() -> h.view(url, pkg)); }
         @JavascriptInterface public void launch(String spec) { h.ui.post(() -> h.launch(spec)); }
-        // Plex: tocar direto. Deep link com ?autoplay=1 com o Plex FECHADO cai no paywall "Remote Watch Pass"
-        // (medido 17/12/2026, 3 de 3); abrindo o app antes e mandando o link 3 s+ depois toca (1 s: nada acontece).
-        @JavascriptInterface public void plexPlay(String url) {
-            h.ui.post(() -> { h.launch(PLEX); h.ui.postDelayed(() -> h.view(url, PLEX), 4500); });
-        }
-        // versão instalada de um app (vigia: a rota interna do Plex pode mudar numa atualização)
+        // versão instalada de um app (vigia: sem o app do Jellyfin não há play)
         @JavascriptInterface public String ver(String pkg) {
             try { return h.getPackageManager().getPackageInfo(pkg, 0).versionName; } catch (Exception e) { return ""; }
         }
@@ -162,7 +156,7 @@ public class Hub extends Activity {
             Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
             if (pkg != null && !pkg.isEmpty()) i.setPackage(pkg);
             startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            // O Voltar do Plex/YouTube fica preso dentro deles (vai pra home do app). Marca a saída: o próximo
+            // O Voltar do Jellyfin/YouTube fica preso dentro deles (vai pra home do app). Marca a saída: o próximo
             // Home do controle (a home é a nossa) traz a Central de volta em vez da tela inicial. Ver Home.onNewIntent.
             away(this, true);
         } catch (Exception e) { Log.e(TAG, "view " + url, e); launch(pkg); }

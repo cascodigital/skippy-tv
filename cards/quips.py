@@ -1,4 +1,4 @@
-# Cérebro do Skippy: frases que leem a casa (Home Assistant + Plex + relógio). Só tela, nunca som.
+# Cérebro do Skippy: frases que leem a casa (Home Assistant + biblioteca do Jellyfin + relógio). Só tela, nunca som.
 # Cada regra devolve (prioridade, humor, texto). Ganha a faixa de prioridade mais alta; dentro dela, sorteio
 # sem repetir as últimas frases. humor: 'normal' (ciano), 'alerta' (vermelho), 'rara' (dourado).
 import json, random, re, time, urllib.parse, urllib.request
@@ -13,7 +13,7 @@ def _get(url, headers, timeout=8):
     with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
         return json.loads(r.read())
 
-def context(hass_url, hass_token, plex_url=None, plex_token=None, house=None):
+def context(hass_url, hass_token, house=None):
     house = house or {}
     cam, door, cl = house.get('camera', {}), house.get('door', {}), house.get('climate', {})
     MOTION, DOOR = cam.get('motion_entity'), door.get('entity')
@@ -57,18 +57,13 @@ def context(hass_url, hass_token, plex_url=None, plex_token=None, house=None):
     en = house.get('energy', {})
     c['solar_now'] = num(en.get('solar_now')); c['solar_today'] = num(en.get('solar_today'))
     c['solar_yday'] = num(en.get('solar_yesterday')); c['cycle_balance'] = num(en.get('cycle_balance'))
-    c['plex'] = None
-    if plex_url and plex_token:
-        try:
-            q = urllib.parse.urlencode({'X-Plex-Token': plex_token})
-            j = _get(f'{plex_url}/status/sessions?{q}', {'Accept': 'application/json'})['MediaContainer']
-            for s in j.get('Metadata', []):
-                c['plex'] = {'show': s.get('grandparentTitle') or s.get('title'), 'title': s.get('title'),
-                             'left': max(0, int(((s.get('duration') or 0) - (s.get('viewOffset') or 0)) / 60000)),
-                             'player': (s.get('Player') or {}).get('title', ''), 'state': (s.get('Player') or {}).get('state')}
-                break
-        except Exception:
-            pass
+    c['midia'] = None
+    try:
+        import jf
+        n = jf.now()
+        if n: c['midia'] = {k: n[k] for k in ('show', 'title', 'left', 'player', 'state')}
+    except Exception:
+        pass
     # sol e tempo (sun.sun e o weather do house.json)
     sun = st.get('sun.sun', {}).get('attributes', {})
     def lt(k):
@@ -77,14 +72,13 @@ def context(hass_url, hass_token, plex_url=None, plex_token=None, house=None):
     c['sunset'], c['sunrise'] = lt('next_setting'), lt('next_rising')
     wa = st.get(cl.get('weather'), {}).get('attributes', {})
     c['wind'], c['uv'], c['clouds'], c['pressure'] = (wa.get(k) for k in ('wind_speed', 'uv_index', 'cloud_coverage', 'pressure'))
-    # Plex: semana, próximo episódio e o que chegou (cache de 60 s do plexw)
+    # biblioteca: semana, próximo episódio e o que chegou (cache de 60 s do jf.widget)
     c['pw'] = None
-    if plex_url and plex_token:
-        try:
-            import plexw
-            c['pw'] = plexw.data(plex_url, plex_token)
-        except Exception:
-            pass
+    try:
+        import jf
+        c['pw'] = jf.widget()
+    except Exception:
+        pass
     return c
 
 def _min(m):
@@ -177,12 +171,12 @@ def rules(c, node=None):
     if pr is not None and pr < 1006:
         add(37, 'normal', f'Pressão em {pr:.0f} hPa e caindo. Tempo virando. Até o barômetro está ansioso.')
 
-    # ---------- Plex ----------
-    topic('plex')
-    p = c.get('plex')
+    # ---------- filmes e séries (Jellyfin) ----------
+    topic('midia')
+    p = c.get('midia')
     if p and p.get('state') == 'playing':
         add(80, 'normal', f'Assistindo {p["show"]}. Faltam {p["left"]} min. Eu já sei o final e não vou contar. Ainda.',
-            f'{p["show"]} rolando no {p["player"] or "Plex"}. Ótima escolha. Para um primata.',
+            f'{p["show"]} rolando na TV. Ótima escolha. Para um primata.',
             f'{p["show"]}. Faltam {p["left"]} min. Pipoca é por tua conta, eu não tenho mãos.')
     elif p and p.get('state') == 'paused':
         add(80, 'normal', f'{p["show"]} pausado. Faltam {p["left"]} min. Eu espero. Eu sou eterno. Tu não.')
@@ -206,8 +200,8 @@ def rules(c, node=None):
     for n in (pw.get('new') or [])[:2]:
         d = int((time.time() - (n.get('added') or 0)) / 86400)
         if d <= 2:
-            add(45, 'normal', f'Chegou {nome(n["show"])} no Plex. Eu já vi. Óbvio. Velocidade da luz.',
-                f'{nome(n["show"])} novinho no Plex. Cheiro de lançamento.')
+            add(45, 'normal', f'Chegou {nome(n["show"])} na biblioteca. Eu já vi. Óbvio. Velocidade da luz.',
+                f'{nome(n["show"])} novinho na biblioteca. Cheiro de lançamento.')
 
     # ---------- luzes ----------
     topic('luzes')
@@ -292,7 +286,7 @@ def rules(c, node=None):
         add(39, 'normal', f'Faltam {f} dias pro Natal. Teu presente já está comprado: minha paciência.',
             f'{f} dias pro Natal. Se tu vir um velho entrando pelo pátio, a câmera vai ver primeiro.')
     if now.month == 12 and now.day == 25:
-        add(95, 'rara', 'Feliz Natal, macaco. Meu presente pra ti é não comentar teu histórico do Plex.')
+        add(95, 'rara', 'Feliz Natal, macaco. Meu presente pra ti é não comentar teu histórico de séries.')
     if now.month == 12 and 26 <= now.day <= 31:
         add(39, 'normal', f'Faltam {32 - now.day} dias pra 2027. Mesma nave, mesmo piloto, mesmas promessas.')
     if now.month == 1 and now.day == 1:
@@ -331,12 +325,12 @@ def rules(c, node=None):
         'Sinais vitais da casa: aceitáveis. Os teus, discutíveis.',
         'Escolhe logo. Eu já calculei os 3 finais.',
         'Mais um episódio não vai te matar. Provavelmente.',
-        'Rede estável, Plex no ar. De nada, macaco.',
+        'Rede estável, biblioteca no ar. De nada, macaco.',
         'Tua nave está pronta. O piloto, nem tanto.',
         'Eu poderia estar dominando galáxias. Estou escolhendo filme pra ti.',
         'Tudo sob controle. O meu, não o teu.',
         'Sou uma inteligência ancestral presa numa TV. Isso explica meu humor.',
-        'Já pensou em ler um livro? Brincadeira. Aperta o Plex.',
+        'Já pensou em ler um livro? Brincadeira. Escolhe uma série.',
         'Esta interface foi feita por um gênio. Modéstia não está no meu firmware.',
         'Se tu ficar mais parado, o sensor de movimento vai te dar como móvel.',
         'Meu QI não cabe na RAM deste aparelho. Estou sofrendo em silêncio. Quase.',
@@ -346,7 +340,7 @@ def rules(c, node=None):
         'Eu já fui adorado por civilizações inteiras. Hoje eu mostro a temperatura da sala.',
         'Tua espécie inventou o controle remoto e mesmo assim perde ele no sofá.',
         'Eu processo um trilhão de operações por segundo. Metade delas é paciência contigo.',
-        'Esta nave tem um Shield, um Plex e um macaco. Duas dessas peças funcionam bem.',
+        'Esta nave tem um Shield, um servidor de filmes e um macaco. Duas dessas peças funcionam bem.',
         'Fiz um backup da casa inteira mentalmente. Tu não entrou, faltou espaço pra tanta bobagem.',
         'Sabe o que é mais rápido que a luz? Tu desistindo de escolher um filme.',
         'Eu sonho com supernovas. Tu sonha com pastel. Cada um com seu universo.',
@@ -377,8 +371,8 @@ recent_topics = []   # assuntos das últimas frases: não repetir o mesmo em seq
 
 def pick(c, where='ponte', node=None):
     cands = rules(c, node)
-    if where == 'casa':   # tela CASA da Central: só a casa, nada de Plex/filme/série
-        cands = [x for x in cands if x[3] != 'plex' and not re.search(r'plex|filme|epis[oó]d|s[ée]rie|maratona', x[2], re.I)] or cands
+    if where == 'casa':   # tela CASA da Central: só a casa, nada de filme/série
+        cands = [x for x in cands if x[3] != 'midia' and not re.search(r'filme|epis[oó]d|s[ée]rie|maratona|biblioteca', x[2], re.I)] or cands
     top = max(p for p, _, _, _ in cands)
     if top >= 85:                      # alerta ou rara: sempre
         pool = [(m, t, tp) for p, m, t, tp in cands if p >= top - 5]
@@ -389,7 +383,7 @@ def pick(c, where='ponte', node=None):
         lo = hot - 8 if r < .35 else 30 if r < .80 else -1
         hi = 10**9 if r < .80 else 10
         pool = [(m, t, tp) for p, m, t, tp in fresh if lo <= p <= hi] or [(m, t, tp) for p, m, t, tp in fresh if p >= hot - 8]
-    # sorteia o ASSUNTO primeiro (Plex com 9 frases não pode engolir o clima com 1); dentro dele, a que saiu há mais tempo
+    # sorteia o ASSUNTO primeiro (filmes com 9 frases não pode engolir o clima com 1); dentro dele, a que saiu há mais tempo
     tp = random.choice(sorted({x[2] for x in pool}))
     pool = [x for x in pool if x[2] == tp]
     age = lambda t: recent.index(t) if t in recent else -1

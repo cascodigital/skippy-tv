@@ -1,36 +1,43 @@
 # skippy-tv
 
-A sci-fi "starship bridge" home screen for Android TV, Fire TV and Hisense VIDAA TVs. Version 2.0 adds
-**Skippy Central**: one screen for a Plex library, a YouTube account and live TV, plus a **House** screen
-with the camera, solar power, lights, doors and who is using the electricity, all from Home Assistant.
+A sci-fi "starship bridge" home screen for Android TV, Fire TV and Hisense VIDAA TVs. **Skippy Central** is one
+screen for a Jellyfin library, a YouTube account and live TV, plus a **House** screen with the camera, solar power,
+lights, doors and who is using the electricity, all from Home Assistant. Version 3.0 replaces Plex with Jellyfin
+and adds **pause telemetry**: pause a movie and the screen tells you exactly how it is being played.
 
-![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-2.0.0-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
+![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.0.0-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
 
 ![Skippy Central on the NVIDIA Shield](docs/screenshots/demo-central.gif)
 
 <sub>Skippy Central on the living-room NVIDIA Shield (1080p capture, shortened GIF): home with continue watching,
 the background turning into the trailer after a few seconds on a title, the all-movies grid on one screen, the
-series highlights, YouTube rows with upload dates, the hold-OK menu, search across Plex and YouTube, the cover-size
-setting with a live preview, the House screen and the screensaver. The camera picture is blurred in all published
+series highlights, YouTube rows with upload dates, the hold-OK menu, search across the library and YouTube, the
+cover-size setting with a live preview, the House screen and the screensaver. The camera picture is blurred in all published
 media. 68-second MP4 (5 MB): <a href="https://github.com/cascodigital/skippy-tv/raw/main/docs/demo-central-1080p.mp4">download / play</a>;
-the uncut 3-minute session is attached to the <a href="https://github.com/cascodigital/skippy-tv/releases/tag/v2.0.0">v2.0.0 release</a>.</sub>
+the uncut 3-minute session is attached to the <a href="https://github.com/cascodigital/skippy-tv/releases/tag/v2.0.0">v2.0.0 release</a>.
+Recorded on 2.0 (Plex); the Central looks the same on Jellyfin.</sub>
 
 ## Overview
 
 Stock TV launchers show ads and app rows; they know nothing about the house or what you were watching.
 skippy-tv replaces the home screen. Since 2.0 the living-room box boots into **Skippy Central**, a launcher that
-browses the Plex library and the YouTube account the way the official apps do (continue watching, next episodes,
-new arrivals, Watch later, subscriptions, history) and hands playback to the official app with one OK. A second
-screen, **House**, shows only the house. The original home (now called the **classic home**) is still shipped and
-is what the Fire TV and the VIDAA set use. A status line written by "Skippy", an AI persona from the
+browses the Jellyfin library (Plex until 2.x) and the YouTube account the way the official apps do (continue
+watching, next episodes, new arrivals, Watch later, subscriptions, history) and hands playback to the official app
+with one OK. While a movie is paused, a **telemetry panel** shows the file, the streams, how the server is
+delivering them and a few facts about what is on screen. A second screen, **House**, shows only the house. The
+original home (now called the **classic home**) is still shipped and is what the Fire TV and the VIDAA set use. A status line written by "Skippy", an AI persona from the
 *Expeditionary Force* novels, runs through all of it. Everything house-specific lives in one file, `house.json`.
 
 ## Is this for you? Read this first
 
-Skippy Central is **built around Plex and YouTube**. It is not a generic launcher:
+Skippy Central is **built around Jellyfin and YouTube**. It is not a generic launcher:
 
-- **Plex is the core.** Movies, series, continue watching, next episodes, posters, logos and trailers all come
-  from your Plex Media Server. Without Plex the Home, Movies and Series tabs are empty.
+- **Jellyfin is the core** (since 3.0; 2.x used Plex). Movies, series, continue watching, next up, posters, logos,
+  search and "mark watched" all come from your Jellyfin server, read with an API key (`JF_URL`, `JF_KEY`,
+  `JF_USER`). Without Jellyfin the Home, Movies and Series tabs are empty. Plex is no longer supported.
+- **Playback happens in the official Jellyfin Android TV app** (`org.jellyfin.androidtv`), logged in to the same
+  server and user. OK in Central brings that app to the front and the server tells it to play the item, resuming
+  where you stopped.
 - **YouTube is read with [yt-dlp](https://github.com/yt-dlp/yt-dlp) and the cookies of a logged-in browser.**
   There is no official API for Watch later, subscriptions or history, so this is unofficial: YouTube can break it
   on any day, cookies expire and must be exported again, and the cookies file is full access to that Google
@@ -39,48 +46,64 @@ Skippy Central is **built around Plex and YouTube**. It is not a generic launche
 - **Live TV is one deep link.** The "GLOBO AO VIVO" tab opens the live channel of Globoplay (Brazil). Change the
   link for your broadcaster or drop the tab.
 - **The House screen needs Home Assistant** and the entities of your house (`casa` block in `house.json`).
-- **Playback is never done here.** Central is a browser and a launcher; OK opens the item in the Plex, YouTube or
-  Globoplay app. Your progress lives in Plex and in your Google account, so it follows you to every other device.
+- **Playback is never done here.** Central is a browser and a launcher; OK opens the item in the Jellyfin,
+  YouTube or Globoplay app. Your progress lives in Jellyfin and in your Google account, so it follows you to every
+  other device.
 - **Tested on one device**: NVIDIA Shield TV (Android TV 11). The UI and all the lines are in Brazilian Portuguese.
+  Pause telemetry is not supported on Fire TV.
 
-If you do not use Plex and YouTube, the classic home (below) is still the better fit: it needs only Home
+Why Jellyfin: it is free and open source, needs no Plex Pass, and its API exposes everything the pause panel
+shows (streams, play method, transcode reasons, remote control of the TV app). Central replaces the library UI
+anyway, so Plex's nicer interface no longer mattered here.
+
+If you do not use Jellyfin and YouTube, the classic home (below) is still the better fit: it needs only Home
 Assistant and works on Fire TV and VIDAA too.
+
+## What is new in 3.0
+
+Short version (details in [CHANGELOG.md](CHANGELOG.md)): the library comes from **Jellyfin** instead of Plex;
+OK plays the item in the official Jellyfin Android TV app (remote-controlled by the server, resuming from the
+server's saved position); trailers are fetched on demand instead of pre-warmed, and the server container is capped
+at 1.5 CPUs; and the new **pause telemetry** panel appears over the Jellyfin player whenever it is paused.
 
 ## What is new in 2.0
 
 Short version (details in [CHANGELOG.md](CHANGELOG.md)): Skippy Central becomes the Shield's system home; Movies
 and Series get a submenu and an all-titles grid that fits on one screen; YouTube rows with fuzzy upload dates;
-one search for Plex and YouTube; muted trailers in the background; a hold-OK menu (mark watched, trailer, open
+one search for the library and YouTube; muted trailers in the background; a hold-OK menu (mark watched, trailer, open
 series); a House screen; a screensaver made of the library's artwork; on-screen settings (screensaver delay, cover
 size with a live preview, trailer delay); and a launcher that recovers by itself when the box boots before the
 network.
 
 ## Skippy Central (2.0)
 
-- **System home of the Shield.** Home always lands on Central. Coming back from Plex or YouTube with Home keeps
-  your place; Home while already in Central goes to the top of Início. Back never leaves Central (Back inside the
-  Plex and YouTube apps is trapped by those apps; Home is the way out).
-- **Tabs**: INÍCIO (continue watching, Watch later, new in Plex, series in progress), FILMES, SÉRIES, YOUTUBE,
+- **System home of the Shield.** Home always lands on Central. Coming back from Jellyfin or YouTube with Home
+  keeps your place; Home while already in Central goes to the top of Início. Back never leaves Central (Back inside
+  the Jellyfin and YouTube apps is trapped by those apps; Home is the way out).
+- **Tabs**: INÍCIO (continue watching, Watch later, new in the library, series in progress), FILMES, SÉRIES, YOUTUBE,
   GLOBO AO VIVO, ⚙ APPS and ⌕ BUSCAR, plus ⌂ CASA in the corner.
 - **Movies and Series submenu**: DESTAQUES (rows: next episodes, in progress, new; for movies: continue, recently
   added, top rated) · TODOS/TODAS · NÃO VISTOS/NÃO COMEÇADAS · the top genres. Everything except DESTAQUES opens a
   **grid that fits the whole filter on one screen** (the largest 2:3 poster that fits; it only scrolls if the
   library is too big even at the smallest size).
-- **"In progress"** comes from Plex's own Continue Watching first, so a series whose watched episodes were deleted
-  from disk still shows up.
+- **"Continue watching"** is Jellyfin's Resume list plus its Next Up, ordered by what you touched last.
+- **Play**: OK on a movie or episode opens the Jellyfin app and the server sends that app's session a PlayNow
+  (via the Jellyfin Sessions API), starting 3 s before where you stopped. If the server has a newer saved position
+  than the page, the server's wins.
 - **Hero area**: clearLogo or title, year, runtime, rating, genres, summary, progress. After N seconds on a movie or
-  series (default 10, configurable) the background becomes the **muted trailer**, taken from the extras of Plex's
-  metadata service.
+  series (default 10, configurable) the background becomes the **muted trailer**: the item's trailer link from
+  Jellyfin (TMDb), or the first YouTube result for "<title> <year> trailer", resolved with yt-dlp about 1.5 s after
+  the focus lands (720p, video only). Episodes use their series' trailer.
 - **YouTube**: Recommended, Watch later, New from subscriptions, History, Liked, then up to 10 playlists of the
   account, refreshed every 15 min in the background. Each video shows its duration and a fuzzy upload date
   (TODAY, YESTERDAY, 5 DAYS AGO, 12 YEARS AGO; the last 7 days are highlighted), read from the video page once and
   cached on disk.
-- **Search**: an on-screen keyboard (or any keyboard). Plex results appear as you type; YouTube results follow a moment later.
-- **Hold OK** on any item: play/continue, open the series, full-screen trailer with sound, mark watched or
-  unwatched in Plex (series as a whole too), more from the same YouTube channel.
+- **Search**: an on-screen keyboard (or any keyboard). Library results appear as you type; YouTube results follow a moment later.
+- **Hold OK** on any item: play/continue, open the series, full-screen trailer with sound (in the YouTube app),
+  mark watched or unwatched in Jellyfin (series as a whole too), more from the same YouTube channel.
 - **⚙ APPS**: Central's own settings (screensaver delay 1-60 min or off, written to Android's settings; cover size
   Auto/Small/Medium/Large with real posters at the exact size and "N per row · M rows"; trailer delay 5-30 s or
-  off), the official apps (Plex, YouTube, Globoplay), House, Android settings and every installed app.
+  off), the official apps (Jellyfin, YouTube, Globoplay), House, Android settings and every installed app.
 - **Screensaver** (`DreamService`): the library's artwork with a slow Ken Burns zoom, the title logo, clock and
   date.
 - **Boot without network**: "CONECTANDO AO SKIPPY…" and a retry every 3 s instead of the WebView error page.
@@ -97,9 +120,60 @@ network.
 |---|---|
 | ![YouTube](docs/screenshots/central-youtube.jpg) | ![Menu](docs/screenshots/central-menu.jpg) |
 
-| Search: Plex and YouTube together | Settings: cover size with a live preview |
+| Search: library and YouTube together | Settings: cover size with a live preview |
 |---|---|
 | ![Search](docs/screenshots/central-search.jpg) | ![Settings](docs/screenshots/central-settings.jpg) |
+
+## Pause telemetry (3.0)
+
+Pause anything in the Jellyfin app on the Shield and, about 5 s after the last key press, a band titled **SKIPPY // TELEMETRIA**
+appears across the middle of the screen. Jellyfin's own title (top) and controls (bottom) stay visible; the panel
+only adds what the player does not show:
+
+- **Video**: 4K/1080p, codec with profile and level, HDR type (Dolby Vision, HDR10, HDR10+, HLG or SDR), bit depth,
+  resolution and aspect, fps, bitrate, pixel format and colour primaries/transfer.
+- **Audio**: codec (Dolby TrueHD, Dolby Digital Plus, DTS…), an ATMOS tag, language, channel layout, sample rate,
+  bitrate and how many audio tracks the file has.
+- **Subtitles**: the active track (language, SDH, forced, format, embedded or external) and how many there are.
+- **File**: size, container, total bitrate, which disk it lives on, and the file name.
+- **Playback**: how the server is delivering it, in plain words: **Direct Play**; **Remux** (nothing converted,
+  the server only re-wraps the streams, e.g. a Dolby Vision file going to a TV that only shows HDR10); **audio
+  converted**; or **video re-encoded** (with hardware or CPU), plus Jellyfin's transcode reasons.
+- **TV output**: the display mode the Shield is sending right now (resolution and refresh rate, HDR formats the TV
+  accepts) and whether the refresh rate matches the content's fps (**TAXA CASADA** = matched, **SEM CASAR** = not).
+- **Server**: CPU, memory and temperature, from [Glances](https://github.com/nicolargo/glances) on the server.
+- **Skippy says**: one rotating line. Technical warnings come first (re-encoding, refresh rate not matched, a hot
+  server), then facts about what is playing, pulled from your own library: "episode 4 of 10 of season 2; you have
+  seen 3", the studio, other titles in your library with the same director or actors, the tagline, the critic score.
+
+Any key on the remote hides the panel at once (so Jellyfin's audio/subtitle menus are never covered); it comes back
+5 s after the last key if the video is still paused, and goes away on play. While it is up it refreshes every
+15 s, so the server numbers stay live.
+
+![The pause telemetry band](docs/screenshots/pause-telemetry.jpg)
+<sub>The band alone: a Dolby Vision + HDR10+ episode going to a TV that only takes HDR10. Jellyfin remuxes it
+(video and audio copied, nothing converted), the TV is at 23.976 Hz for 23.976 fps (TAXA CASADA), and the server
+is idle.</sub>
+
+Tip: in the Jellyfin app, **Settings → Playback → "Refresh rate switching"** (Scale on TV) makes 23.976 fps films
+play at 23.976 Hz instead of 60 Hz; the panel then shows TAXA CASADA and the judder is gone.
+
+How it works: `Pausa.java` is an accessibility service in the Skippy app. It never reads screen content; it only
+watches remote keys (without consuming them) and draws `/pausa` in a `TYPE_ACCESSIBILITY_OVERLAY` window that
+takes no focus and no touch. The Jellyfin app does not publish play/pause to Android's MediaSession, so the pause
+state comes from the server: while Jellyfin is in the foreground (from usage stats) the service asks
+`/api/hub/pausa?leve=1` every 1.5 s, and the panel itself loads the full `/api/hub/pausa`, built from Jellyfin's
+`/Sessions` and the item's media streams. Enable it once per box:
+
+```bash
+adb -s <tv-ip>:5555 shell settings put secure enabled_accessibility_services dev.skippy.channel/dev.skippy.channel.Pausa
+adb -s <tv-ip>:5555 shell settings put secure accessibility_enabled 1
+adb -s <tv-ip>:5555 shell appops set dev.skippy.channel GET_USAGE_STATS allow
+```
+
+The first line replaces the list of enabled accessibility services; if the box already has one, append ours with
+`:`. Not supported on Fire TV: on the tested Fire TV Stick, Fire OS never bound a third-party accessibility service
+([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)), so the overlay cannot run there.
 
 ## House screen (2.0)
 
@@ -118,7 +192,7 @@ or energy page returns to House. The "person on the patio" badge only shows when
 
 ## Classic home (1.x, still shipped)
 
-The original launcher: animated wallpaper, live HUD cards, round Plex widget, dock. The Fire TV and the VIDAA set
+The original launcher: animated wallpaper, live HUD cards, round library widget, dock. The Fire TV and the VIDAA set
 use it; on the Shield it is no longer the home (Central is), but every page it opens (camera, weather, energy) is
 shared with the House screen.
 
@@ -131,13 +205,13 @@ shared with the House screen.
 
 - Replaces the system home on Android TV (`set-home-activity`); on Fire TV, where Amazon blocks that, a watcher
   service brings the launcher back about 5 s after the Home button.
-- Shows a looping animated wallpaper (rendered locally to MP4) behind a WebView UI with HUD cards, a round Plex
-  widget and a dock built from whichever supported apps are installed.
+- Shows a looping animated wallpaper (rendered locally to MP4) behind a WebView UI with HUD cards, a round
+  library widget and a dock built from whichever supported apps are installed.
 - Renders HUD cards server-side (Python, Docker): climate, camera snapshot with motion state, solar energy (or
-  lights, per room), Plex continue-watching and new arrivals. Two cards are live on the home: the camera tile
+  lights, per room), continue watching and new arrivals from Jellyfin (OK plays them in the Jellyfin app). Two cards are live on the home: the camera tile
   swaps in a new frame every 5 s with a crossfade, and the solar card is an animated SVG reactor (the arc fills
   to the current kW, a comet runs along it while the panel produces, numbers count up).
-- "Cinema mode": focusing a Plex card cross-fades the whole background into that title's art, with a slow zoom.
+- "Cinema mode": focusing a movie or series card cross-fades the whole background into that title's art, with a slow zoom.
 - Each card opens its own full-screen page: the camera card opens the live camera, the climate card opens a weather
   page (now, animated rain radar, next 24 h with rain chance, 6 days), the solar card opens an energy page (live
   reactor, today's generation curve with the peak, the last 7 days against the average).
@@ -145,7 +219,7 @@ shared with the House screen.
   `MediaCodec` (hardware decode).
 - Toggles and dims an allow-list of Home Assistant light groups from the D-pad on the "Bridge" panel; tokens stay
   on the server.
-- Picks context-aware one-liners from the house state (camera motion, wind, sunset, solar output, the Plex week,
+- Picks context-aware one-liners from the house state (camera motion, wind, sunset, solar output, the viewing week,
   new arrivals, time of day, dates) and knows which room is asking. Every line has a topic; the picker draws a
   topic first and never repeats the topic of the last two lines, so one busy sensor cannot take over the screen.
 - Serves the same home as a web page on Hisense VIDAA TVs, with a bridge that takes over VIDAA's home screen and
@@ -158,7 +232,7 @@ shared with the House screen.
 
 ![NVIDIA Shield home, 4K](docs/screenshots/shield-home.jpg)
 <sub>NVIDIA Shield (4K capture, downscaled): the status line, the HUD cards (climate, the live camera, the solar
-reactor, continue watching), the round Plex widget (here: the week, 25 episodes and 2 films) and the dock with the
+reactor, continue watching), the round library widget (here: the week, 25 episodes and 2 films) and the dock with the
 three apps that are actually used, big, plus the Bridge and Settings.</sub>
 
 | Solar reactor card in focus | Cinema mode: the background becomes the focused title |
@@ -207,43 +281,54 @@ wallpaper is rendered at 4K. The demo is a 1080p capture to keep it small.
 ## How it works
 
 ```
-Plex (library, hubs, metadata extras) ────┐
-YouTube (yt-dlp + browser cookies) ───────┤   hub.py: /hub, /api/hub/plex|show|yt|search|trailer, POST /api/hub/mark
-Plex (continue watching, recently added) ─┤
-Home Assistant REST (/api/states, lights) ┼─► skippy-cards (Python, Docker, :8099) ──► /feed.json, /c/*.png, /api/quip, /api/plex,
-                                          │                                              /tempo + /api/tempo, /energia + /api/energia
-go2rtc (/api/frame.jpeg snapshot) ────────┘          │                                   │
-                                                      │ /ponte, /api/lights, POST /api/light
-                                                      ▼                                   ▼
-                                     Bridge panel (WebView over a SurfaceView)   Launcher (Home.java + assets/home.html)
-skippy-cards /hub ──► Hub.java (Central, the system home since 2.0)      /casa ──► Page.java (House)      /dream ──► Dream.java
+Jellyfin (Items, Resume, NextUp, Sessions, images) ┐   jf.py: library, play, sessions, trailers, pause telemetry
+YouTube (yt-dlp + browser cookies) ────────────────┤   hub.py: YouTube rows, search, upload dates
+Glances (server CPU, memory, temperature) ─────────┤
+Home Assistant REST (/api/states, lights) ─────────┼─► skippy-cards (Python, Docker, :8099) ──► /feed.json, /c/*.png, /api/quip, /api/midia,
+                                                   │                                              /tempo + /api/tempo, /energia + /api/energia, /img
+go2rtc (/api/frame.jpeg snapshot) ─────────────────┘          │                                   │
+                                                               │ /ponte, /api/lights, POST /api/light
+                                                               ▼                                   ▼
+                                              Bridge panel (WebView over a SurfaceView)   Launcher (Home.java + assets/home.html)
+skippy-cards /hub + /api/hub/lib|show|play|yt|search|trailer, POST /api/hub/mark ──► Hub.java (Central, the system home since 2.0)
+skippy-cards /pausa + /api/hub/pausa ──► Pausa.java (accessibility overlay over the paused Jellyfin player)
+skippy-cards /casa ──► Page.java (House)      /dream ──► Dream.java
 go2rtc /api/stream.ts?src=<stream>&video=h264 ──► LiveCam.java (TS demux → MediaCodec → SurfaceView)
 ```
 
-- **Skippy Central** (`cards/hub.py`, `cards/hub.html`, `channel-app/…/Hub.java`): the server keeps a 90 s
-  cache of the Plex library (`/library/sections/*/all`, `/hubs/continueWatching/items`, recently added) and
-  serves posters, art and clearLogos through the allow-listed `/plex/img` proxy (cached a day on the box). A
-  background thread reads the YouTube rows with yt-dlp every 15 min and fills upload dates
-  from each video page once (cached in `data/yt-dates.json`). The page is one WebView laid out at 1920x1080;
-  `Hub.java` is the `HOME` activity, exposes a small bridge (`view`, `launch`, `apps`, `casa`, screensaver
-  settings) and opens items with `ACTION_VIEW` on `watch.plex.tv` / `youtube.com/watch` links owned by the
-  official apps. Trailers: the title's `plex://` guid → `metadata.provider.plex.tv/library/metadata/<id>/extras` →
-  the 720p part → its public MP4 redirect, played muted in a `<video>` behind the hero.
+- **Skippy Central** (`cards/jf.py`, `cards/hub.py`, `cards/hub.html`, `channel-app/…/Hub.java`): the server
+  keeps a 90 s cache of the Jellyfin library (`/Items` for movies, series and episodes, `/UserItems/Resume`,
+  `/Shows/NextUp`, latest additions) and serves posters, backdrops and logos through the allow-listed `/img`
+  proxy (a 32-hex item id and one of four image kinds; cached a day on the box), so the API key never reaches the
+  TV. A background thread reads the YouTube rows with yt-dlp every 15 min and fills upload dates from each video
+  page once (cached in `data/yt-dates.json`). The page is one WebView laid out at 1920x1080; `Hub.java` is the
+  `HOME` activity and exposes a small bridge (`view`, `launch`, `ver`, `apps`, `casa`, screensaver settings).
+  Movies and episodes: the page launches `org.jellyfin.androidtv`, then calls `/api/hub/play`; the server waits
+  (up to 12 s) for that box's Jellyfin session to appear in `/Sessions` (matched by IP), sends it `PlayNow` with
+  the start position and, if it started more than 30 s early, a `Seek` 4 s later. YouTube opens with
+  `ACTION_VIEW` on `youtube.com/watch` in the YouTube app. Trailers (`/api/hub/trailer`, cached 3 h): the item's
+  `RemoteTrailers` YouTube links, else a YouTube search, resolved with yt-dlp to a 720p video-only MP4, played
+  muted in a `<video>` behind the hero; there is no pre-warming loop.
+- **Pause telemetry** (`cards/pausa.html`, `jf.pausa()`, `channel-app/…/Pausa.java`): see
+  [Pause telemetry](#pause-telemetry-30). `/api/hub/pausa?leve=1` answers only `{"p": true|false}` for the
+  requesting IP's Jellyfin session; without `leve` it returns the whole panel (streams, play method, transcode
+  info, Glances stats and the "facts" lines from `_fatos()`, cached per item).
 - **House** (`cards/casa.html`, `GET /api/casa`): one JSON with every house value the screen needs, read from
   Home Assistant and cached 4 s. It runs in `Page.java` with `keep=true` (it stays alive under the
   camera/weather/energy pages and pauses its timers when hidden).
 - **skippy-cards** (`cards/`) is a small Python HTTP server in Docker. It renders the cards in a background thread
-  (a cold render takes about 16 s because of Plex transcodes and the camera snapshot) and always answers
+  (a cold render takes several seconds because of the library images and the camera snapshot) and always answers
   `/feed.json` from cache. It checks motion, the door and the lights every 20 s and re-renders when one changes,
-  otherwise every 4 min. Home Assistant and Plex tokens never leave the server; Plex posters go through an
-  allow-listed proxy (`/plex/img`).
+  otherwise every 4 min. The Home Assistant token and the Jellyfin API key never leave the server; library images
+  go through the allow-listed `/img` proxy. `docker-compose.yml` caps the container at 1.5 CPUs (yt-dlp for
+  trailers used to heat the small ARM server).
 - **Status line** (`cards/quips.py`): the server rebuilds its view of the house (all Home Assistant states, one
-  hour of camera motion history, Plex sessions, the clock) at most every 15 s (context cache in `cards/app.py`).
+  hour of camera motion history, Jellyfin sessions, the clock) at most every 15 s (context cache in `cards/app.py`).
   `GET /api/quip` returns `{text, mood}` with mood `normal` (cyan), `alerta` (alert, red) or `rara` (rare, gold).
   The Bridge panel ("TRANSMISSÃO", transmission) fetches a new line every 20 s and the launcher home every 30 s.
   Priorities: live motion at the gate (ignored on windy days, when a palm tree triggers the camera dozens of times
-  an hour), dated lines (11:11, 13:37, Christmas, Friday the 13th), a door left open after 11 pm, Plex playing,
-  late night, then sky (sunset, wind, UV, clouds), solar output, the Plex week, lights, climate and personality
+  an hour), dated lines (11:11, 13:37, Christmas, Friday the 13th), a door left open after 11 pm, something playing in Jellyfin,
+  late night, then sky (sunset, wind, UV, clouds), solar output, the viewing week, lights, climate and personality
   lines, plus a 1-in-120 "legendary" line. Below the alert level the picker draws a topic first, skipping the
   topics of the last two lines. Lines are in Brazilian
   Portuguese.
@@ -275,18 +360,22 @@ Every measurement and device quirk is in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 ├── build-iconpack.sh   "Skippy Icon Pack" APK (ADW icon-pack format, no code) for Projectivy Launcher
 ├── cards/              skippy-cards server (Docker)
 │   ├── app.py          /feed.json, /c/*.png, /ponte, /tempo, /energia, /api/lights, POST /api/light, /api/quip,
-│   │                   /api/plex, /api/tempo, /api/energia, /hub, /casa, /api/casa, /dream, /health
-│   ├── hub.py          Central data: Plex library + shows, YouTube rows/search/dates (yt-dlp), trailers, mark watched
+│   │                   /api/midia, /api/tempo, /api/energia, /hub, /api/hub/*, /img, /pausa, /casa, /api/casa,
+│   │                   /dream, /health
+│   ├── jf.py           Jellyfin client: library, show, continue/next up, play on the TV app, images, trailers,
+│   │                   mark watched, the home widget, pause telemetry (pausa(), _fatos())
+│   ├── hub.py          Central YouTube data: rows, saved positions, search, upload dates (yt-dlp)
 │   ├── hub.html        Skippy Central UI (tabs, submenu, grid, search, item menu, settings)
+│   ├── pausa.html      pause telemetry band (SKIPPY // TELEMETRIA)
 │   ├── casa.html       House screen: camera, energy flow, climate, lights, doors, A/C, top consumers
 │   ├── dream.html      screensaver page (library artwork, Ken Burns)
 │   ├── tempo.html      weather page: now, RainViewer radar over Esri dark tiles, next 24 h, 6 days
 │   ├── energia.html    energy page: live reactor, today's curve, last 7 days
 │   ├── quips.py        status-line logic: reads the house and picks a line
-│   ├── plexw.py        Plex widget data: now playing, continue, next episode, new arrivals, the week
 │   └── ponte.html      Bridge panel UI (D-pad driven)
 ├── channel-app/        Android app dev.skippy.channel (plain Java, no Gradle)
 │   ├── src/…/Hub.java      Skippy Central: the system home on the Shield since 2.0 (WebView + bridge)
+│   ├── src/…/Pausa.java    pause telemetry: accessibility overlay over the paused Jellyfin player
 │   ├── src/…/Dream.java    screensaver (DreamService showing /dream)
 │   ├── src/…/Home.java     the classic launcher: looping video wallpaper + assets/home.html in a WebView
 │   ├── src/…/Watch.java    Fire TV: brings the launcher back when the Amazon home shows up
@@ -294,7 +383,7 @@ Every measurement and device quirk is in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 │   ├── src/…/Page.java     full-screen WebView for /tempo, /energia and /casa (House keeps running underneath)
 │   ├── src/…/LiveCam.java  MPEG-TS demuxer → MediaCodec (low-latency live camera)
 │   ├── src/…/Sync.java     pulls the feed → Watch Next + preview channel (Projectivy option, Android 8+)
-│   └── src/…/Main.java     card click trampoline (Projectivy rewrites the card intent package)
+│   └── src/…/Main.java     card click trampoline (Projectivy rewrites the card intent package); plays jf: cards
 ├── vidaa/              Hisense VIDAA: web home, nginx, MQTT bridge, deploy script (docs/VIDAA.md)
 ├── fonts/              Orbitron, Rajdhani (SIL OFL)
 └── logos/              Simple Icons SVGs and a few drawn ones
@@ -309,16 +398,20 @@ Every measurement and device quirk is in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
   `core-lambda-stubs.jar`) and `android-34/android.jar`.
 - An APK signing keystore outside the repo (`KEYSTORE`, `KEYSTORE_PASS_FILE`).
 - An always-on Docker host (with `docker compose`) reachable over SSH; it runs skippy-cards on port 8099.
-- Home Assistant with a long-lived access token. Optional: Plex Media Server (token), go2rtc with an H.264 stream.
-- For Skippy Central: Plex (practically required), a YouTube account logged in on a desktop browser (to export its
-  cookies), and the Plex, YouTube and (optionally) Globoplay apps on the box. `yt-dlp` is installed in the image.
+- Home Assistant with a long-lived access token. Optional: a Jellyfin server (API key), go2rtc with an H.264 stream.
+- For Skippy Central: a Jellyfin server (practically required) with an API key and the user whose history you
+  want, a YouTube account logged in on a desktop browser (to export its cookies), and the Jellyfin
+  (`org.jellyfin.androidtv`, logged in to that server and user), YouTube and (optionally) Globoplay apps on the
+  box. `yt-dlp` is installed in the image.
+- Optional, for the server line of the pause panel: [Glances](https://github.com/nicolargo/glances) in web-server
+  mode on the server (API v4, port 61208).
 
 Tested devices:
 
 | Device | Status | How it is themed |
 |---|---|---|
-| NVIDIA Shield TV 1st gen (2015, Tegra X1), Android TV 11, 4K | used daily | **Skippy Central** is the real system home since 2.0 (instant Home button); classic home and Projectivy + icon pack still possible |
-| Amazon Fire TV Stick 4K 1st gen (AFTMM), Fire OS 6 / Android 7.1 | used daily | Same launcher; Amazon does not allow replacing its home, so the watcher brings it back about 5 s after Home |
+| NVIDIA Shield TV 1st gen (2015, Tegra X1), Android TV 11, 4K | used daily | **Skippy Central** is the real system home since 2.0 (instant Home button), with pause telemetry over Jellyfin since 3.0; classic home and Projectivy + icon pack still possible |
+| Amazon Fire TV Stick 4K 1st gen (AFTMM), Fire OS 6 / Android 7.1 | used daily | Same launcher; Amazon does not allow replacing its home, so the watcher brings it back about 5 s after Home. No pause telemetry |
 | Hisense 55A60QUV, VIDAA (not Android), 4K | tested | Same home as a web page behind a tile; a bridge on the Docker host replaces VIDAA's home 3-5 s after Home. Guide: [docs/VIDAA.md](docs/VIDAA.md) |
 | Other Android TV / Google TV 7.1+ (Chromecast with Google TV, Mi Box…) | untested | Same APK (`minSdkVersion` 25); the dock uses whichever of its apps are installed |
 
@@ -366,7 +459,8 @@ Tested devices:
    adb -s <tv-ip>:5555 shell am start -n dev.skippy.channel/.Home                 # opens the launcher on the TV
    ```
 
-5. Skippy Central (Android TV, Plex + YouTube). Export the cookies of a browser logged in to YouTube in Netscape
+5. Skippy Central (Android TV, Jellyfin + YouTube). Put `JF_URL`, `JF_KEY` and `JF_USER` in the server's `.env`
+   (API key: Jellyfin Dashboard → API Keys), install the Jellyfin app on the box and log in. Export the cookies of a browser logged in to YouTube in Netscape
    format (any "cookies.txt" exporter), keep only the `youtube.com` and `google.com` lines, and put the file at
    `<remote-dir>/data/yt-cookies.txt` (`chmod 600`). Then make Central the home and allow it to change the
    screensaver settings:
@@ -383,6 +477,10 @@ Tested devices:
    Re-enabling the stock launcher (`pm enable com.google.android.tvlauncher`) gives the original Android TV home
    back. The two grants are lost on a clean reinstall of the app.
 
+6. Optional, Android TV only: pause telemetry. Run the three `adb` commands in
+   [Pause telemetry](#pause-telemetry-30) and, in the Jellyfin app, turn on Settings → Playback → "Refresh rate
+   switching". Pause a video: the panel appears about 5 s after the last key press.
+
 ## Configuration
 
 Server secrets, in `.env` next to `docker-compose.yml` on the Docker host (template: `cards/.env.example`):
@@ -390,9 +488,11 @@ Server secrets, in `.env` next to `docker-compose.yml` on the Docker host (templ
 | Variable / key | Required | Default | Description |
 |---|---|---|---|
 | `HASS_TOKEN` | yes | - | Home Assistant long-lived access token |
-| `PLEX_TOKEN` | yes (may be empty) | - | `PlexOnlineToken`; leave empty without Plex |
-| `PLEX_MID` | no | `plex.machine_id` | Plex server `machineIdentifier` override |
-| `HASS_URL`, `PLEX_URL`, `PUBLIC_URL`, `GO2RTC_URL` | no | values from `house.json` | Override the matching `house.json` URLs |
+| `JF_URL` | for Central | set it (the built-in default is this house's server) | Jellyfin base URL as seen from the Docker host, e.g. `http://<docker-host>:8096` |
+| `JF_KEY` | for Central | - | Jellyfin API key (Dashboard → API Keys) |
+| `JF_USER` | for Central | set it | Jellyfin user name whose history, resume points and "watched" flags Central uses |
+| `GLANCES_URL` | no | set it (built-in default is this house's server) | Glances web server for the pause panel's CPU/memory/temperature, e.g. `http://<docker-host>:61208` |
+| `HASS_URL`, `PUBLIC_URL`, `GO2RTC_URL` | no | values from `house.json` | Override the matching `house.json` URLs |
 | `YT_COOKIES` | for YouTube | `/data/yt-cookies.txt` | Netscape cookies file of the YouTube account (Central) |
 | `YT_DATES` | no | `/data/yt-dates.json` | Cache of video upload dates (Central) |
 | `HOUSE_JSON` | no | `/app/house.json` | Path of the house file inside the container (also read by `channel-app/build.sh`, default `./house.json`) |
@@ -403,7 +503,6 @@ House description, `house.json` (template: `house.example.json`; full schema: [d
 |---|---|---|---|
 | `server.public_url` | yes | - | `http://<docker-host-ip>:8099`, how the TVs reach skippy-cards; baked into the APK |
 | `hass.url` | yes | - | Home Assistant URL as seen from the Docker host |
-| `plex.url`, `plex.machine_id` | no | - | Plex server and its `machineIdentifier` (`curl <plex>:32400/identity`) |
 | `camera.go2rtc`, `camera.stream` | no | - | go2rtc base URL and stream name (H.264 for the live view) |
 | `camera.label`, `camera.title` | with camera | - | HUD and card texts |
 | `camera.motion_entity` | with camera | - | `binary_sensor` that fires on motion |
@@ -443,7 +542,8 @@ swallows `KEYCODE_MENU` before the app), so the item menu is on hold-OK. Setting
 Central"; each OK steps to the next value.
 
 ```bash
-curl -s http://<docker-host-ip>:8099/api/hub/plex | head -c 300    # library as Central sees it
+curl -s http://<docker-host-ip>:8099/api/hub/lib | head -c 300     # library as Central sees it
+curl -s "http://<docker-host-ip>:8099/api/hub/pausa?ip=<tv-ip>"    # pause panel data for that box (while playing)
 curl -s "http://<docker-host-ip>:8099/api/hub/search?q=futurama"   # YouTube search
 curl -s http://<docker-host-ip>:8099/api/casa                       # everything the House screen shows
 ```
@@ -470,7 +570,7 @@ Adapting it to another house with an AI coding agent that has a shell and `adb` 
 > Read https://github.com/cascodigital/skippy-tv, starting with `AGENTS.md`, then `docs/HOUSE.md`.
 > Build the same home screen for my TV box (model: ___, room: ___). My Home Assistant is at ___ (I will give you
 > a token). Run `tools/discover_ha.py` to draft my `house.json`, then ask me which lights I want and which one dims.
-> Camera via go2rtc at ___ (or none). Plex at ___ (or none). Docker host: ___. Never commit tokens, never touch a
+> Camera via go2rtc at ___ (or none). Jellyfin at ___ (or none). Docker host: ___. Never commit tokens, never touch a
 > light without telling me, and show me a TV screenshot after every visual step.
 
 ## Limitations
@@ -478,12 +578,19 @@ Adapting it to another house with an AI coding agent that has a shell and `adb` 
 - Built for a private home LAN: the cards server has no authentication. Anyone on the LAN can read the feed and
   toggle the allow-listed lights (`POST /api/light`, anything else returns 403). Do not expose port 8099 to the
   internet.
-- Skippy Central depends on Plex and on yt-dlp reading YouTube with browser cookies. YouTube changes break yt-dlp
+- Skippy Central depends on Jellyfin and on yt-dlp reading YouTube with browser cookies. YouTube changes break yt-dlp
   from time to time (update the image) and the cookies expire (export them again). When they fail, the YouTube tab
   says so and keeps the last good rows.
-- Plex items open through `watch.plex.tv` links, which need the title's slug: a few titles without one (some local
-  concerts, old releases) only open the Plex app. Plex Companion (port 32500) is not used; it is off on the Shield.
-- `POST /api/hub/mark` marks items watched in Plex with no authentication, like the light endpoint: LAN only.
+- Play needs the Jellyfin app in the foreground: with the app in the background its session disappears from the
+  server and cannot be told to play. Central and the cards open it first; if the session does not show up within
+  12 s, the toast says to pick the title in the app.
+- `POST /api/hub/mark` (marks items watched in Jellyfin), `/api/hub/play` and `/api/hub/pausa` have no
+  authentication, like the light endpoint: LAN only.
+- Pause telemetry: Android TV only (not supported on Fire TV); one panel per box, matched to the Jellyfin session
+  by IP. The "Disk" row and the "SERVIDOR" label are written for this house's paths; edit `jf.pausa()` and
+  `cards/pausa.html` for yours. The UI and lines are Brazilian Portuguese.
+- Trailers are resolved on demand with yt-dlp (no pre-warming), so the first focus on a title waits a few seconds
+  before the trailer can start.
 - The Shield's WebView reports a CSS viewport of about 1640 px for the 1920 px page: anything anchored with `right:`
   lands in the wrong place, so every Central/House element uses fixed `left` and widths.
 - Fire TV cannot have its home replaced; the Amazon home shows for about 5 s after each Home press.

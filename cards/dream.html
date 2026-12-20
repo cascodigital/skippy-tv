@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=1920, initial-scale=1">
 <title>Skippy // Protetor</title>
 <style>
-/* Protetor de tela do Shield (DreamService dev.skippy.channel/.Dream): artes da biblioteca do Plex passando devagar.
+/* Protetor de tela do Shield (DreamService dev.skippy.channel/.Dream): artes da biblioteca (Jellyfin) passando devagar.
    Largura fixa em tudo: o WebView do Shield enxerga a viewport menor que 1920. */
 @font-face { font-family: Orb; src: url(/static/Orbitron.ttf); }
 @font-face { font-family: Raj; src: url(/static/Rajdhani-Bold.ttf); font-weight: 700; }
@@ -55,7 +55,7 @@ function next() {
     old.classList.remove('on');
     const c = $('#cap'); c.classList.add('out');
     setTimeout(() => {
-      $('#kk').textContent = it.type === 'movie' ? 'PLEX // FILME' : 'PLEX // SÉRIE';
+      $('#kk').textContent = it.type === 'movie' ? 'FILME' : 'SÉRIE';
       $('#tt').innerHTML = it.logo ? `<img src="${it.logo}" onerror="this.outerHTML='<h1>${esc(it.title).replace(/'/g, '&#39;')}</h1>'">` : `<h1>${esc(it.title)}</h1>`;
       const m = [it.year, it.type === 'show' && it.seasons ? it.seasons + ' temporada' + (it.seasons > 1 ? 's' : '') : '', (it.genres || []).slice(0, 2).join(' · ')].filter(Boolean);
       $('#pp').textContent = m.join('  ·  ');
@@ -67,7 +67,7 @@ function next() {
 }
 async function load() {
   try {
-    const P = await (await fetch('/api/hub/plex', {cache: 'no-store'})).json();
+    const P = await (await fetch('/api/hub/lib', {cache: 'no-store'})).json();
     POOL = P.movies.concat(P.shows).filter(x => x.art);
   } catch (e) {}
 }
