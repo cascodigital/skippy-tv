@@ -587,8 +587,8 @@ Adapting it to another house with an AI coding agent that has a shell and `adb` 
 - `POST /api/hub/mark` (marks items watched in Jellyfin), `/api/hub/play` and `/api/hub/pausa` have no
   authentication, like the light endpoint: LAN only.
 - Pause telemetry: Android TV only (not supported on Fire TV); one panel per box, matched to the Jellyfin session
-  by IP. The "Disk" row and the "SERVIDOR" label are written for this house's paths; edit `jf.pausa()` and
-  `cards/pausa.html` for yours. The UI and lines are Brazilian Portuguese.
+  by IP. The "Disk" row and the server name come from `.env` (`DISK_LABELS`, a JSON map of Jellyfin path prefix →
+  label, and `SERVER_LABEL`); CPU/memory/temperature need `GLANCES_URL`. The UI and lines are Brazilian Portuguese.
 - Trailers are resolved on demand with yt-dlp (no pre-warming), so the first focus on a title waits a few seconds
   before the trailer can start.
 - The Shield's WebView reports a CSS viewport of about 1640 px for the 1920 px page: anything anchored with `right:`

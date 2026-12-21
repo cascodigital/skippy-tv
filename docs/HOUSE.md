@@ -42,7 +42,6 @@ Deliberately left in code, because it is taste, not wiring:
   specific lines simply never fire. Translate or rewrite freely — keep the priority numbers.
 - **Dock candidates** (`DOCK_ALL` in `channel-app/assets/home.html`): the first installed package of each entry is
   used, so most boxes need no change; add your apps there.
-- **Pause telemetry labels** (3.0): the "Disk" row maps this house's library paths to disk names
-  (`disco` in `jf.pausa()`), and the server box and warnings in `cards/pausa.html` name this house's server.
-  Edit both for yours; with other paths the row is simply empty.
+- **Pause telemetry labels** (3.0): not house-specific code anymore — set `SERVER_LABEL`, `DISK_LABELS`
+  (`{"/movies/": "Internal HDD", "/nas-": "NAS"}`, Jellyfin path prefix → label) and `GLANCES_URL` in `.env`.
 - **Banners** (`gen.py` → `APPS`) and the HUD texts baked into the wallpaper (`anim.py`, `HUD_NODE`).
