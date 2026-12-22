@@ -255,6 +255,22 @@ function appRows() {
   const ban = n => '/apk/banners/banner-' + n + '.png';
   const app = (spec, img, label, act) => ({src: 'app', type: 'app', key: spec || act, spec, img, title: label, act});
   R.push({id: 'aset', title: 'Ajustes da Central', kind: 'a', items: SETS.map(x => ({src: 'set', type: 'set', key: 'set:' + x.id, set: x, title: x.t}))});
+  const guideActivity = 'dev.skippy.calibration/.Guide';
+  if (B.has && B.has(guideActivity)) {
+    const guide = {...app(guideActivity, ban('settings'), 'Ajustar imagem'), calibration: 'Abrir menu',
+      topics: 'Escolha o formato e o teste · 5 minutos por padrão'};
+    R.push({id: 'calibration', title: 'Ajustar imagem', kind: 'a', items: [guide]});
+  } else for (const mode of ['SDR', 'HDR10']) {
+    const guides = [
+      ['Ajustar imagem', 'Básico', 'Preto, branco, nitidez e movimento'],
+      ['Ajustes avançados', 'Avançado', 'Cores, filtro RGB, cinzas e painel'],
+    ];
+    const items = guides.flatMap(([prefix, label, topics]) => {
+      const movie = (LIB?.movies || []).find(m => m.title === prefix + ' ' + mode);
+      return movie ? [{...movie, calibration: label, topics, off: 0}] : [];
+    });
+    if (items.length) R.push({id: 'calibration-' + mode, title: 'Ajustar imagem · ' + mode, kind: 'a', items});
+  }
   R.push({id: 'aof', title: 'Apps oficiais', kind: 'a', items: [[PKG.jf, 'jfapp', 'Jellyfin'], [PKG.yt, 'ytapp', 'YouTube'], [PKG.globo, 'globoapp', 'Globoplay']]
     .filter(x => have.has(x[0])).map(x => app(x[0], ban(x[1]), x[2]))});
   const sys = [app('', ban('skippy'), 'Casa: câmera, energia, luzes', 'casa')];
@@ -335,6 +351,7 @@ const H = {p: 300, l: 198, pill: 56, big: 300, msg: 60, a: 162};
 function card(it, kind, r, i) {
   const at = `data-r="${r}" data-i="${i}"`;
   if (kind === 'pill') return `<div class="pill${it.n === detail.season ? ' sel' : ''}" ${at}>${esc(it.title)}<small>${it.seen}/${it.leaves}</small></div>`;
+  if (kind === 'a' && it.calibration) return `<div class="c a st" ${at}><small>Ajustar imagem</small><b>${esc(it.calibration)}</b><i>OK para iniciar</i></div>`;
   if (kind === 'a' && it.src === 'set') { const x = it.set, v = x.get(); return `<div class="c a st" ${at}><small>${x.t}</small><b>${esc(x.label(v))}</b><i>OK muda · ${esc(x.hint)}</i></div>`; }
   if (kind === 'a') return `<div class="c a${it.icon ? ' ic' : ''}" ${at}><img src="${it.img}">${it.icon ? `<div class="t">${esc(it.title)}</div>` : ''}</div>`;
   if (kind === 'big') return `<div class="c big" ${at}><div class="gl"><b>GLOBO</b><span>Sinal ao vivo da tua regional</span><i>● AO VIVO · OK PARA ENTRAR</i></div></div>`;
@@ -444,6 +461,7 @@ function cur() {
 function showOf(it) { return LIB && it && it.show ? LIB.shows.find(s => s.key === it.show) : null; }
 function heroHTML(it) {
   if (!it) return '';
+  if (it.calibration) return `<div class="src">AJUSTAR IMAGEM</div><h1 class="yt">${esc(it.title)}</h1><div class="meta">${esc(it.topics)}</div><div class="ok"><b>OK</b> ${it.src === 'app' ? 'ABRIR MENU' : 'INICIAR · CAPÍTULOS NO JELLYFIN'}</div>`;
   if (it.src === 'set') return `<div class="src">AJUSTES // CENTRAL</div><h1 class="yt">${esc(it.set.t.charAt(0) + it.set.t.slice(1).toLowerCase())}</h1>
     <div class="meta"><span>${esc(it.set.label(it.set.get()))}</span><span>${esc(it.set.hint)}</span></div><div class="ok"><b>OK</b>MUDAR</div>`;
   if (it.src === 'app') return `<div class="src">APPS // ${it.act ? 'SKIPPY' : 'ANDROID TV'}</div><h1 class="yt">${esc(it.title)}</h1>

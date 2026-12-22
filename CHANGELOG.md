@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added an offline Android TV picture guide with a remote-friendly introduction, separate SDR and HDR10 menus, and 15 selectable tests per format. Each test pairs a 12-second example with a five-minute reference pattern. Central opens the installed guide or offers the Jellyfin editions. [Build and usage](docs/PICTURE-GUIDE.md).
+
 ## 3.0.0 — 2026-12-21 — Plex replaced by Jellyfin
 
 The library behind Skippy Central and the classic home now comes from a **Jellyfin** server instead of Plex, and

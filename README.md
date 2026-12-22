@@ -28,6 +28,8 @@ delivering them and a few facts about what is on screen. A second screen, **Hous
 original home (now called the **classic home**) is still shipped and is what the Fire TV and the VIDAA set use. A status line written by "Skippy", an AI persona from the
 *Expeditionary Force* novels, runs through all of it. Everything house-specific lives in one file, `house.json`.
 
+The optional Android TV picture guide opens from Central’s Apps tab. Choose SDR or HDR10, then use the remote to select any of 15 tests, from near-black detail to individual color channels. [Screenshots, installation and pattern reference](docs/PICTURE-GUIDE.md).
+
 ## Is this for you? Read this first
 
 Skippy Central is **built around Jellyfin and YouTube**. It is not a generic launcher:
