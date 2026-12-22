@@ -149,7 +149,12 @@ look, change its entry in `LOOK`.
   in the page picks the text. Series come from Sonarr, movies from Radarr, images from Jellyfin's `RemoteImages`.
 - A background sweep runs every 30 min, caches in `/data/en.json` (`EN_CACHE`) and refreshes each title weekly. Titles
   without a match stay in the library's language.
-- House, weather, energy, pause panel and screensaver are not translated.
+- The other screens (3.1.1) load `/i18n.js`, which reads Central's setting from `localStorage` (same app, same
+  origin). A device that never opened Central stays in Portuguese. Fixed HTML text uses `data-en`; strings in scripts
+  use `TX('pt', 'en')`; room and device names go through `NM()`, filled from `names_en` in `house.json`.
+- Each line in `quips.py` is a `(Portuguese, English)` pair; `/api/quip?lang=en` picks the second. The history that
+  avoids repeats is shared by both languages. `/api/hub/pausa?lang=en` does the same for the pause panel's facts.
+- The classic home, its server-drawn cards and the VIDAA pages are Portuguese only.
 
 ### Continue watching when watched episodes are deleted
 

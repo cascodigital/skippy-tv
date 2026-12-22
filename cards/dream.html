@@ -31,33 +31,34 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; 
 #clock span { font-family: Raj; font-weight: 600; font-size: 24px; letter-spacing: 2px; color: #b8cfe2; text-shadow: 0 2px 10px #000; }
 #mark { position: absolute; left: 96px; top: 84px; font-family: Orb; font-size: 14px; letter-spacing: 5px; color: rgba(92,225,255,.75); }
 </style>
+<script src="/i18n.js"></script>
 </head>
 <body>
 <div class="l"></div><div class="l"></div>
 <div id="veil"></div>
-<div id="mark">SKIPPY // BIBLIOTECA</div>
+<div id="mark" data-en="SKIPPY // LIBRARY">SKIPPY // BIBLIOTECA</div>
 <div id="clock"><b id="hh">--:--</b><span id="dd"></span></div>
 <div id="cap" class="out"><div class="k" id="kk"></div><div id="tt"></div><p id="pp"></p></div>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const tick = () => { const d = new Date(); hh.textContent = d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
-  dd.textContent = d.toLocaleDateString('pt-BR', {weekday: 'long', day: '2-digit', month: 'long'}).toUpperCase(); };
+const tick = () => { const d = new Date(); hh.textContent = d.toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'});
+  dd.textContent = d.toLocaleDateString(LOC, {weekday: 'long', day: '2-digit', month: 'long'}).toUpperCase(); };
 tick(); setInterval(tick, 10000);
 let POOL = [], bag = [], n = 0, z = 0;
 function next() {
   if (!POOL.length) return;
   if (!bag.length) bag = POOL.slice().sort(() => Math.random() - .5);   // passa por todos antes de repetir
-  const it = bag.pop(), im = new Image();
+  const raw = bag.pop(), it = PT || !raw.en ? raw : Object.assign({}, raw, raw.en), im = new Image();
   im.onload = () => {
     const L = document.querySelectorAll('.l'), nx = L[n ^= 1], old = L[n ^ 1];
     nx.style.backgroundImage = `url("${it.art}")`; nx.className = 'l'; void nx.offsetWidth; nx.className = 'l on z' + (1 + (z++ % 3));
     old.classList.remove('on');
     const c = $('#cap'); c.classList.add('out');
     setTimeout(() => {
-      $('#kk').textContent = it.type === 'movie' ? 'FILME' : 'SÉRIE';
+      $('#kk').textContent = it.type === 'movie' ? TX('FILME', 'MOVIE') : TX('SÉRIE', 'SHOW');
       $('#tt').innerHTML = it.logo ? `<img src="${it.logo}" onerror="this.outerHTML='<h1>${esc(it.title).replace(/'/g, '&#39;')}</h1>'">` : `<h1>${esc(it.title)}</h1>`;
-      const m = [it.year, it.type === 'show' && it.seasons ? it.seasons + ' temporada' + (it.seasons > 1 ? 's' : '') : '', (it.genres || []).slice(0, 2).join(' · ')].filter(Boolean);
+      const m = [it.year, it.type === 'show' && it.seasons ? it.seasons + TX(' temporada', ' season') + (it.seasons > 1 ? 's' : '') : '', (it.genres || []).slice(0, 2).join(' · ')].filter(Boolean);
       $('#pp').textContent = m.join('  ·  ');
       c.classList.remove('out');
     }, 1300);

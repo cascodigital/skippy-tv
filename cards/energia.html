@@ -57,20 +57,21 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .nowdot { animation: ping 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes ping { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
 </style>
+<script src="/i18n.js"></script>
 </head>
 <body>
 <div id="bg"></div>
-<div id="top"><h1>ENERGIA // PAINEL SOLAR</h1><div id="clk"></div></div>
-<div id="say"><b>SKIPPY //</b><span id="sayt">Lendo o telhado…</span></div>
-<div id="reactor" class="hud"><div class="chip" style="position:absolute;left:40px;top:26px">REATOR // AGORA</div><svg id="rs" width="720" height="720" viewBox="0 0 720 720"></svg>
+<div id="top"><h1 data-en="ENERGY // SOLAR PANELS">ENERGIA // PAINEL SOLAR</h1><div id="clk"></div></div>
+<div id="say"><b>SKIPPY //</b><span id="sayt" data-en="Reading the roof…">Lendo o telhado…</span></div>
+<div id="reactor" class="hud"><div class="chip" style="position:absolute;left:40px;top:26px" data-en="REACTOR // NOW">REATOR // AGORA</div><svg id="rs" width="720" height="720" viewBox="0 0 720 720"></svg>
   <div id="kw"><span>0</span></div><div id="kwl"></div><div id="pk"></div><div id="sum"></div></div>
-<div id="dayc" class="hud"><div class="chip" style="position:absolute;left:40px;top:26px">GERAÇÃO DE HOJE // kW AO LONGO DO DIA</div><svg id="ds" width="940" height="390"></svg></div>
-<div id="week" class="hud"><div class="chip" style="position:absolute;left:40px;top:26px">ÚLTIMOS 7 DIAS // kWh POR DIA</div><svg id="ws" width="940" height="290"></svg></div>
+<div id="dayc" class="hud"><div class="chip" style="position:absolute;left:40px;top:26px" data-en="TODAY // kW THROUGH THE DAY">GERAÇÃO DE HOJE // kW AO LONGO DO DIA</div><svg id="ds" width="940" height="390"></svg></div>
+<div id="week" class="hud"><div class="chip" style="position:absolute;left:40px;top:26px" data-en="LAST 7 DAYS // kWh PER DAY">ÚLTIMOS 7 DIAS // kWh POR DIA</div><svg id="ws" width="940" height="290"></svg></div>
 <script>
 const $ = id => document.getElementById(id);
 const TZ = 'America/Sao_Paulo';
-const vir = (x, nd = 1) => x == null || isNaN(x) ? '--' : (+x).toFixed(nd).replace('.', ',');
-const tick = () => { $('clk').textContent = new Date().toLocaleTimeString('pt-BR', {timeZone: TZ, hour: '2-digit', minute: '2-digit'}); };
+const vir = (x, nd = 1) => x == null || isNaN(x) ? '--' : dec((+x).toFixed(nd));
+const tick = () => { $('clk').textContent = new Date().toLocaleTimeString(LOC, {timeZone: TZ, hour: '2-digit', minute: '2-digit'}); };
 tick(); setInterval(tick, 5000);
 function countUp(el, v, nd, ms) {
   if (v == null) { el.firstChild.textContent = '--'; return; }
@@ -108,7 +109,7 @@ function reactor(E) {
   const cm = $('comet'); cm.style.setProperty('--sw', (240 * frac).toFixed(1) + 'deg'); cm.style.display = sol ? '' : 'none';
   $('trk').classList.toggle('zz', !sol); $('corefill').style.opacity = sol ? .4 + .6 * frac : .15;
   $('kw').className = sol ? 'sol' : ''; countUp($('kw'), E.now, E.now != null && E.now < 1 ? 2 : 1, 1600);
-  $('kwl').className = sol ? '' : 'zz'; $('kwl').textContent = sol ? 'kW AGORA' : (E.now == null ? 'SEM SINAL' : 'PAINEL DORMINDO');
+  $('kwl').className = sol ? '' : 'zz'; $('kwl').textContent = sol ? TX('kW AGORA', 'kW NOW') : (E.now == null ? TX('SEM SINAL', 'NO SIGNAL') : TX('PAINEL DORMINDO', 'PANELS ASLEEP'));
 }
 function dayCurve(E) {
   const svg = $('ds'), W = 900, H = 330, c = E.curve || [];
@@ -119,50 +120,49 @@ function dayCurve(E) {
   let grid = '';
   for (let h = 6; h <= 20; h += 2) grid += `<line x1="${X(base + h * 3600)}" y1="20" x2="${X(base + h * 3600)}" y2="${H - 40}" stroke="rgba(92,225,255,.08)"/><text x="${X(base + h * 3600)}" y="${H - 14}" fill="#7d97b2" font-family="Orb" font-size="14" text-anchor="middle">${h}H</text>`;
   for (let k = 1; k <= 4; k++) { const v = mx * k / 4; grid += `<line x1="40" y1="${Y(v)}" x2="${W - 20}" y2="${Y(v)}" stroke="rgba(92,225,255,.08)"/><text x="30" y="${Y(v) + 5}" fill="#7d97b2" font-family="Raj" font-size="18" text-anchor="end">${vir(v, 1)}</text>`; }
-  if (!pts.length) { svg.innerHTML = grid + `<text x="${W / 2}" y="${H / 2}" fill="#7d97b2" font-family="Orb" font-size="18" text-anchor="middle">SEM DADO DE HOJE</text>`; return; }
+  if (!pts.length) { svg.innerHTML = grid + `<text x="${W / 2}" y="${H / 2}" fill="#7d97b2" font-family="Orb" font-size="18" text-anchor="middle">${TX('SEM DADO DE HOJE', 'NO DATA TODAY')}</text>`; return; }
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join(' ');
   const area = line + ` L${X(pts[pts.length - 1][0])} ${H - 40} L${X(pts[0][0])} ${H - 40} Z`;
   const pk = pts.reduce((a, b) => b[1] > a[1] ? b : a), last = pts[pts.length - 1];
-  const hm = t => new Date(t * 1000).toLocaleTimeString('pt-BR', {timeZone: TZ, hour: '2-digit', minute: '2-digit'});
+  const hm = t => new Date(t * 1000).toLocaleTimeString(LOC, {timeZone: TZ, hour: '2-digit', minute: '2-digit'});
   svg.innerHTML = `<defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,200,80,.55)"/><stop offset="1" stop-color="rgba(255,200,80,0)"/></linearGradient>
       <clipPath id="rv"><rect x="0" y="0" width="0" height="${H}"><animate attributeName="width" from="0" to="${W}" dur="2.2s" fill="freeze" calcMode="spline" keySplines=".2 .8 .2 1" keyTimes="0;1"/></rect></clipPath></defs>
     ${grid}<g clip-path="url(#rv)"><path d="${area}" fill="url(#ag)"/><path d="${line}" fill="none" stroke="#ffc850" stroke-width="3.5" stroke-linejoin="round" style="filter: drop-shadow(0 0 6px #ffc850)"/>
     <line x1="${X(pk[0])}" y1="${Y(pk[1])}" x2="${X(pk[0])}" y2="${H - 40}" stroke="rgba(255,200,80,.4)" stroke-dasharray="4 6"/>
-    <text x="${X(pk[0])}" y="${Y(pk[1]) - 14}" fill="#ffc850" font-family="Raj" font-weight="700" font-size="24" text-anchor="middle">pico ${vir(pk[1], 2)} kW · ${hm(pk[0])}</text></g>
+    <text x="${X(pk[0])}" y="${Y(pk[1]) - 14}" fill="#ffc850" font-family="Raj" font-weight="700" font-size="24" text-anchor="middle">${TX('pico', 'peak')} ${vir(pk[1], 2)} kW · ${hm(pk[0])}</text></g>
     <circle class="nowdot" cx="${X(last[0])}" cy="${Y(last[1])}" r="7" fill="#5ce1ff"/><circle cx="${X(last[0])}" cy="${Y(last[1])}" r="6" fill="#5ce1ff"/>`;
-  $('pk').innerHTML = `pico de hoje <b style="color:#ffc850">${vir(pk[1], 2)} kW</b> às ${hm(pk[0])}`;
+  $('pk').innerHTML = `${TX('pico de hoje', 'peak today')} <b style="color:#ffc850">${vir(pk[1], 2)} kW</b> ${TX('às', 'at')} ${hm(pk[0])}`;
 }
 function week(E) {
   const svg = $('ws'), W = 900, H = 250, ds = E.days || [];
-  if (!ds.length) { svg.innerHTML = '<text x="450" y="120" fill="#7d97b2" font-family="Orb" font-size="18" text-anchor="middle">SEM HISTÓRICO</text>'; return; }
+  if (!ds.length) { svg.innerHTML = '<text x="450" y="120" fill="#7d97b2" font-family="Orb" font-size="18" text-anchor="middle">' + TX('SEM HISTÓRICO', 'NO HISTORY') + '</text>'; return; }
   const mx = Math.max(...ds.map(d => d[1]), 1), bw = (W - 40) / ds.length, hoje = new Date().toLocaleDateString('sv-SE', {timeZone: TZ});
-  const DS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
   const med = ds.reduce((a, d) => a + d[1], 0) / ds.length, ym = H - 50 - med / mx * (H - 100);
   svg.innerHTML = `<defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ce1ff"/><stop offset="1" stop-color="#1b4a6e"/></linearGradient>
       <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd77a"/><stop offset="1" stop-color="#b07a10"/></linearGradient></defs>`
     + ds.map(([d, v], i) => { const h = Math.max(4, v / mx * (H - 100)), x = 20 + i * bw + 14, y = H - 50 - h, eh = d === hoje;
       return `<rect class="wbar" style="animation-delay:${i * 90}ms" x="${x}" y="${y}" width="${bw - 28}" height="${h}" rx="8" fill="url(#${eh ? 'bg2' : 'bg1'})" opacity="${eh ? 1 : .8}"/>
         <text x="${x + (bw - 28) / 2}" y="${y - 10}" fill="${eh ? '#ffc850' : '#e6f8ff'}" font-family="Raj" font-weight="700" font-size="26" text-anchor="middle">${vir(v, 1)}</text>
-        <text x="${x + (bw - 28) / 2}" y="${H - 20}" fill="${eh ? '#ffc850' : '#7d97b2'}" font-family="Orb" font-size="14" text-anchor="middle">${eh ? 'HOJE' : DS[new Date(d + 'T12:00').getDay()]}</text>`; }).join('')
-    + `<line x1="20" y1="${ym}" x2="${W - 20}" y2="${ym}" stroke="rgba(255,255,255,.35)" stroke-dasharray="6 8"/><text x="${W - 20}" y="18" fill="#a9c9e2" font-family="Raj" font-size="22" text-anchor="end">média ${vir(med, 1)} kWh/dia  ┄</text>`;
+        <text x="${x + (bw - 28) / 2}" y="${H - 20}" fill="${eh ? '#ffc850' : '#7d97b2'}" font-family="Orb" font-size="14" text-anchor="middle">${eh ? TX('HOJE', 'TODAY') : DAY(new Date(d + 'T12:00').getDay())}</text>`; }).join('')
+    + `<line x1="20" y1="${ym}" x2="${W - 20}" y2="${ym}" stroke="rgba(255,255,255,.35)" stroke-dasharray="6 8"/><text x="${W - 20}" y="18" fill="#a9c9e2" font-family="Raj" font-size="22" text-anchor="end">${TX('média', 'average')} ${vir(med, 1)} kWh/${TX('dia', 'day')}  ┄</text>`;
 }
 function skippy(E) {
   const ds = E.days || [], med = ds.length ? ds.reduce((a, d) => a + d[1], 0) / ds.length : 0, hr = +new Date().toLocaleString('en-GB', {timeZone: TZ, hour: '2-digit', hour12: false});
   let f;
-  if (E.now != null && E.now >= 3) f = `${vir(E.now)} kW entrando agora. O sol trabalha, a CEEE chora, eu supervisiono.`;
-  else if (E.today != null && med && E.today > med * 1.3) f = `${vir(E.today)} kWh hoje, acima da média da semana (${vir(med)}). Dia de rei solar.`;
-  else if (E.today != null && med && hr >= 16 && E.today < med * .6) f = `Só ${vir(E.today)} kWh hoje contra ${vir(med)} de média. O céu boicotou o telhado.`;
-  else if (E.now != null && E.now < .05) f = `Painel dormindo. Hoje ele rendeu ${vir(E.today)} kWh. Daqui pra frente quem paga é a tomada.`;
-  else f = `Média da semana: ${vir(med)} kWh por dia. Eu calculo, tu economiza. Parceria justa.`;
+  if (E.now != null && E.now >= 3) f = TX(`${vir(E.now)} kW entrando agora. O sol trabalha, a CEEE chora, eu supervisiono.`, `${vir(E.now)} kW coming in right now. The sun works, the power company weeps, I supervise.`);
+  else if (E.today != null && med && E.today > med * 1.3) f = TX(`${vir(E.today)} kWh hoje, acima da média da semana (${vir(med)}). Dia de rei solar.`, `${vir(E.today)} kWh today, above this week's average (${vir(med)}). A sun king's day.`);
+  else if (E.today != null && med && hr >= 16 && E.today < med * .6) f = TX(`Só ${vir(E.today)} kWh hoje contra ${vir(med)} de média. O céu boicotou o telhado.`, `Only ${vir(E.today)} kWh today against an average of ${vir(med)}. The sky boycotted the roof.`);
+  else if (E.now != null && E.now < .05) f = TX(`Painel dormindo. Hoje ele rendeu ${vir(E.today)} kWh. Daqui pra frente quem paga é a tomada.`, `Panels asleep. They made ${vir(E.today)} kWh today. From here on, you pay.`);
+  else f = TX(`Média da semana: ${vir(med)} kWh por dia. Eu calculo, tu economiza. Parceria justa.`, `This week's average: ${vir(med)} kWh a day. I calculate, you save. Fair partnership.`);
   $('sayt').textContent = f;
 }
 async function load() {
-  let E; try { E = await (await fetch('/api/energia', {cache: 'no-store'})).json(); } catch (e) { $('sayt').textContent = 'Sem contato com o servidor. O sol continua lá, eu acho.'; return; }
+  let E; try { E = await (await fetch('/api/energia', {cache: 'no-store'})).json(); } catch (e) { $('sayt').textContent = TX('Sem contato com o servidor. O sol continua lá, eu acho.', 'No contact with the server. The sun is still there, I think.'); return; }
   reactor(E);
   if (!load.once) { dayCurve(E); week(E); load.once = true; }
-  const cyc = E.cycle, ds = E.cycle_start ? E.cycle_start.slice(8, 10) + '/' + E.cycle_start.slice(5, 7) : '';
-  $('sum').innerHTML = `<div class="st gold"><i>HOJE</i><b>${vir(E.today)}<small>kWh</small></b></div><div class="st"><i>MÊS</i><b>${vir(E.month, 0)}<small>kWh</small></b></div>`
-    + `<div class="st ${cyc >= 0 ? 'gold' : 'red'}"><i>SALDO DESDE ${ds || 'LEITURA'}</i><b>${cyc == null ? '--' : (cyc >= 0 ? '+' : '−') + vir(Math.abs(cyc), 0)}<small>kWh</small></b></div>`;
+  const cyc = E.cycle, ds = E.cycle_start ? TX(E.cycle_start.slice(8, 10) + '/' + E.cycle_start.slice(5, 7), E.cycle_start.slice(5, 7) + '/' + E.cycle_start.slice(8, 10)) : '';
+  $('sum').innerHTML = `<div class="st gold"><i>${TX('HOJE', 'TODAY')}</i><b>${vir(E.today)}<small>kWh</small></b></div><div class="st"><i>${TX('MÊS', 'MONTH')}</i><b>${vir(E.month, 0)}<small>kWh</small></b></div>`
+    + `<div class="st ${cyc >= 0 ? 'gold' : 'red'}"><i>${TX('SALDO DESDE', 'BALANCE SINCE')} ${ds || TX('LEITURA', 'READING')}</i><b>${cyc == null ? '--' : (cyc >= 0 ? '+' : '−') + vir(Math.abs(cyc), 0)}<small>kWh</small></b></div>`;
   skippy(E);
 }
 load(); setInterval(load, 30000);

@@ -186,15 +186,15 @@ def ctx():
 NODES = {d['ip']: d['room'] for d in HOUSE.get('devices', [])}   # quem pede define o cômodo das frases
 DEVS = {d['room']: d for d in HOUSE.get('devices', [])}
 
-def quip(where, node=None):
+def quip(where, node=None, lang='pt'):
     try:   # teste de layout: echo "frase" > data/force_quip.txt (apagar depois)
         t = open('/data/force_quip.txt').read().strip()
         if t: return {'text': t, 'mood': 'normal', 'where': where}
     except OSError:
         pass
     c = ctx()
-    if not c: return {'text': 'Sem contato com a casa. Ou ela me ignora, ou o Home Assistant caiu.', 'mood': 'alerta', 'where': where}
-    return quips.pick(c, where, node)
+    if not c: return {'text': 'No contact with the house. Either it is ignoring me, or Home Assistant is down.' if lang == 'en' else 'Sem contato com a casa. Ou ela me ignora, ou o Home Assistant caiu.', 'mood': 'alerta', 'where': where}
+    return quips.pick(c, where, node, lang)
 
 def circle_poster(u, d):
     """Pôster recortado em círculo (o lado curto do pôster vira o diâmetro)."""
@@ -780,6 +780,8 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(jf.trailer(q.get('key', [''])[0], hub.YT_COOKIES)).encode(); ct = 'application/json'
         elif p == '/casa':
             body = open(APPD + '/casa.html', encoding='utf-8').read().encode(); ct = 'text/html; charset=utf-8'
+        elif p == '/i18n.js':   # idioma das telas fora da Central + nomes da casa em inglês (house.json → names_en)
+            body = open(APPD + '/i18n.js', encoding='utf-8').read().replace('/*__NAMES__*/{}', json.dumps(HOUSE.get('names_en') or {}, ensure_ascii=False)).encode(); ct = 'text/javascript; charset=utf-8'
         elif p == '/api/casa':
             body = json.dumps(casa_data(), ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/pausa':   # painel geek por cima do player pausado (Pausa.java no Shield)
@@ -791,7 +793,7 @@ class Handler(BaseHTTPRequestHandler):
                 if q.get('leve'):   # o Shield pergunta a cada 1,5 s com o Jellyfin na frente: só o estado, sem montar o painel
                     ss = [x for x in jf.sessions() if x.get('NowPlayingItem') and (x.get('RemoteEndPoint') or '').split(':')[0] == ip]
                     v = {'p': bool(ss and (ss[0].get('PlayState') or {}).get('IsPaused'))}
-                else: v = jf.pausa(ip)
+                else: v = jf.pausa(ip, q.get('lang', ['pt'])[0])
             except Exception as e: v = {'ok': False, 'erro': type(e).__name__}
             body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/dream':
@@ -821,7 +823,7 @@ class Handler(BaseHTTPRequestHandler):
         elif p == '/api/quip':
             q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
             node = q.get('node', [None])[0] or NODES.get(self.client_address[0])
-            body = json.dumps(quip(q.get('where', ['ponte'])[0], node), ensure_ascii=False).encode(); ct = 'application/json'
+            body = json.dumps(quip(q.get('where', ['ponte'])[0], node, q.get('lang', ['pt'])[0]), ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/api/lights':
             body = json.dumps(lights_state()).encode(); ct = 'application/json'
         else:

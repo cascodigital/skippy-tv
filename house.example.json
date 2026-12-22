@@ -138,5 +138,12 @@
         "entity": "<sensor.tv_power_w>"
       }
     ]
+  },
+  "names_en": {
+    "Sala": "Living room",
+    "Quarto": "Bedroom",
+    "Cozinha": "Kitchen",
+    "Rua": "Outside",
+    "Pátio": "Yard"
   }
 }

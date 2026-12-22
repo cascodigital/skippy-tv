@@ -384,6 +384,8 @@ SERVER_LABEL = os.environ.get('SERVER_LABEL', 'servidor')
 DISK_LABELS = json.loads(os.environ.get('DISK_LABELS') or '{}')
 _LANG = {'por': 'Português', 'eng': 'Inglês', 'spa': 'Espanhol', 'jpn': 'Japonês', 'fra': 'Francês', 'deu': 'Alemão',
          'ita': 'Italiano', 'kor': 'Coreano', 'zho': 'Chinês', 'rus': 'Russo', 'und': '?'}
+_LANG_EN = {'por': 'Portuguese', 'eng': 'English', 'spa': 'Spanish', 'jpn': 'Japanese', 'fra': 'French', 'deu': 'German',
+            'ita': 'Italian', 'kor': 'Korean', 'zho': 'Chinese', 'rus': 'Russian', 'und': '?'}
 _VC = {'hevc': 'HEVC (H.265)', 'h264': 'AVC (H.264)', 'av1': 'AV1', 'vp9': 'VP9', 'mpeg2video': 'MPEG-2', 'vc1': 'VC-1'}
 _AC = {'eac3': 'Dolby Digital Plus', 'ac3': 'Dolby Digital', 'truehd': 'Dolby TrueHD', 'dts': 'DTS', 'aac': 'AAC',
        'flac': 'FLAC', 'opus': 'Opus', 'mp3': 'MP3', 'pcm_s16le': 'PCM', 'pcm_s24le': 'PCM 24-bit'}
@@ -408,25 +410,27 @@ _FATOS = {}
 
 
 def _fatos(m):
-    """Frases sobre O QUE está passando (não sobre o arquivo), da própria biblioteca. Cache por item."""
+    """Frases sobre O QUE está passando (não sobre o arquivo), da própria biblioteca. Pares (português, inglês), em cache por item."""
     k = m.get('Id')
     if k in _FATOS: return _FATOS[k]
     out, U = [], uid()
     ep = m.get('Type') == 'Episode'
     base = (call(f'/Users/{U}/Items/{m["SeriesId"]}', Fields='Taglines,Studios,People,Genres') or {}) if ep and m.get('SeriesId') else m
     tag = (m.get('Taglines') or base.get('Taglines') or [None])[0]
-    if tag: out.append(f'“{tag}”')
+    if tag: out.append((f'“{tag}”',) * 2)
     try:
         if ep:
             eps = (call(f'/Shows/{m["SeriesId"]}/Episodes', userId=U, seasonId=m.get('SeasonId'), Fields='UserData') or {}).get('Items') or []
             i = m.get('IndexNumber')
             if i:   # episódio visto sai do disco: só dá pra contar o que ainda tem pela frente
                 resta = sum(1 for e in eps if (e.get('IndexNumber') or 0) > i)
-                out.append(f'Episódio {i} da temporada {m.get("ParentIndexNumber")}. '
-                           + (f'Tem mais {resta} esperando depois deste.' if resta else 'Depois deste, acabou o que tem no disco.'))
+                out.append((f'Episódio {i} da temporada {m.get("ParentIndexNumber")}. '
+                            + (f'Tem mais {resta} esperando depois deste.' if resta else 'Depois deste, acabou o que tem no disco.'),
+                            f'Season {m.get("ParentIndexNumber")}, episode {i}. '
+                            + (f'{resta} more waiting after this one.' if resta else 'After this one, there is nothing left on the disk.')))
     except Exception: pass
     st = [x['Name'] for x in (base.get('Studios') or m.get('Studios') or [])][:2]
-    if st: out.append(('Produção ' if not ep else 'Série original ') + ' / '.join(st) + '.')
+    if st: out.append((('Produção ' if not ep else 'Série original ') + ' / '.join(st) + '.', ('Produced by ' if not ep else 'Original series: ') + ' / '.join(st) + '.'))
     gente = (m.get('People') or []) + [p for p in (base.get('People') or []) if p not in (m.get('People') or [])]
     dire = [p for p in gente if p.get('Type') == 'Director'][:1]
     atores = [p for p in gente if p.get('Type') in ('Actor', 'GuestStar')][:8]
@@ -438,21 +442,25 @@ def _fatos(m):
             r = [x for x in r if x.get('Id') not in aqui]
             if not r: continue
             nomes = ', '.join(x['Name'] for x in r[:2])
-            if p.get('Type') == 'Director': out.append(f'{p["Name"]}, que dirigiu este, também tem {nomes} na sua biblioteca.')
+            nen = ', '.join((meta(x).get('en') or {}).get('title') or x['Name'] for x in r[:2])
+            if p.get('Type') == 'Director': out.append((f'{p["Name"]}, que dirigiu este, também tem {nomes} na sua biblioteca.',
+                                                            f'{p["Name"]}, who directed this, also has {nen} in your library.'))
             else:
-                papel = f' (aqui, {p["Role"]})' if p.get('Role') else ''
-                out.append(f'{p["Name"]}{papel} também está em {nomes}, na biblioteca.')
+                papel, role = (f' (aqui, {p["Role"]})', f' ({p["Role"]} here)') if p.get('Role') else ('', '')
+                out.append((f'{p["Name"]}{papel} também está em {nomes}, na biblioteca.', f'{p["Name"]}{role} is also in {nen}, in your library.'))
             if len(out) >= 6: break
         except Exception: pass
     nota = base.get('CommunityRating') or m.get('CommunityRating')
     crit = base.get('CriticRating') or m.get('CriticRating')
-    if crit: out.append(f'Crítica: {crit}% no Rotten Tomatoes' + (f'; público: {nota:.1f}/10.' if nota else '.'))
+    if crit: out.append((f'Crítica: {crit}% no Rotten Tomatoes' + (f'; público: {nota:.1f}/10.' if nota else '.'),
+                         f'Critics: {crit}% on Rotten Tomatoes' + (f'; audience: {nota:.1f}/10.' if nota else '.')))
     _FATOS[k] = out
     if len(_FATOS) > 200: _FATOS.pop(next(iter(_FATOS)))
     return out
 
 
-def pausa(ip):
+def pausa(ip, lang='pt'):
+    L = _LANG_EN if lang == 'en' else _LANG
     s = next((s for s in sessions() if s.get('NowPlayingItem') and (s.get('RemoteEndPoint') or '').split(':')[0] == ip), None)
     if not s: return {'ok': False}
     n, ps, ti = s['NowPlayingItem'], s.get('PlayState') or {}, s.get('TranscodingInfo') or {}
@@ -479,10 +487,10 @@ def pausa(ip):
              'kbps': round((v.get('BitRate') or 0) / 1000) or None, 'entrelacado': v.get('IsInterlaced')}
     audio = {'codec': _AC.get(a.get('Codec'), (a.get('Codec') or '').upper()), 'perfil': a.get('Profile'),
              'canais': a.get('ChannelLayout') or a.get('Channels'), 'hz': a.get('SampleRate'), 'bits': a.get('BitDepth'),
-             'kbps': round((a.get('BitRate') or 0) / 1000) or None, 'idioma': _LANG.get(a.get('Language'), a.get('Language') or ''),
+             'kbps': round((a.get('BitRate') or 0) / 1000) or None, 'idioma': L.get(a.get('Language'), a.get('Language') or ''),
              'titulo': a.get('Title') or '', 'atmos': 'atmos' in ((a.get('Profile') or '') + (a.get('DisplayTitle') or '')).lower(),
              'faixas': sum(1 for x in st if x.get('Type') == 'Audio')}
-    legenda = {'ativa': bool(sub), 'idioma': _LANG.get((sub or {}).get('Language'), (sub or {}).get('Language') or ''),
+    legenda = {'ativa': bool(sub), 'idioma': L.get((sub or {}).get('Language'), (sub or {}).get('Language') or ''),
                'formato': ((sub or {}).get('Codec') or '').upper(), 'externa': (sub or {}).get('IsExternal'),
                'forcada': (sub or {}).get('IsForced'), 'sdh': (sub or {}).get('IsHearingImpaired') or 'sdh' in ((sub or {}).get('DisplayTitle') or '').lower(),
                'faixas': sum(1 for x in st if x.get('Type') == 'Subtitle')}
@@ -509,5 +517,5 @@ def pausa(ip):
         'metodo': ps.get('PlayMethod'), 'transcode': trans,
         'cliente': {'app': f"{s.get('Client', '')} {s.get('ApplicationVersion', '')}".strip(), 'aparelho': s.get('DeviceName'), 'ip': ip},
         'servidor': _glances(),
-        'fatos': _fatos(m),
+        'fatos': [f[lang == 'en'] for f in _fatos(m)],
     }

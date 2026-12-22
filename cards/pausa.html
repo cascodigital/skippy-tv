@@ -37,10 +37,11 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 #leg { left: 0; } #fil { left: 579px; } #srv { left: 1158px; }
 #arq { position: absolute; left: 28px; top: 486px; width: 1720px; font-size: 16px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #arq b { font-family: Orb; font-size: 11px; letter-spacing: 3px; color: var(--cyan); font-weight: 500; margin-right: 10px; }
-</style></head>
+</style><script src="/i18n.js"></script>
+</head>
 <body>
 <div id="faixa">
-  <div id="cab"><div class="brand"><i></i>SKIPPY // TELEMETRIA</div><div class="pz" id="pz"></div></div>
+  <div id="cab"><div class="brand"><i></i>SKIPPY // <span data-en="TELEMETRY">TELEMETRIA</span></div><div class="pz" id="pz"></div></div>
   <div id="diag"></div>
   <div id="grid">
     <div class="box" id="vid"></div><div class="box" id="aud"></div><div class="box" id="rep"></div>
@@ -53,14 +54,14 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const hms = s => { s = Math.max(0, s | 0); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = s % 60;
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
-const n = (v, d = 0) => v == null ? '' : Number(v).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const n = (v, d = 0) => v == null ? '' : Number(v).toLocaleString(LOC, {minimumFractionDigits: d, maximumFractionDigits: d});
 const mbps = k => k ? (k >= 1000 ? n(k / 1000, 1) + ' Mb/s' : n(k) + ' kb/s') : '—';
 const gb = b => b ? (b >= 1e9 ? n(b / 1e9, 2) + ' GB' : n(b / 1e6) + ' MB') : '—';
 const row = (k, v) => v === '' || v == null || v === false ? '' : `<div class="r"><span class="k">${k}</span><span class="v">${v}</span></div>`;
 const tag = (t, c = 'cy') => `<span class="tag ${c}">${esc(t)}</span>`;
 const hdrNome = h => ({DOVI: 'Dolby Vision', DOVIWithHDR10: 'Dolby Vision + HDR10', DOVIWithHDR10Plus: 'Dolby Vision + HDR10+', DOVIWithSDR: 'Dolby Vision',
   DOVIWithHLG: 'Dolby Vision + HLG', HDR10Plus: 'HDR10+', HDR10: 'HDR10', HLG: 'HLG'})[h] || h;
-const srv = d => (d.servidor && d.servidor.nome) || 'servidor';
+const srv = d => (d.servidor && d.servidor.nome) || TX('servidor', 'server');
 const Q = new URLSearchParams(location.search);
 const T0 = Date.now();
 
@@ -71,11 +72,16 @@ function disp() {
 }
 const casada = (tv, fps) => { const r = tv.hz / fps; return Math.abs(r - Math.round(r)) < 0.004; };
 
-const MOTIVO = {VideoRangeTypeNotSupported: 'o app não aceita esse tipo de HDR', ContainerNotSupported: 'o app não aceita o container',
+const MOTIVO = PT ? {VideoRangeTypeNotSupported: 'o app não aceita esse tipo de HDR', ContainerNotSupported: 'o app não aceita o container',
   AudioCodecNotSupported: 'o app não aceita esse áudio', VideoCodecNotSupported: 'o app não aceita esse codec de vídeo',
   SubtitleCodecNotSupported: 'legenda precisa ser queimada no vídeo', ContainerBitrateExceedsLimit: 'bitrate acima do limite do app',
   VideoBitrateNotSupported: 'bitrate de vídeo acima do limite', AudioChannelsNotSupported: 'canais de áudio não suportados',
-  DirectPlayError: 'o Direct Play falhou no app', VideoLevelNotSupported: 'nível do codec acima do suportado', VideoProfileNotSupported: 'perfil do codec não suportado'};
+  DirectPlayError: 'o Direct Play falhou no app', VideoLevelNotSupported: 'nível do codec acima do suportado', VideoProfileNotSupported: 'perfil do codec não suportado'}
+  : {VideoRangeTypeNotSupported: 'the app does not take this kind of HDR', ContainerNotSupported: 'the app does not take this container',
+  AudioCodecNotSupported: 'the app does not take this audio', VideoCodecNotSupported: 'the app does not take this video codec',
+  SubtitleCodecNotSupported: 'subtitles must be burned into the picture', ContainerBitrateExceedsLimit: 'bitrate above the app limit',
+  VideoBitrateNotSupported: 'video bitrate above the limit', AudioChannelsNotSupported: 'audio channels not supported',
+  DirectPlayError: 'Direct Play failed in the app', VideoLevelNotSupported: 'codec level above what is supported', VideoProfileNotSupported: 'codec profile not supported'};
 const motivos = t => (t && t.motivos || []).map(m => MOTIVO[m] || m).join(', ');
 // Jellyfin chama de "Transcode" até quando só troca a embalagem (vídeo e áudio copiados): separar o caso caro do barato
 function tipo(d) {
@@ -89,18 +95,19 @@ function tipo(d) {
 // uma frase que traduz os números (o que importa primeiro)
 function diag(d, tv) {   // técnico: só o que for notável, o mais grave primeiro
   const v = d.video, t = d.transcode, s = d.servidor || {}, out = [];
-  const k = tipo(d), why = motivos(t) || 'sem motivo informado';
+  const k = tipo(d), why = motivos(t) || TX('sem motivo informado', 'no reason given');
   const tvHdr = tv && tv.hdr.length ? tv.hdr.join(', ') : '';
   if (k === 'video') {
-    const hw = t && t.hw && t.hw !== 'none' ? 'com ' + t.hw : 'na CPU';
-    out.push(`O ${srv(d)} está recodificando o vídeo ao vivo ${hw} (${why}). Isso pesa: Direct Play sairia de graça.`);
-  } else if (k === 'audio') out.push(`Vídeo intacto; só o áudio vira ${(t.audio || '').toUpperCase()} no caminho (${why}). Leve pro ${srv(d)}.`);
+    const hw = t && t.hw && t.hw !== 'none' ? TX('com ', 'with ') + t.hw : TX('na CPU', 'on the CPU');
+    out.push(TX(`O ${srv(d)} está recodificando o vídeo ao vivo ${hw} (${why}). Isso pesa: Direct Play sairia de graça.`, `${srv(d)} is re-encoding the video live ${hw} (${why}). That is heavy: Direct Play would be free.`));
+  } else if (k === 'audio') out.push(TX(`Vídeo intacto; só o áudio vira ${(t.audio || '').toUpperCase()} no caminho (${why}). Leve pro ${srv(d)}.`, `Video untouched; only the audio becomes ${(t.audio || '').toUpperCase()} on the way (${why}). Light work for ${srv(d)}.`));
   else if (k === 'remux' && /DOVI|HDR10Plus/.test(v.hdr || '') && (t.motivos || []).includes('VideoRangeTypeNotSupported'))
-    out.push(`Arquivo em ${hdrNome(v.hdr)}; a TV só mostra ${tvHdr || 'HDR10'}, então sai em HDR10, que é o máximo dela. Nada é convertido: o ${srv(d)} só troca a embalagem.`);
-  else if (k === 'remux') out.push(`Nada convertido: vídeo e áudio vão intactos, o ${srv(d)} só troca a embalagem pra ${(t.container || 'TS').toUpperCase()} (${why}).`);
+    out.push(TX(`Arquivo em ${hdrNome(v.hdr)}; a TV só mostra ${tvHdr || 'HDR10'}, então sai em HDR10, que é o máximo dela. Nada é convertido: o ${srv(d)} só troca a embalagem.`,
+      `The file is ${hdrNome(v.hdr)}; the TV only shows ${tvHdr || 'HDR10'}, so it goes out as HDR10, the best it can do. Nothing is converted: ${srv(d)} only re-wraps it.`));
+  else if (k === 'remux') out.push(TX(`Nada convertido: vídeo e áudio vão intactos, o ${srv(d)} só troca a embalagem pra ${(t.container || 'TS').toUpperCase()} (${why}).`, `Nothing converted: video and audio go untouched, ${srv(d)} only re-wraps them as ${(t.container || 'TS').toUpperCase()} (${why}).`));
   if (tv && v.fps && !casada(tv, v.fps))
-    out.push(`TV em ${n(tv.hz, 2)} Hz pra ${n(v.fps, 3)} fps: liga "Refresh rate switching" no Jellyfin e acaba o tremido.`);
-  if (s.temp >= 80) out.push(`O ${srv(d)} está a ${s.temp} °C. Alguém está trabalhando demais, e não é o Jellyfin.`);
+    out.push(TX(`TV em ${n(tv.hz, 2)} Hz pra ${n(v.fps, 3)} fps: liga "Refresh rate switching" no Jellyfin e acaba o tremido.`, `TV at ${n(tv.hz, 2)} Hz for ${n(v.fps, 3)} fps: turn on "Refresh rate switching" in Jellyfin and the judder is gone.`));
+  if (s.temp >= 80) out.push(TX(`O ${srv(d)} está a ${s.temp} °C. Alguém está trabalhando demais, e não é o Jellyfin.`, `${srv(d)} is at ${s.temp} °C. Someone is working too hard, and it is not Jellyfin.`));
   return out;
 }
 
@@ -111,47 +118,47 @@ function render(d) {
   if (fi >= FRASES.length) fi = 0;
   $('#diag').textContent = FRASES[fi];
   const hdr = v.hdr && v.hdr !== 'SDR' ? tag(hdrNome(v.hdr), 'warn') : tag('SDR');
-  $('#vid').innerHTML = `<h3>VÍDEO <em>${esc(v.rotulo)}</em></h3>`
-    + row('Formato', `${hdr}${v.bits ? tag(v.bits + '-bit') : ''}`)
-    + row('Codec', esc([v.codec, v.perfil, v.nivel ? 'nível ' + v.nivel : ''].filter(Boolean).join(' · ')))
-    + row('Resolução', esc([v.res, v.aspecto].filter(Boolean).join(' · ')))
-    + row('Quadros', v.fps ? n(v.fps, 3) + ' fps' + (v.entrelacado ? ' (entrelaçado)' : '') : '')
+  $('#vid').innerHTML = `<h3>${TX('VÍDEO', 'VIDEO')} <em>${esc(v.rotulo)}</em></h3>`
+    + row(TX('Formato', 'Format'), `${hdr}${v.bits ? tag(v.bits + '-bit') : ''}`)
+    + row('Codec', esc([v.codec, v.perfil, v.nivel ? TX('nível ', 'level ') + v.nivel : ''].filter(Boolean).join(' · ')))
+    + row(TX('Resolução', 'Resolution'), esc([v.res, v.aspecto].filter(Boolean).join(' · ')))
+    + row(TX('Quadros', 'Frames'), v.fps ? n(v.fps, 3) + ' fps' + (v.entrelacado ? TX(' (entrelaçado)', ' (interlaced)') : '') : '')
     + row('Bitrate', mbps(v.kbps))
-    + row('Cor', esc([v.pixel, v.cor].filter(Boolean).join(' · ')));
+    + row(TX('Cor', 'Color'), esc([v.pixel, v.cor].filter(Boolean).join(' · ')));
 
-  $('#aud').innerHTML = `<h3>ÁUDIO <em>${esc(a.canais || '')}</em></h3>`
+  $('#aud').innerHTML = `<h3>${TX('ÁUDIO', 'AUDIO')} <em>${esc(a.canais || '')}</em></h3>`
     + row('Codec', esc(a.codec) + (a.atmos ? ' ' + tag('ATMOS', 'warn') : ''))
-    + row('Perfil', esc(a.perfil && !a.atmos ? a.perfil : ''))
-    + row('Idioma', esc(a.idioma))
-    + row('Amostragem', a.hz ? n(a.hz / 1000, a.hz % 1000 ? 1 : 0) + ' kHz' + (a.bits ? ' · ' + a.bits + '-bit' : '') : '')
+    + row(TX('Perfil', 'Profile'), esc(a.perfil && !a.atmos ? a.perfil : ''))
+    + row(TX('Idioma', 'Language'), esc(a.idioma))
+    + row(TX('Amostragem', 'Sampling'), a.hz ? n(a.hz / 1000, a.hz % 1000 ? 1 : 0) + ' kHz' + (a.bits ? ' · ' + a.bits + '-bit' : '') : '')
     + row('Bitrate', mbps(a.kbps))
-    + row('Faixas', a.faixas > 1 ? a.faixas + ' no arquivo' : '1');
+    + row(TX('Faixas', 'Tracks'), a.faixas > 1 ? a.faixas + TX(' no arquivo', ' in the file') : '1');
 
   const k = tipo(d);
-  const met = {direto: tag('DIRECT PLAY', 'ok'), stream: tag('DIRECT STREAM', 'ok'), remux: tag('REMUX', 'ok') + tag('SEM CONVERSÃO'),
-               audio: tag('ÁUDIO CONVERTIDO', 'warn'), video: tag('VÍDEO RECODIFICADO', 'bad')}[k];
-  $('#rep').innerHTML = `<h3>REPRODUÇÃO</h3>`
-    + row('Método', met)
-    + (t ? row('Fluxo', esc(`vídeo ${t.direto_video ? 'copiado' : '→ ' + (t.video || '?') + (t.hw && t.hw !== 'none' ? ' (' + t.hw + ')' : ' (CPU)')} · áudio ${t.direto_audio ? 'copiado' : '→ ' + (t.audio || '?')} · ${(t.container || '').toUpperCase()}`))
-        + row('Motivo', esc(motivos(t))) : '')
-    + row('Saída na TV', tv ? `${tv.w}×${tv.h} @ ${n(tv.hz, 3)} Hz` : '')
-    + row('Quadros/TV', tv && v.fps ? (casada(tv, v.fps) ? tag('TAXA CASADA', 'ok') : tag('SEM CASAR', 'warn')) : '')
-    + row('TV aceita', tv && tv.hdr.length ? esc(tv.hdr.join(' · ')) : '')
+  const met = {direto: tag('DIRECT PLAY', 'ok'), stream: tag('DIRECT STREAM', 'ok'), remux: tag('REMUX', 'ok') + tag(TX('SEM CONVERSÃO', 'NO CONVERSION')),
+               audio: tag(TX('ÁUDIO CONVERTIDO', 'AUDIO CONVERTED'), 'warn'), video: tag(TX('VÍDEO RECODIFICADO', 'VIDEO RE-ENCODED'), 'bad')}[k];
+  $('#rep').innerHTML = `<h3>${TX('REPRODUÇÃO', 'PLAYBACK')}</h3>`
+    + row(TX('Método', 'Method'), met)
+    + (t ? row(TX('Fluxo', 'Streams'), esc(`${TX('vídeo', 'video')} ${t.direto_video ? TX('copiado', 'copied') : '→ ' + (t.video || '?') + (t.hw && t.hw !== 'none' ? ' (' + t.hw + ')' : ' (CPU)')} · ${TX('áudio', 'audio')} ${t.direto_audio ? TX('copiado', 'copied') : '→ ' + (t.audio || '?')} · ${(t.container || '').toUpperCase()}`))
+        + row(TX('Motivo', 'Reason'), esc(motivos(t))) : '')
+    + row(TX('Saída na TV', 'TV output'), tv ? `${tv.w}×${tv.h} @ ${n(tv.hz, 3)} Hz` : '')
+    + row(TX('Quadros/TV', 'Frames/TV'), tv && v.fps ? (casada(tv, v.fps) ? tag(TX('TAXA CASADA', 'RATE MATCHED'), 'ok') : tag(TX('SEM CASAR', 'NOT MATCHED'), 'warn')) : '')
+    + row(TX('TV aceita', 'TV accepts'), tv && tv.hdr.length ? esc(tv.hdr.join(' · ')) : '')
     + (t ? '' : row('App', esc(d.cliente.app)));
 
-  $('#leg').innerHTML = `<h3>LEGENDA <em>${l.faixas ? l.faixas + ' faixas' : ''}</em></h3>`
-    + (l.ativa ? row('Ativa', esc(l.idioma) + (l.sdh ? ' ' + tag('SDH') : '') + (l.forcada ? ' ' + tag('FORÇADA', 'warn') : ''))
-        + row('Formato', esc(l.formato) + (l.externa ? ' · arquivo externo' : ' · embutida'))
-      : row('Ativa', 'desligada'));
+  $('#leg').innerHTML = `<h3>${TX('LEGENDA', 'SUBTITLES')} <em>${l.faixas ? l.faixas + TX(' faixas', ' tracks') : ''}</em></h3>`
+    + (l.ativa ? row(TX('Ativa', 'Active'), esc(l.idioma) + (l.sdh ? ' ' + tag('SDH') : '') + (l.forcada ? ' ' + tag(TX('FORÇADA', 'FORCED'), 'warn') : ''))
+        + row(TX('Formato', 'Format'), esc(l.formato) + (l.externa ? TX(' · arquivo externo', ' · external file') : TX(' · embutida', ' · embedded')))
+      : row(TX('Ativa', 'Active'), TX('desligada', 'off')));
 
-  $('#fil').innerHTML = `<h3>ARQUIVO <em>${esc(f.container)}</em></h3>`
-    + row('Tamanho', gb(f.bytes)) + row('Bitrate total', mbps(f.kbps)) + row('Disco', esc(f.disco));
+  $('#fil').innerHTML = `<h3>${TX('ARQUIVO', 'FILE')} <em>${esc(f.container)}</em></h3>`
+    + row(TX('Tamanho', 'Size'), gb(f.bytes)) + row(TX('Bitrate total', 'Total bitrate'), mbps(f.kbps)) + row(TX('Disco', 'Disk'), esc(NM(f.disco)));
 
   const s = d.servidor || {};
   $('#srv').innerHTML = `<h3>${esc(srv(d).toUpperCase())}</h3>`
-    + row('CPU', s.cpu != null ? s.cpu + '%' + (s.load != null ? ' · carga ' + Math.round(s.load) + '%' : '') : '—')
-    + row('Memória', s.mem != null ? s.mem + '%' : '')
-    + row('Temperatura', s.temp != null ? `<span style="color:${s.temp >= 75 ? 'var(--red)' : s.temp >= 65 ? 'var(--gold)' : 'var(--green)'}">${s.temp} °C</span>` : '');
+    + row('CPU', s.cpu != null ? s.cpu + '%' + (s.load != null ? TX(' · carga ', ' · load ') + Math.round(s.load) + '%' : '') : '—')
+    + row(TX('Memória', 'Memory'), s.mem != null ? s.mem + '%' : '')
+    + row(TX('Temperatura', 'Temperature'), s.temp != null ? `<span style="color:${s.temp >= 75 ? 'var(--red)' : s.temp >= 65 ? 'var(--gold)' : 'var(--green)'}">${s.temp} °C</span>` : '');
 
   // linha 2 logo abaixo da mais alta da linha 1; caixas de cada linha com a mesma altura
   const L1 = ['#vid', '#aud', '#rep'], L2 = ['#leg', '#fil', '#srv'];
@@ -159,21 +166,21 @@ function render(d) {
   const h1 = Math.max(...L1.map(q => $(q).offsetHeight)), h2 = Math.max(...L2.map(q => $(q).offsetHeight));
   L1.forEach(q => $(q).style.minHeight = h1 + 'px');
   L2.forEach(q => { $(q).style.top = (h1 + 12) + 'px'; $(q).style.minHeight = h2 + 'px'; });
-  $('#arq').innerHTML = `<b>ARQUIVO</b>${esc(f.nome)}`;
+  $('#arq').innerHTML = `<b>${TX('ARQUIVO', 'FILE')}</b>${esc(f.nome)}`;
   relogio();
   $('#faixa').classList.add('on');
 }
 
 let FRASES = [], fi = 0;
-const k0 = d => tipo(d) === 'direto' ? 'Direto da fonte, bit a bit. O servidor nem suou.' : 'Tocando sem recodificar nada.';
+const k0 = d => tipo(d) === 'direto' ? TX('Direto da fonte, bit a bit. O servidor nem suou.', 'Straight from the source, bit for bit. The server did not even sweat.') : TX('Tocando sem recodificar nada.', 'Playing without re-encoding anything.');
 function gira() { if (FRASES.length < 2) return; const e = $('#diag'); e.style.opacity = 0;
   setTimeout(() => { fi = (fi + 1) % FRASES.length; e.textContent = FRASES[fi]; e.style.opacity = 1; }, 350); }
 setInterval(gira, 9000);
-function relogio() { $('#pz').textContent = 'pausado há ' + hms((Date.now() - T0) / 1000); }
+function relogio() { $('#pz').textContent = TX('pausado há ', 'paused for ') + hms((Date.now() - T0) / 1000); }
 
 async function carrega() {
   try {
-    const r = await fetch('/api/hub/pausa' + (Q.get('ip') ? '?ip=' + encodeURIComponent(Q.get('ip')) : ''), {cache: 'no-store'});
+    const r = await fetch('/api/hub/pausa?lang=' + TX('pt', 'en') + (Q.get('ip') ? '&ip=' + encodeURIComponent(Q.get('ip')) : ''), {cache: 'no-store'});
     const d = await r.json();
     if (d.ok) render(d);
   } catch (e) {}

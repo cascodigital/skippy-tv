@@ -97,27 +97,26 @@ body.chuva #bg { filter: hue-rotate(10deg) saturate(.6); }
 .wx .estr { animation: pisca 2.4s ease-in-out infinite; }
 @keyframes pisca { 50% { opacity: .2; } }
 </style>
+<script src="/i18n.js"></script>
 </head>
 <body>
 <div id="bg"></div>
-<div id="top"><h1>TEMPO // PORTO ALEGRE<small id="upd"></small></h1><div id="clk"></div></div>
-<div id="say"><b>SKIPPY //</b><span id="sayt">Consultando a atmosfera…</span></div>
-<div id="now" class="hud"><div class="chip">AGORA // LÁ FORA</div><div class="ic" id="nic"></div>
+<div id="top"><h1><span data-en="WEATHER">TEMPO</span> // PORTO ALEGRE<small id="upd"></small></h1><div id="clk"></div></div>
+<div id="say"><b>SKIPPY //</b><span id="sayt" data-en="Consulting the atmosphere…">Consultando a atmosfera…</span></div>
+<div id="now" class="hud"><div class="chip" data-en="NOW // OUTSIDE">AGORA // LÁ FORA</div><div class="ic" id="nic"></div>
   <div class="t" id="nt">--</div><div class="c" id="nc"></div><div class="sala" id="ns"></div>
   <div class="stats" id="nst"></div></div>
 <div id="rad" class="hud"><div id="map"></div><div class="sweep"></div><span class="casa" id="casa"></span>
-  <div class="chip lab">RADAR DE CHUVA // ÚLTIMA HORA</div><div class="src">RainViewer · Esri</div><div class="rt" id="rt"></div><div class="tl" id="tl"></div></div>
-<div id="h24" class="hud"><div class="chip">PRÓXIMAS 24 HORAS // TEMPERATURA E CHANCE DE CHUVA</div><svg id="hs" width="1700" height="130"></svg></div>
+  <div class="chip lab" data-en="RAIN RADAR // LAST HOUR">RADAR DE CHUVA // ÚLTIMA HORA</div><div class="src">RainViewer · Esri</div><div class="rt" id="rt"></div><div class="tl" id="tl"></div></div>
+<div id="h24" class="hud"><div class="chip" data-en="NEXT 24 HOURS // TEMPERATURE AND CHANCE OF RAIN">PRÓXIMAS 24 HORAS // TEMPERATURA E CHANCE DE CHUVA</div><svg id="hs" width="1700" height="130"></svg></div>
 <div id="days"></div>
 <script>
 const $ = id => document.getElementById(id);
 const TZ = 'America/Sao_Paulo';
-const vir = (x, nd = 0) => x == null || isNaN(x) ? '--' : (+x).toFixed(nd).replace('.', ',');
-const hm = d => new Date(d).toLocaleTimeString('pt-BR', {timeZone: TZ, hour: '2-digit', minute: '2-digit'});
+const vir = (x, nd = 0) => x == null || isNaN(x) ? '--' : dec((+x).toFixed(nd));
+const hm = d => new Date(d).toLocaleTimeString(LOC, {timeZone: TZ, hour: '2-digit', minute: '2-digit'});
 const iso = d => new Date(d).toLocaleDateString('sv-SE', {timeZone: TZ});
-const COND = {rainy: 'CHUVA', pouring: 'TEMPORAL', cloudy: 'NUBLADO', partlycloudy: 'PARCIALMENTE NUBLADO', sunny: 'SOL', 'clear-night': 'CÉU LIMPO',
-  fog: 'NEBLINA', windy: 'VENTO', 'windy-variant': 'VENTO', lightning: 'RAIOS', 'lightning-rainy': 'TEMPESTADE', snowy: 'NEVE', hail: 'GRANIZO'};
-const tick = () => { $('clk').textContent = new Date().toLocaleTimeString('pt-BR', {timeZone: TZ, hour: '2-digit', minute: '2-digit'}); };
+const tick = () => { $('clk').textContent = new Date().toLocaleTimeString(LOC, {timeZone: TZ, hour: '2-digit', minute: '2-digit'}); };
 tick(); setInterval(tick, 5000);
 
 // ícones SVG animados no estilo da ponte (ciano/dourado)
@@ -143,10 +142,10 @@ let CASA = null;   // vem do servidor (house.json → climate.location): coorden
 let radIv = null;
 async function radar(info) {
   clearInterval(radIv);
-  if (!CASA) { $('rt').textContent = 'RADAR SEM LOCALIZAÇÃO (house.json)'; return; }
+  if (!CASA) { $('rt').textContent = TX('RADAR SEM LOCALIZAÇÃO (house.json)', 'RADAR HAS NO LOCATION (house.json)'); return; }
   const box = $('map'), W = 1020, H = 470;
   let meta; try { meta = await (await fetch('https://api.rainviewer.com/public/weather-maps.json', {cache: 'no-store'})).json(); }
-  catch (e) { $('rt').textContent = 'RADAR SEM DADO'; return; }
+  catch (e) { $('rt').textContent = TX('RADAR SEM DADO', 'NO RADAR DATA'); return; }
   const z = 7, n = 2 ** z;
   const gx = (CASA[1] + 180) / 360 * n * 256, gy = (1 - Math.asinh(Math.tan(CASA[0] * Math.PI / 180)) / Math.PI) / 2 * n * 256;
   const x0 = gx - W / 2, y0 = gy - H / 2, tiles = [];
@@ -169,9 +168,9 @@ async function radar(info) {
 
 function h24(hourly, ch) {
   const svg = $('hs'), W = 1700, H = 130, hs = hourly.slice(0, 25);
-  if (!hs.length) { svg.innerHTML = '<text x="0" y="60" fill="#7d97b2" font-family="Orb" font-size="18">SEM PREVISÃO HORÁRIA</text>'; return; }
+  if (!hs.length) { svg.innerHTML = '<text x="0" y="60" fill="#7d97b2" font-family="Orb" font-size="18">' + TX('SEM PREVISÃO HORÁRIA', 'NO HOURLY FORECAST') + '</text>'; return; }
   const ts = hs.map(x => x.temperature), mn = Math.min(...ts) - 1, mx = Math.max(...ts) + 1;
-  const X = i => 20 + i * (W - 40) / (hs.length - 1), Y = t => 18 + (1 - (t - mn) / (mx - mn)) * 62;
+  const X = i => 20 + i * (W - 40) / (hs.length - 1), Y = t => 30 + (1 - (t - mn) / (mx - mn)) * 50;
   // chance de chuva em blocos de 3 h (sensor.chuva_poa): barras atrás da linha
   let bars = '';
   (ch || []).slice(0, 8).forEach((b, i) => { const w = (W - 40) / 8, h = Math.max(2, b.prob_pct * .9);
@@ -183,7 +182,7 @@ function h24(hourly, ch) {
   hs.forEach((x, i) => { if (i % 3) return; const h = new Date(x.datetime).toLocaleTimeString('pt-BR', {timeZone: TZ, hour: '2-digit'});
     lab += `<circle cx="${X(i)}" cy="${Y(x.temperature)}" r="5" fill="#050b14" stroke="#5ce1ff" stroke-width="2.5"/>`
       + `<text x="${X(i)}" y="${Y(x.temperature) - 12}" fill="#e6f8ff" font-family="Raj" font-weight="700" font-size="24" text-anchor="middle">${Math.round(x.temperature)}°</text>`
-      + `<text x="${X(i)}" y="${H + 0}" fill="#7d97b2" font-family="Orb" font-size="13" text-anchor="middle">${i ? h + 'H' : 'AGORA'}</text>`; });
+      + `<text x="${X(i)}" y="${H + 0}" fill="#7d97b2" font-family="Orb" font-size="13" text-anchor="middle">${i ? h + 'H' : TX('AGORA', 'NOW')}</text>`; });
   svg.setAttribute('height', H + 6);
   svg.innerHTML = `<defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(92,225,255,.28)"/><stop offset="1" stop-color="rgba(92,225,255,0)"/></linearGradient>
       <linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset="1" stop-color="#1c4f8f"/></linearGradient></defs>
@@ -193,51 +192,51 @@ function h24(hourly, ch) {
 }
 
 function days(daily, dias) {
-  const DS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'], hoje = iso(Date.now());
+  const hoje = iso(Date.now());
   const ch = {}; (dias || []).forEach(d => ch[d.data] = d);
   $('days').innerHTML = daily.slice(0, 6).map((x, i) => {
     const d = iso(x.datetime), c = ch[d] || {}, p = c.prob_pct, mm = c.mm_mediana;
-    const nome = d === hoje ? 'HOJE' : i === 1 || d === iso(Date.now() + 864e5) ? 'AMANHÃ' : DS[new Date(d + 'T12:00').getDay()];
+    const nome = d === hoje ? TX('HOJE', 'TODAY') : i === 1 || d === iso(Date.now() + 864e5) ? TX('AMANHÃ', 'TOMORROW') : DAY(new Date(d + 'T12:00').getDay());
     return `<div class="day${d === hoje ? ' hoje' : ''}${p >= 60 ? ' molhado' : ''}" style="animation-delay:${i * 90}ms"><h3>${nome}</h3><div class="ic">${icon(x.condition, false)}</div>
       <div class="mx">${Math.round(x.temperature)}°<span class="mn">${x.templow != null ? Math.round(x.templow) + '°' : ''}</span></div>
-      <div class="pr"><span>chuva <b>${p != null ? p + '%' : '--'}</b>${mm ? ' · ' + vir(mm, 1) + ' mm' : ''}</span><div class="bar"><i data-w="${p || 0}"></i></div></div></div>`; }).join('');
+      <div class="pr"><span>${TX('chuva', 'rain')} <b>${p != null ? p + '%' : '--'}</b>${mm ? ' · ' + vir(mm, 1) + ' mm' : ''}</span><div class="bar"><i data-w="${p || 0}"></i></div></div></div>`; }).join('');
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.day .bar i').forEach(e => e.style.width = e.dataset.w + '%')));
 }
 
 function skippy(T) {
-  const DS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const DS = TX(['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
   const dias = (T.chuva.dias || []).slice(1), hoje = (T.chuva.dias || [])[0];
   const molhado = dias.filter(d => d.prob_pct >= 70);
   const nm = d => DS[new Date(d.data + 'T12:00').getDay()];
   const quente = (T.daily || []).find(x => x.temperature >= 33);
   let f;
-  if (hoje && hoje.prob_pct >= 60) f = `Hoje: ${hoje.prob_pct}% de chuva. Guarda-chuva, ou melhor, não sai de casa.`;
-  else if (molhado.length >= 2) f = `${nm(molhado[0])} e ${nm(molhado[1])}: ${molhado[0].prob_pct}% e ${molhado[1].prob_pct}% de chuva. Já separa a maratona.`;
-  else if (molhado.length === 1) f = `${nm(molhado[0])} com ${molhado[0].prob_pct}% de chuva${molhado[0].mm_mediana >= 10 ? ', uns ' + Math.round(molhado[0].mm_mediana) + ' mm' : ''}. Planeja o sofá.`;
-  else if (quente) f = `${Math.round(quente.temperature)}° vindo aí. Eu sou uma lata. Vou derreter primeiro.`;
-  else f = 'Semana sem drama no céu. Raro. Aproveita antes que Porto Alegre mude de ideia.';
+  if (hoje && hoje.prob_pct >= 60) f = TX(`Hoje: ${hoje.prob_pct}% de chuva. Guarda-chuva, ou melhor, não sai de casa.`, `Today: ${hoje.prob_pct}% chance of rain. Take an umbrella. Better yet, stay home.`);
+  else if (molhado.length >= 2) f = TX(`${nm(molhado[0])} e ${nm(molhado[1])}: ${molhado[0].prob_pct}% e ${molhado[1].prob_pct}% de chuva. Já separa a maratona.`, `${nm(molhado[0])} and ${nm(molhado[1])}: ${molhado[0].prob_pct}% and ${molhado[1].prob_pct}% chance of rain. Line up something to binge.`);
+  else if (molhado.length === 1) f = `${nm(molhado[0])}${TX(' com', ':')} ${molhado[0].prob_pct}% ${TX('de chuva', 'chance of rain')}${molhado[0].mm_mediana >= 10 ? TX(', uns ', ', about ') + Math.round(molhado[0].mm_mediana) + ' mm' : ''}. ${TX('Planeja o sofá.', 'Book the couch.')}`;
+  else if (quente) f = `${Math.round(quente.temperature)}° ${TX('vindo aí. Eu sou uma lata. Vou derreter primeiro.', 'on the way. I am a can. I will melt first.')}`;
+  else f = TX('Semana sem drama no céu. Raro. Aproveita antes que Porto Alegre mude de ideia.', 'A week without sky drama. Rare. Enjoy it before Porto Alegre changes its mind.');
   $('sayt').textContent = f.charAt(0).toUpperCase() + f.slice(1);
 }
 
 async function load() {
-  let T; try { T = await (await fetch('/api/tempo', {cache: 'no-store'})).json(); } catch (e) { $('sayt').textContent = 'Sem contato com o servidor do tempo. Olha pela janela, primata.'; return; }
+  let T; try { T = await (await fetch('/api/tempo', {cache: 'no-store'})).json(); } catch (e) { $('sayt').textContent = TX('Sem contato com o servidor do tempo. Olha pela janela, primata.', 'No contact with the weather server. Look out the window, primate.'); return; }
   const a = T.attr || {}, noite = !T.sun_up;
   document.body.classList.toggle('chuva', /rain|pouring|lightning/.test(T.cond || ''));
   $('nic').innerHTML = icon(T.cond === 'sunny' && noite ? 'clear-night' : T.cond, noite);
   $('nt').innerHTML = `${vir(T.t_rua ?? a.temperature, 1)}<sup>°</sup>`;
-  $('nc').textContent = COND[T.cond] || (T.cond || '').toUpperCase();
-  $('ns').innerHTML = `Sala <b>${vir(T.t_sala, 1)}°</b> · ${vir(T.u_sala)}%  &nbsp;·&nbsp; ${T.sun_up ? 'pôr do sol <b>' + hm(T.sunset) + '</b>' : 'nascer do sol <b>' + hm(T.sunrise) + '</b>'}`;
+  $('nc').textContent = CONDS[T.cond] || (T.cond || '').toUpperCase();
+  $('ns').innerHTML = `${TX('Sala', 'Inside')} <b>${vir(T.t_sala, 1)}°</b> · ${vir(T.u_sala)}%  &nbsp;·&nbsp; ${T.sun_up ? TX('pôr do sol', 'sunset') + ' <b>' + hm(T.sunset) + '</b>' : TX('nascer do sol', 'sunrise') + ' <b>' + hm(T.sunrise) + '</b>'}`;
   const st = (k, v, u) => `<div class="st"><i>${k}</i><b>${v}<small>${u || ''}</small></b></div>`;
-  $('nst').innerHTML = st('UMIDADE', vir(T.u_rua ?? a.humidity), '%')
-    + st('VENTO', `<span class="arrow" style="transform:rotate(${(a.wind_bearing || 0) + 180}deg)">↑</span> ${vir(a.wind_speed)}`, 'km/h')
-    + st('ÍNDICE UV', vir(a.uv_index)) + st('NUVENS', vir(a.cloud_coverage), '%');
+  $('nst').innerHTML = st(TX('UMIDADE', 'HUMIDITY'), vir(T.u_rua ?? a.humidity), '%')
+    + st(TX('VENTO', 'WIND'), `<span class="arrow" style="transform:rotate(${(a.wind_bearing || 0) + 180}deg)">↑</span> ${vir(a.wind_speed)}`, 'km/h')
+    + st(TX('ÍNDICE UV', 'UV INDEX'), vir(a.uv_index)) + st(TX('NUVENS', 'CLOUDS'), vir(a.cloud_coverage), '%');
   CASA = T.location || null;
   const hc = (T.chuva.dias || [])[0];
-  radar(hc ? `CHUVA HOJE ${hc.prob_pct}%` : '');
+  radar(hc ? `${TX('CHUVA HOJE', 'RAIN TODAY')} ${hc.prob_pct}%` : '');
   h24(T.hourly || [], T.chuva.proximas_24h_3h);
   days(T.daily || [], T.chuva.dias);
   skippy(T);
-  $('upd').textContent = T.chuva.atualizado ? 'ATUALIZADO ' + hm(T.chuva.atualizado) : '';
+  $('upd').textContent = T.chuva.atualizado ? TX('ATUALIZADO ', 'UPDATED ') + hm(T.chuva.atualizado) : '';
 }
 load(); setInterval(load, 10 * 60 * 1000);
 </script>

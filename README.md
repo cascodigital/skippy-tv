@@ -5,7 +5,7 @@ A sci-fi "starship bridge" home screen for Android TV, Fire TV and Hisense VIDAA
 power, lights, doors and who is using the electricity, all from Home Assistant. Version 3.1 gives every row on the
 Home tab its own shape, adds English next to Portuguese, and makes scrolling smooth.
 
-![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.1.0-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
+![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.1.1-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
 
 ![Skippy Central 3.1 on the NVIDIA Shield](docs/screenshots/demo-3.1.gif)
 
@@ -46,8 +46,8 @@ Skippy Central is **built around Jellyfin and YouTube**. It is not a generic lau
 - **Playback is never done here.** Central is a browser and a launcher; OK opens the item in the Jellyfin,
   YouTube or Globoplay app. Your progress lives in Jellyfin and in your Google account, so it follows you to every
   other device.
-- **Tested on one device**: NVIDIA Shield TV (Android TV 11). Central is in Portuguese and English; the other
-  screens and all of Skippy's lines are in Brazilian Portuguese.
+- **Tested on one device**: NVIDIA Shield TV (Android TV 11). Everything Central opens is in Portuguese and
+  English; the classic home, its cards and the VIDAA pages are in Brazilian Portuguese.
   Pause telemetry is not supported on Fire TV.
 
 Why Jellyfin: it is free and open source, needs no Plex Pass, and its API exposes everything the pause panel
@@ -72,9 +72,13 @@ arrivals are just their logos.
 | ![Text list](docs/screenshots/central-lists.jpg) | ![Title logos](docs/screenshots/central-logos.jpg) |
 
 **Two languages.** The Idioma / Language button switches the menus and also the titles, episode names, summaries,
-genres, logos and posters. Automatic follows the language of the box.
+genres, logos and posters. Automatic follows the language of the box. Since 3.1.1 the House, energy, weather, camera,
+pause and screensaver screens follow it too, and Skippy is rude in both languages.
 
 ![The same screen in Portuguese and in English](docs/screenshots/central-language.jpg)
+
+![The House screen in English](docs/screenshots/house-english.jpg)
+<sub>Rendered in a desktop browser from the live server; the other screenshots in this section are captures of the Shield.</sub>
 
 The English texts come from [Sonarr](https://sonarr.tv) and [Radarr](https://radarr.video) if you have them; without
 them, Central shows titles in your Jellyfin library's language and only the menus change.
@@ -396,6 +400,7 @@ Every measurement and device quirk is in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 │   ├── jf.py           Jellyfin client: library, show, continue/next up, play on the TV app, images, trailers,
 │   │                   mark watched, the home widget, pause telemetry (pausa(), _fatos())
 │   ├── en.py           English titles, summaries, genres, logos and posters (Sonarr, Radarr, Jellyfin)
+│   ├── i18n.js         language of the other screens (follows Central's setting)
 │   ├── hub.py          Central YouTube data: rows, saved positions, search, upload dates (yt-dlp)
 │   ├── hub.html        Skippy Central UI (tabs, submenu, grid, search, item menu, settings)
 │   ├── pausa.html      pause telemetry band (SKIPPY // TELEMETRIA)
@@ -622,7 +627,7 @@ Adapting it to another house with an AI coding agent that has a shell and `adb` 
   authentication, like the light endpoint: LAN only.
 - Pause telemetry: Android TV only (not supported on Fire TV); one panel per box, matched to the Jellyfin session
   by IP. The "Disk" row and the server name come from `.env` (`DISK_LABELS`, a JSON map of Jellyfin path prefix →
-  label, and `SERVER_LABEL`); CPU/memory/temperature need `GLANCES_URL`. The panel is in Brazilian Portuguese.
+  label, and `SERVER_LABEL`); CPU/memory/temperature need `GLANCES_URL`. The panel follows Central's language.
 - Trailers are resolved on demand with yt-dlp (no pre-warming), so the first focus on a title waits a few seconds
   before the trailer can start.
 - The Shield's WebView reports a CSS viewport of about 1640 px for the 1920 px page: anything anchored with `right:`

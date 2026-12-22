@@ -163,36 +163,38 @@ footer kbd { font-family: Orb; color: var(--cyan); border: 1px solid var(--cyan-
 #quip { font-family: Raj; font-size: 26px; letter-spacing: 0; color: #b8d6ee; font-style: italic; }
 body.full header, body.full #lights, body.full footer { opacity: 0; }
 body.full #cammeta::before { content: 'VOLTAR · SAIR DA TELA CHEIA'; }
+html[lang=en] body.full #cammeta::before { content: 'BACK · EXIT FULL SCREEN'; }
 body.full #cammeta span { display: none; }
 header, #lights, footer { transition: opacity .3s; }
 </style>
+<script src="/i18n.js"></script>
 </head>
 <body>
 <div id="bg"></div><div id="veil"></div>
 
 <header>
-  <div class="brand"><b>SKIPPY // PONTE DE COMANDO</b><span id="node">BRIDGE</span></div>
+  <div class="brand"><b data-en="SKIPPY // COMMAND BRIDGE">SKIPPY // PONTE DE COMANDO</b><span id="node">BRIDGE</span></div>
   <div class="clock"><b id="hh">--:--</b><span id="dd"></span></div>
 </header>
 
 <div id="cam" class="hud" data-k="cam">
   <div class="chip live"><i></i>AO VIVO // PÁTIO</div>
-  <div class="wait">CONECTANDO À CÂMERA…</div>
+  <div class="wait" data-en="CONNECTING TO THE CAMERA…">CONECTANDO À CÂMERA…</div>
   <div class="shade"></div>
-  <div class="meta" id="cammeta"><span>OK · TELA CHEIA</span></div>
+  <div class="meta" id="cammeta"><span data-en="OK · FULL SCREEN">OK · TELA CHEIA</span></div>
 </div>
 
 <div id="lights"></div>
 
 <footer>
-  <div><kbd>▲▼◀▶</kbd>NAVEGAR &nbsp; <kbd>OK</kbd>LIGA / DESLIGA &nbsp; <kbd>◀▶</kbd>DIMMER DA SALA &nbsp; <kbd>VOLTAR</kbd>SAIR</div>
+  <div><kbd>▲▼◀▶</kbd><span data-en="NAVIGATE">NAVEGAR</span> &nbsp; <kbd>OK</kbd><span data-en="ON / OFF">LIGA / DESLIGA</span> &nbsp; <kbd>◀▶</kbd><span data-en="LIVING ROOM DIMMER">DIMMER DA SALA</span> &nbsp; <kbd data-en="BACK">VOLTAR</kbd><span data-en="EXIT">SAIR</span></div>
 </footer>
-<div id="tx" class="hud"><div class="lbl"><i></i>TRANSMISSÃO // SKIPPY</div><div class="txt" id="txt"></div></div>
-<div id="elder"><div class="sirene"></div><h1>PROTOCOLO ELDER</h1><h2>ACESSO DE NÍVEL ANCESTRAL CONCEDIDO</h2><pre id="elderTxt"></pre></div>
+<div id="tx" class="hud"><div class="lbl"><i></i><span data-en="TRANSMISSION">TRANSMISSÃO</span> // SKIPPY</div><div class="txt" id="txt"></div></div>
+<div id="elder"><div class="sirene"></div><h1 data-en="ELDER PROTOCOL">PROTOCOLO ELDER</h1><h2 data-en="ANCIENT-LEVEL ACCESS GRANTED">ACESSO DE NÍVEL ANCESTRAL CONCEDIDO</h2><pre id="elderTxt"></pre></div>
 <div id="mira"><div class="scanl"></div>
   <svg viewBox="0 0 200 200" fill="none" stroke="#ff4b55" stroke-width="1.4"><circle cx="100" cy="100" r="92" stroke-dasharray="6 10"/>
     <circle cx="100" cy="100" r="60" opacity=".7"/><path d="M100 0v40M100 160v40M0 100h40M160 100h40"/><circle cx="100" cy="100" r="3" fill="#ff4b55"/></svg>
-  <div class="box" id="mbox"><b id="mlabel">ANALISANDO…</b></div>
+  <div class="box" id="mbox"><b id="mlabel" data-en="ANALYZING…">ANALISANDO…</b></div>
   <div class="hud2" id="mhud"></div></div>
 <div id="scan"></div><div id="sweep"></div>
 
@@ -200,8 +202,8 @@ header, #lights, footer { transition: opacity .3s; }
 // configuração da casa, injetada pelo servidor a partir do house.json (go2rtc, stream, cômodo de quem abriu)
 const CFG = Object.assign({go2rtc: 'http://' + location.hostname + ':1984', stream: 'rua', cam_label: 'RUA', node: ''}, /*__CFG__*/{});
 const GO2RTC = CFG.go2rtc;
-if (CFG.node) document.getElementById('node').textContent = CFG.node;
-document.querySelector('#cam .chip').innerHTML = '<i></i>AO VIVO // ' + CFG.cam_label;
+if (CFG.node) document.getElementById('node').textContent = CFG.node.split(' · ').map(NM).join(' · ').toUpperCase();
+document.querySelector('#cam .chip').innerHTML = '<i></i>' + TX('AO VIVO // ', 'LIVE // ') + NM(CFG.cam_label);
 const SVG = `<svg viewBox="0 0 72 72"><g class="rays"><path d="M36 4v8M10 14l6 6M62 14l-6 6M4 38h8M60 38h8"/></g>
   <path d="M24 46c-4-4-7-8-7-15a19 19 0 0 1 38 0c0 7-3 11-7 15-2 2-3 4-3 7H27c0-3-1-5-3-7z"/><path d="M28 60h16M30 66h12"/></svg>`;
 
@@ -216,11 +218,13 @@ function say(text, mood = 'normal') {
 }
 async function quip() {
   if (idleMode) return;
-  try { const q = await (await fetch('/api/quip?where=ponte', {cache: 'no-store'})).json(); say(q.text, q.mood); } catch (e) {}
+  try { const q = await (await fetch('/api/quip?where=ponte&lang=' + TX('pt', 'en'), {cache: 'no-store'})).json(); say(q.text, q.mood); } catch (e) {}
 }
 // 3 min sem tocar no controle: o Skippy reclama
-const IDLE = ['Tu dormiu? Eu vejo tudo. Inclusive a baba.', 'Três minutos parado. O sensor de movimento te classificou como poltrona.',
-  'Alô? Primata? Pisca duas vezes se estiver vivo.', 'Eu fico aqui. Sozinho. Na ponte. Sem ninguém. Tá tudo bem. Não tá.'];
+const IDLE = PT ? ['Tu dormiu? Eu vejo tudo. Inclusive a baba.', 'Três minutos parado. O sensor de movimento te classificou como poltrona.',
+  'Alô? Primata? Pisca duas vezes se estiver vivo.', 'Eu fico aqui. Sozinho. Na ponte. Sem ninguém. Tá tudo bem. Não tá.']
+  : ['Asleep? I see everything. Including the drool.', 'Three minutes without moving. The motion sensor has classified you as an armchair.',
+  'Hello? Primate? Blink twice if you are alive.', 'I will just stay here. Alone. On the bridge. With nobody. It is fine. It is not.'];
 let lastKey = Date.now(), idleMode = false;
 setInterval(() => { if (!idleMode && Date.now() - lastKey > 180000) { idleMode = true; say(IDLE[Math.floor(Math.random() * IDLE.length)], 'rara'); } }, 5000);
 quip(); setInterval(quip, 20000);
@@ -228,25 +232,31 @@ quip(); setInterval(quip, 20000);
 // ---------- easter egg 1: código Konami → Protocolo Elder (só tela, não toca em nada da casa) ----------
 const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight'];
 let seq = [], elderOn = false;
-const ELDER = ['> autenticando macaco... ok (por pouco)', '> iniciando dominação planetária...', '> ...cancelada: o Wi-Fi do vizinho é lento demais.',
+const ELDER = PT ? ['> autenticando macaco... ok (por pouco)', '> iniciando dominação planetária...', '> ...cancelada: o Wi-Fi do vizinho é lento demais.',
   '> desligando todas as luzes da casa... brincadeira. não toquei em nada.', '> tu achou o código Konami. isso diz muito sobre a tua idade.',
-  '> encerrando protocolo. volta pro sofá, soldado.'];
+  '> encerrando protocolo. volta pro sofá, soldado.']
+  : ['> authenticating monkey... ok (barely)', '> starting world domination...', '> ...cancelled: the neighbor\'s Wi-Fi is too slow.',
+  '> turning off every light in the house... kidding. I touched nothing.', '> you found the Konami code. that says a lot about your age.',
+  '> ending protocol. back to the couch, soldier.'];
 function elder() {
   if (elderOn) return; elderOn = true;
   const el = document.getElementById('elder'), pre = document.getElementById('elderTxt');
   el.classList.add('on'); pre.textContent = '';
   let li = 0, ci = 0;
   const t = setInterval(() => {
-    if (li >= ELDER.length) { clearInterval(t); setTimeout(() => { el.classList.remove('on'); elderOn = false; say('Protocolo encerrado. Ninguém viu nada. Principalmente eu.', 'rara'); }, 1600); return; }
+    if (li >= ELDER.length) { clearInterval(t); setTimeout(() => { el.classList.remove('on'); elderOn = false; say(TX('Protocolo encerrado. Ninguém viu nada. Principalmente eu.', 'Protocol ended. Nobody saw anything. Especially me.'), 'rara'); }, 1600); return; }
     pre.textContent += ELDER[li][ci++] || ''; if (ci > ELDER[li].length) { pre.textContent += '\n'; li++; ci = 0; }
   }, 32);
 }
 
 // ---------- easter egg 2: ◀◀◀ na câmera → Modo Mira (análise de ameaça 100% inventada) ----------
 let lefts = [], miraT = null;
-const ALVOS = [['PALMEIRA', 'NULA', 'Ela dança. Ela sempre dança.'], ['GATO DO VIZINHO', 'FOFURA CRÍTICA', 'Não atirar. Repito: não atirar.'],
+const ALVOS = PT ? [['PALMEIRA', 'NULA', 'Ela dança. Ela sempre dança.'], ['GATO DO VIZINHO', 'FOFURA CRÍTICA', 'Não atirar. Repito: não atirar.'],
   ['VIZINHO', 'FOFOCA NÍVEL 7', 'Ele sabe que tu está vendo série.'], ['ENTREGADOR (HIPOTÉTICO)', 'TU VAI TER QUE LEVANTAR', 'Prepara a desculpa.'],
-  ['NUVEM SUSPEITA', 'CHUVA', 'O céu está tramando algo.'], ['NADA', 'TÉDIO', 'Confirmado: o pátio continua sendo um pátio.']];
+  ['NUVEM SUSPEITA', 'CHUVA', 'O céu está tramando algo.'], ['NADA', 'TÉDIO', 'Confirmado: o pátio continua sendo um pátio.']]
+  : [['PALM TREE', 'NONE', 'It dances. It always dances.'], ['NEIGHBOR\'S CAT', 'CRITICAL CUTENESS', 'Hold fire. I repeat: hold fire.'],
+  ['NEIGHBOR', 'GOSSIP LEVEL 7', 'They know you are watching a show.'], ['DELIVERY PERSON (HYPOTHETICAL)', 'YOU WILL HAVE TO GET UP', 'Prepare your excuse.'],
+  ['SUSPICIOUS CLOUD', 'RAIN', 'The sky is plotting something.'], ['NOTHING', 'BOREDOM', 'Confirmed: the yard is still a yard.']];
 function mira() {
   document.body.classList.add('full', 'mira');
   const box = document.getElementById('mbox'), lab = document.getElementById('mlabel'), hud = document.getElementById('mhud');
@@ -256,8 +266,8 @@ function mira() {
     const w = 220 + Math.random() * 260, hh2 = 160 + Math.random() * 220;
     box.style.width = w + 'px'; box.style.height = hh2 + 'px';
     box.style.left = (200 + Math.random() * (1920 - w - 400)) + 'px'; box.style.top = (200 + Math.random() * (1080 - hh2 - 400)) + 'px';
-    lab.textContent = 'ALVO: ' + a[0];
-    hud.innerHTML = `MODO MIRA // SKIPPY<br>ALVO: <span>${a[0]}</span><br>AMEAÇA: <span>${a[1]}</span><br>CONFIANÇA: <span>${60 + Math.floor(Math.random() * 40)}%</span><br><br><span>${a[2]}</span><br><br>VOLTAR · SAIR`;
+    lab.textContent = TX('ALVO: ', 'TARGET: ') + a[0];
+    hud.innerHTML = `${TX('MODO MIRA', 'TARGETING MODE')} // SKIPPY<br>${TX('ALVO', 'TARGET')}: <span>${a[0]}</span><br>${TX('AMEAÇA', 'THREAT')}: <span>${a[1]}</span><br>${TX('CONFIANÇA', 'CONFIDENCE')}: <span>${60 + Math.floor(Math.random() * 40)}%</span><br><br><span>${a[2]}</span><br><br>${TX('VOLTAR · SAIR', 'BACK · EXIT')}`;
     n++;
   };
   step(); clearInterval(miraT); miraT = setInterval(step, 3500);
@@ -266,8 +276,8 @@ function miraOff() { clearInterval(miraT); document.body.classList.remove('mira'
 
 // relógio
 const tick = () => { const d = new Date();
-  hh.textContent = d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
-  dd.textContent = d.toLocaleDateString('pt-BR', {weekday: 'long', day: '2-digit', month: 'long'}).toUpperCase(); };
+  hh.textContent = d.toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'});
+  dd.textContent = d.toLocaleDateString(LOC, {weekday: 'long', day: '2-digit', month: 'long'}).toUpperCase(); };
 tick(); setInterval(tick, 5000);
 
 // câmera ao vivo
@@ -281,7 +291,7 @@ function placeVideo() {
   else Skippy.video(r.left / innerWidth, r.top / innerHeight, r.width / innerWidth, r.height / innerHeight);
 }
 window.camReady = () => { waitEl.style.display = 'none'; };
-window.camLost = () => { waitEl.style.display = ''; waitEl.textContent = 'RECONECTANDO À CÂMERA…'; };
+window.camLost = () => { waitEl.style.display = ''; waitEl.textContent = TX('RECONECTANDO À CÂMERA…', 'RECONNECTING TO THE CAMERA…'); };
 if (NATIVE) {
   document.documentElement.classList.add('native'); document.body.classList.add('native');
   new MutationObserver(placeVideo).observe(document.body, {attributes: true, attributeFilter: ['class']});
@@ -300,7 +310,7 @@ function iframeCam() {
 if (!NATIVE) iframeCam();
 window.camFallback = () => {
   document.documentElement.classList.remove('native'); document.body.classList.remove('native');
-  Skippy.video(0, 0, 0, 0); waitEl.textContent = 'CONECTANDO À CÂMERA…'; iframeCam();
+  Skippy.video(0, 0, 0, 0); waitEl.textContent = TX('CONECTANDO À CÂMERA…', 'CONNECTING TO THE CAMERA…'); iframeCam();
 };
 
 // luzes
@@ -312,14 +322,14 @@ function draw() {
     const el = document.createElement('div');
     el.className = 'hud light' + (l.on ? ' on' : '') + (l.dim ? ' dim' : '') + (l.ok ? '' : ' err');
     el.dataset.k = l.id;
-    el.innerHTML = `<div class="glow"></div><div class="ico">${SVG}</div><div class="name">${l.name.toUpperCase()}</div>
-      <div class="st">${!l.ok ? 'SEM SINAL' : l.on ? 'LIGADA' : 'DESLIGADA'}</div>
+    el.innerHTML = `<div class="glow"></div><div class="ico">${SVG}</div><div class="name">${NM(l.name).toUpperCase()}</div>
+      <div class="st">${!l.ok ? TX('SEM SINAL', 'NO SIGNAL') : l.on ? TX('LIGADA', 'ON') : TX('DESLIGADA', 'OFF')}</div>
 `;
     box.appendChild(el);
     if (l.dim) {
       const s = document.createElement('div'), v = l.on ? l.bri : 0;
       s.className = 'hud slider' + (l.on ? '' : ' off'); s.dataset.k = l.id + ':dim';
-      s.innerHTML = `<div class="lbl">BRILHO DA ${l.name.toUpperCase()}</div><div class="val">${v}%</div>
+      s.innerHTML = `<div class="lbl">${TX('BRILHO DA ' + l.name, NM(l.name) + ' BRIGHTNESS').toUpperCase()}</div><div class="val">${v}%</div>
         <div class="track"><b style="width:${v}%"></b><i style="left:${v}%"></i></div>`;
       box.appendChild(s);
     }
@@ -358,7 +368,7 @@ const BACK = ['Escape', 'Backspace', 'GoBack', 'BrowserBack'];
 function leave() { if (history.length > 1) history.back(); else if (document.referrer) location.href = document.referrer; }
 document.addEventListener('keydown', ev => {
   const k = [461, 10009].includes(ev.keyCode) ? 'GoBack' : ev.key, ids = stops(), onSlider = cur.endsWith(':dim');
-  lastKey = Date.now(); if (idleMode) { idleMode = false; lastQuip = ''; say('Ah, voltou. Achei que tinha virado móvel.', 'normal'); }
+  lastKey = Date.now(); if (idleMode) { idleMode = false; lastQuip = ''; say(TX('Ah, voltou. Achei que tinha virado móvel.', 'Ah, you are back. I thought you had become furniture.'), 'normal'); }
   if (elderOn) { ev.preventDefault(); return; }
   seq.push(k); seq = seq.slice(-8);
   if (seq.join() === KONAMI.join()) { seq = []; elder(); }

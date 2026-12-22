@@ -138,10 +138,11 @@ body.in .t, body.in #chips { animation: rise .7s cubic-bezier(.2,.8,.2,1) both; 
 body.in #en { animation-delay: .06s; } body.in #cl { animation-delay: .12s; } body.in #lz { animation-delay: .16s; } body.in #pa { animation-delay: .2s; } body.in #cs { animation-delay: .24s; }
 @keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 </style>
+<script src="/i18n.js"></script>
 </head>
 <body class="in">
 <div id="amb"></div><div id="vig"></div><div id="grid"></div>
-<div id="brand">SKIPPY <b>// CASA</b></div>
+<div id="brand">SKIPPY <b data-en="// HOUSE">// CASA</b></div>
 <div id="quip"></div>
 <div id="clock"><b id="hh">--:--</b><span id="dd"></span></div>
 <div id="back" class="f" data-a="back">◂ CENTRAL</div>
@@ -150,13 +151,13 @@ body.in #en { animation-delay: .06s; } body.in #cl { animation-delay: .12s; } bo
 <div id="cam" class="t f" data-a="cam">
   <img><img><div class="scan"></div><div class="hud"></div>
   <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
-  <div class="lab"><i></i><span id="camlab">PÁTIO</span> · AO VIVO</div>
+  <div class="lab"><i></i><span id="camlab">PÁTIO</span> · <span data-en="LIVE">AO VIVO</span></div>
   <div class="who" id="who"></div>
-  <div class="hint">OK · TELA CHEIA</div>
+  <div class="hint" data-en="OK · FULL SCREEN">OK · TELA CHEIA</div>
 </div>
 
 <div id="en" class="t f" data-a="energia">
-  <div class="k">ENERGIA // AGORA</div><div class="hint">OK · DETALHES</div>
+  <div class="k" data-en="ENERGY // NOW">ENERGIA // AGORA</div><div class="hint" data-en="OK · DETAILS">OK · DETALHES</div>
   <svg width="700" height="480" viewBox="0 0 700 480">
     <defs><radialGradient id="sg"><stop offset="0" stop-color="#fff6d0"/><stop offset=".5" stop-color="#ffc850"/><stop offset="1" stop-color="rgba(255,200,80,0)"/></radialGradient></defs>
     <path class="wire" d="M130 150 C 220 150, 260 300, 350 320"/>
@@ -174,37 +175,37 @@ body.in #en { animation-delay: .06s; } body.in #cl { animation-delay: .12s; } bo
       <rect x="343" y="340" width="14" height="20" fill="#e6f8ff"/></g>
   </svg>
   <div class="nv" style="left:20px;top:214px"><b id="vsun">--</b><small id="lsun">SOLAR</small></div>
-  <div class="nv" style="left:460px;top:214px"><b id="vgrid">--</b><small id="lgrid">REDE CEEE</small></div>
-  <div class="nv" style="left:240px;top:398px"><b id="vcasa">--</b><small>CASA CONSUMINDO</small></div>
-  <div class="foot"><div>HOJE<b id="ehoje">--</b></div><div>ONTEM<b id="eontem">--</b></div><div>NO MÊS<b id="emes">--</b></div><div>SALDO DO CICLO<b id="eciclo">--</b></div></div>
+  <div class="nv" style="left:460px;top:214px"><b id="vgrid">--</b><small id="lgrid" data-en="GRID">REDE CEEE</small></div>
+  <div class="nv" style="left:240px;top:398px"><b id="vcasa">--</b><small data-en="HOUSE USING">CASA CONSUMINDO</small></div>
+  <div class="foot"><div><span data-en="TODAY">HOJE</span><b id="ehoje">--</b></div><div><span data-en="YESTERDAY">ONTEM</span><b id="eontem">--</b></div><div><span data-en="THIS MONTH">NO MÊS</span><b id="emes">--</b></div><div><span data-en="CYCLE BALANCE">SALDO DO CICLO</span><b id="eciclo">--</b></div></div>
 </div>
 
 <div id="cl" class="t f" data-a="tempo">
-  <div class="k">LÁ FORA</div><div class="hint">OK · PREVISÃO</div>
+  <div class="k" data-en="OUTSIDE">LÁ FORA</div><div class="hint" data-en="OK · FORECAST">OK · PREVISÃO</div>
   <div class="big" id="trua">--<sup>°</sup></div><div class="cond" id="cond"></div>
   <div class="side" id="side"></div><div class="tom" id="tom"></div>
 </div>
 
-<div id="lz" class="t"><div class="k">LUZES</div><div class="row" id="lights"></div></div>
+<div id="lz" class="t"><div class="k" data-en="LIGHTS">LUZES</div><div class="row" id="lights"></div></div>
 
-<div id="pa" class="t"><div class="k">PORTAS &amp; AR</div><div id="doors" style="margin-top:14px"></div></div>
+<div id="pa" class="t"><div class="k" data-en="DOORS &amp;amp; AC">PORTAS &amp; AR</div><div id="doors" style="margin-top:14px"></div></div>
 
-<div id="cs" class="t f" data-a="energia"><div class="k">QUEM GASTA</div><div class="hint">OK · ENERGIA</div><div id="loads"></div></div>
+<div id="cs" class="t f" data-a="energia"><div class="k" data-en="POWER HOGS">QUEM GASTA</div><div class="hint" data-en="OK · ENERGY">OK · ENERGIA</div><div id="loads"></div></div>
 
-<div id="toast"></div><div id="off">SEM SINAL DO SERVIDOR</div>
+<div id="toast"></div><div id="off" data-en="NO SIGNAL FROM THE SERVER">SEM SINAL DO SERVIDOR</div>
 
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const br = (v, nd = 1) => v == null || isNaN(v) ? '--' : Number(v).toFixed(nd).replace('.', ',');
+const br = (v, nd = 1) => v == null || isNaN(v) ? '--' : dec(Number(v).toFixed(nd));
 const C = window.Casa;   // ponte Java (Activity .Page): open(intentUri), back()
 const PAGE = p => `intent:#Intent;component=dev.skippy.channel/.Page;S.path=${p};end`;
 const PONTE = f => `intent:#Intent;component=dev.skippy.channel/.Ponte;S.focus=${f};end`;
 let D = null;
 
 // relógio
-const tick = () => { const d = new Date(); hh.textContent = d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
-  dd.textContent = d.toLocaleDateString('pt-BR', {weekday: 'long', day: '2-digit', month: 'long'}).toUpperCase();
+const tick = () => { const d = new Date(); hh.textContent = d.toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'});
+  dd.textContent = d.toLocaleDateString(LOC, {weekday: 'long', day: '2-digit', month: 'long'}).toUpperCase();
 };
 tick(); setInterval(tick, 1000);
 
@@ -221,13 +222,13 @@ function draw() {
   const e = D.energy || {}, sol = e.now, sun = sol != null && sol >= 0.05;
   // energia
   $('#vsun').textContent = sol == null ? '--' : sun ? br(sol, sol < 1 ? 2 : 1) + ' kW' : '0';
-  $('#lsun').textContent = sun ? 'SOLAR GERANDO' : 'PAINEL DORMINDO';
+  $('#lsun').textContent = sun ? TX('SOLAR GERANDO', 'SOLAR POWER') : TX('PAINEL DORMINDO', 'PANELS ASLEEP');
   $('#sunglow').setAttribute('opacity', sun ? Math.min(1, .35 + sol / D.peak) : 0);
   $('#sundisc').setAttribute('fill', sun ? '#ffc850' : '#3a4a60'); $('#rays').style.opacity = sun ? 1 : .15;
   const casa = D.consumo, rede = D.rede;
   $('#vcasa').textContent = casa == null ? '--' : casa >= 1000 ? br(casa / 1000, 2) + ' kW' : Math.round(casa) + ' W';
   $('#vgrid').textContent = rede == null ? '--' : Math.abs(rede) >= 1000 ? br(Math.abs(rede) / 1000, 2) + ' kW' : Math.round(Math.abs(rede)) + ' W';
-  $('#lgrid').textContent = rede == null ? 'REDE CEEE' : rede > 5 ? 'PUXANDO DA CEEE' : rede < -5 ? 'DEVOLVENDO À CEEE' : 'REDE EM EQUILÍBRIO';
+  $('#lgrid').textContent = rede == null ? TX('REDE CEEE', 'GRID') : rede > 5 ? TX('PUXANDO DA CEEE', 'FROM THE GRID') : rede < -5 ? TX('DEVOLVENDO À CEEE', 'TO THE GRID') : TX('REDE EM EQUILÍBRIO', 'GRID BALANCED');
   $('#vgrid').style.color = rede > 5 ? '#fff' : rede < -5 ? 'var(--green)' : '#9bb4cc';
   const fs = $('#fs'), fr = $('#fr');
   fs.style.display = sun ? '' : 'none'; fs.style.animationDuration = sun ? Math.max(.8, 6 - 5 * sol / D.peak) + 's' : '';
@@ -238,35 +239,35 @@ function draw() {
   $('#eciclo').textContent = (e.cycle > 0 ? '+' : '') + br(e.cycle, 0) + ' kWh';
   // clima
   const t = D.tempo || {};
-  $('#trua').innerHTML = br(t.t_rua) + '<sup>°</sup>'; $('#cond').textContent = t.cond_pt || '';
-  $('#side').innerHTML = `SALA <b>${br(t.t_sala)}°</b><br>UMID. <b>${br(t.u_rua, 0)}%</b><br>${t.max != null ? `<b>${br(t.max, 0)}°</b> / ${br(t.min, 0)}°` : ''}`;
+  $('#trua').innerHTML = br(t.t_rua) + '<sup>°</sup>'; $('#cond').textContent = CONDS[t.cond] || t.cond_pt || '';
+  $('#side').innerHTML = `${TX('SALA', 'INSIDE')} <b>${br(t.t_sala)}°</b><br>${TX('UMID.', 'HUM.')} <b>${br(t.u_rua, 0)}%</b><br>${t.max != null ? `<b>${br(t.max, 0)}°</b> / ${br(t.min, 0)}°` : ''}`;
   const a = t.amanha || {};
-  $('#tom').textContent = a.mm != null ? (a.mm >= 1 ? `Amanhã: chuva, ${br(a.mm, 0)} mm` : `Amanhã: seco, máx. ${br(a.max, 0)}°`) : '';
+  $('#tom').textContent = a.mm != null ? (a.mm >= 1 ? `${TX('Amanhã: chuva,', 'Tomorrow: rain,')} ${br(a.mm, 0)} mm` : `${TX('Amanhã: seco, máx.', 'Tomorrow: dry, high')} ${br(a.max, 0)}°`) : '';
   // luzes (mantém foco)
   const L = $('#lights'), had = L.children.length === (D.lights || []).length;
-  if (!had) L.innerHTML = (D.lights || []).map((l, i) => `<div class="lt f" data-a="luz" data-id="${l.id}">${BULB}<div class="n">${esc(l.name)}</div><div class="s"></div></div>`).join('');
+  if (!had) L.innerHTML = (D.lights || []).map((l, i) => `<div class="lt f" data-a="luz" data-id="${l.id}">${BULB}<div class="n">${esc(NM(l.name))}</div><div class="s"></div></div>`).join('');
   (D.lights || []).forEach((l, i) => { const el = L.children[i]; if (el.classList.contains('busy')) return;
-    el.classList.toggle('on', l.on); el.querySelector('.s').textContent = !l.ok ? 'SEM SINAL' : l.on ? (l.dim && l.bri < 100 ? l.bri + '%' : 'ACESA') : 'APAGADA'; });
+    el.classList.toggle('on', l.on); el.querySelector('.s').textContent = !l.ok ? TX('SEM SINAL', 'NO SIGNAL') : l.on ? (l.dim && l.bri < 100 ? l.bri + '%' : TX('ACESA', 'ON')) : TX('APAGADA', 'OFF'); });
   // portas e ar
-  $('#doors').innerHTML = (D.doors || []).map(d => `<div class="li${!d.ok ? ' na' : d.open ? ' op' : ''}"><i></i><span>${esc(d.name)}</span><em>${!d.ok ? 'SEM SINAL' : d.open ? 'ABERTA' : 'FECHADA'}</em></div>`).join('')
+  $('#doors').innerHTML = (D.doors || []).map(d => `<div class="li${!d.ok ? ' na' : d.open ? ' op' : ''}"><i></i><span>${esc(NM(d.name))}</span><em>${!d.ok ? TX('SEM SINAL', 'NO SIGNAL') : d.open ? TX('ABERTA', 'OPEN') : TX('FECHADA', 'CLOSED')}</em></div>`).join('')
     + '<div class="sep"></div>'
-    + '<div class="acs"><b>AR</b>' + (D.ac || []).map(x => `<span class="${x.on ? 'on' : ''}">${esc(x.name)}${x.on && x.target ? ' ' + br(x.target, 0) + '°' : ''}</span>`).join('') + '</div>';
+    + '<div class="acs"><b>' + TX('AR', 'AC') + '</b>' + (D.ac || []).map(x => `<span class="${x.on ? 'on' : ''}">${esc(NM(x.name))}${x.on && x.target ? ' ' + br(x.target, 0) + '°' : ''}</span>`).join('') + '</div>';
   // consumo
   const LD = (D.loads || []).slice(0, 4), mx = Math.max(1, ...LD.map(x => x.w));
-  $('#loads').innerHTML = LD.length ? LD.map(x => `<div class="ld${x.w >= 500 ? ' hi' : ''}"><div class="r"><span>${esc(x.name)}</span><b>${x.w >= 1000 ? br(x.w / 1000, 1) + ' kW' : Math.round(x.w) + ' W'}</b></div><div class="bar"><i style="width:${Math.max(4, 100 * x.w / mx)}%"></i></div></div>`).join('')
-    : '<div style="margin-top:30px;color:#8aa3bb;font-size:22px">Nada medido ligado agora.</div>';
+  $('#loads').innerHTML = LD.length ? LD.map(x => `<div class="ld${x.w >= 500 ? ' hi' : ''}"><div class="r"><span>${esc(NM(x.name))}</span><b>${x.w >= 1000 ? br(x.w / 1000, 1) + ' kW' : Math.round(x.w) + ' W'}</b></div><div class="bar"><i style="width:${Math.max(4, 100 * x.w / mx)}%"></i></div></div>`).join('')
+    : '<div style="margin-top:30px;color:#8aa3bb;font-size:22px">' + TX('Nada medido ligado agora.', 'Nothing metered is on right now.') + '</div>';
   // câmera: pessoa / movimento
-  const w = $('#who'); w.className = 'who' + (D.person ? ' on' : D.motion ? ' mv' : ''); w.textContent = D.person ? '● PESSOA NO PÁTIO' : D.motion ? 'MOVIMENTO' : '';
-  $('#camlab').textContent = (D.cam && D.cam.label) || 'PÁTIO';
+  const w = $('#who'); w.className = 'who' + (D.person ? ' on' : D.motion ? ' mv' : ''); w.textContent = D.person ? TX('● PESSOA NO PÁTIO', '● PERSON IN THE YARD') : D.motion ? TX('MOVIMENTO', 'MOVEMENT') : '';
+  $('#camlab').textContent = NM((D.cam && D.cam.label) || 'PÁTIO');
   // resumo em chips
   const ch = [], open = (D.doors || []).filter(d => d.ok && d.open), lit = (D.lights || []).filter(l => l.on), acs = (D.ac || []).filter(x => x.on);
-  if (D.person) ch.push(['hot', 'PESSOA NO PÁTIO']);
-  ch.push(open.length ? ['warn', open.length === 1 ? 'PORTA ' + open[0].name.toUpperCase() + ' ABERTA' : open.length + ' PORTAS ABERTAS'] : ['ok', 'TODAS AS PORTAS FECHADAS']);
-  ch.push(lit.length ? ['warn', lit.length === 1 ? 'LUZ ' + lit[0].name.toUpperCase() + ' ACESA' : lit.length + ' LUZES ACESAS'] : ['ok', 'LUZES APAGADAS']);
-  if (acs.length) ch.push(['warn', 'AR ' + acs.map(x => x.name.toUpperCase()).join(' + ') + ' LIGADO']);
-  if (sun) ch.push(['ok', 'SOL GERANDO ' + br(sol, 1) + ' kW']);
-  if (rede < -5) ch.push(['ok', 'VENDENDO PRA CEEE']);
-  if (a.mm >= 5) ch.push(['warn', 'CHUVA AMANHÃ']);
+  if (D.person) ch.push(['hot', TX('PESSOA NO PÁTIO', 'PERSON IN THE YARD')]);
+  ch.push(open.length ? ['warn', open.length === 1 ? TX('PORTA ' + open[0].name + ' ABERTA', NM(open[0].name) + ' DOOR OPEN').toUpperCase() : open.length + TX(' PORTAS ABERTAS', ' DOORS OPEN')] : ['ok', TX('TODAS AS PORTAS FECHADAS', 'ALL DOORS CLOSED')]);
+  ch.push(lit.length ? ['warn', lit.length === 1 ? TX('LUZ ' + lit[0].name + ' ACESA', NM(lit[0].name) + ' LIGHT ON').toUpperCase() : lit.length + TX(' LUZES ACESAS', ' LIGHTS ON')] : ['ok', TX('LUZES APAGADAS', 'LIGHTS OFF')]);
+  if (acs.length) ch.push(['warn', TX('AR ', '') + acs.map(x => NM(x.name).toUpperCase()).join(' + ') + TX(' LIGADO', ' AC ON')]);
+  if (sun) ch.push(['ok', TX('SOL GERANDO ', 'SOLAR AT ') + br(sol, 1) + ' kW']);
+  if (rede < -5) ch.push(['ok', TX('VENDENDO PRA CEEE', 'SELLING TO THE GRID')]);
+  if (a.mm >= 5) ch.push(['warn', TX('CHUVA AMANHÃ', 'RAIN TOMORROW')]);
   $('#chips').innerHTML = ch.map(([k, t]) => `<div class="chip ${k}"><i></i>${t}</div>`).join('');
   focus();
 }
@@ -290,7 +291,7 @@ async function load() {
 }
 async function quip() {
   if (document.hidden) return;
-  try { const q = await (await fetch('/api/quip?where=casa', {cache: 'no-store'})).json(); const e = $('#quip'); e.className = q.mood || ''; e.textContent = '“' + q.text + '”'; } catch (e) {}
+  try { const q = await (await fetch('/api/quip?where=casa&lang=' + TX('pt', 'en'), {cache: 'no-store'})).json(); const e = $('#quip'); e.className = q.mood || ''; e.textContent = '“' + q.text + '”'; } catch (e) {}
 }
 load().then(camTick); quip();
 setInterval(load, 5000); setInterval(quip, 45000);
@@ -320,7 +321,7 @@ async function toggleLight(el) {
     const r = await fetch('/api/light', {method: 'POST', body: JSON.stringify({id, action: 'toggle'})});
     if (!r.ok) throw 0;
     const L = await r.json(); if (D) D.lights = L;
-  } catch (e) { el.classList.toggle('on'); toast('A luz não respondeu'); }
+  } catch (e) { el.classList.toggle('on'); toast(TX('A luz não respondeu', 'The light did not answer')); }
   el.classList.remove('busy'); draw();
 }
 function act() {

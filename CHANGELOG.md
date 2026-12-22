@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.1.1 — 2026-12-22 — English everywhere on the Shield
+
+![The House screen in English](docs/screenshots/house-english.jpg)
+
+### Added
+- The **House, energy, weather, camera, pause and screensaver** screens now follow Central's Idioma / Language button,
+  including decimal separators and dates.
+- **Skippy in English**: all 145 status lines, written for each language, plus the pause panel's facts and warnings.
+- `names_en` in `house.json`: English names for your rooms and devices ([schema](docs/HOUSE.md)).
+
+The classic home, its cards and the VIDAA pages are still Portuguese only.
+
+### Fixed
+- The highest temperature label was cut off in the 24-hour chart on the weather page.
+
+The app itself did not change: updating the cards server is enough.
+
 ## 3.1.0 — 2026-12-22 — New shapes, two languages, smooth scrolling
 
 ![Home in 3.1](docs/screenshots/central-home.jpg)
@@ -10,7 +27,7 @@
   from your channels) and bare title logos (New in the library).
 - **Two languages in Central**: Portuguese and English, for menus **and** titles, episode names, summaries, genres,
   logos and posters. Settings has an Idioma / Language button (Automatic follows the box). Search matches both
-  titles. The House, weather and energy pages, the pause panel and the screensaver are still Portuguese only.
+  titles. (The other screens followed in 3.1.1.)
 - **English metadata** (`cards/en.py`): read from Sonarr and Radarr when configured (`SONARR_URL/KEY`,
   `RADARR_URL/KEY`, both optional), with logos and posters from Jellyfin's remote images. Cached on disk.
 - **Skippy TV settings**: Central's settings row was renamed and now also opens the picture guide, in the language

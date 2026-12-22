@@ -26,6 +26,7 @@ and `vidaa/deploy.sh` stop with a message if `house.json` is missing.
 | `climate.*` | Indoor/outdoor temperature and humidity sensors, the `weather.*` entity and an `is_night` `binary_sensor`. | yes (card "Ponte") |
 | `lights[]` | The light groups of the Bridge panel and the lights card. `id` (short slug, used by the lines), `name`, `entities` (one or more `light.*`, toggled together), `dimmable` (adds a brightness bar; use on single lights with brightness). **This is the allow-list**: the server refuses any other light. 3-5 groups fit the panel. | yes |
 | `devices[]` | One entry per TV box: `ip` (fixed, set a DHCP reservation), `room`, `bridge` and `label` (HUD texts), `media_player` (HA entity of that TV, used by the lines), `wallpaper` (MP4 baked into the APK), `fire_tv: true` on Amazon devices. The server tells rooms apart by the requesting IP. | yes |
+| `names_en` | English names for rooms, lights, doors, devices, the camera label and disk labels: `{"Sala": "Living room"}`. Used when Central is in English; anything missing keeps its original name. | no |
 | `extras.laptop_open` | Optional boolean used by one joke. | no |
 | `casa.consumo`, `casa.rede` | House screen (2.0): whole-house power (W) and grid power (W, positive = importing, negative = exporting). | for House |
 | `casa.person` | Camera person sensor; only shown if it changed in the last 3 min (some stick `on`). | no |
@@ -37,7 +38,7 @@ and `vidaa/deploy.sh` stop with a message if `house.json` is missing.
 
 Deliberately left in code, because it is taste, not wiring:
 
-- **Skippy's lines** (`cards/quips.py`), in Brazilian Portuguese, with the persona of Skippy (*Expeditionary Force*).
+- **Skippy's lines** (`cards/quips.py`), in Brazilian Portuguese and English, with the persona of Skippy (*Expeditionary Force*).
   A few reference light ids (`sala`, `quarto`, `cozinha`, `rua`) and rooms (`sala`, `quarto`); with other ids those
   specific lines simply never fire. Translate or rewrite freely — keep the priority numbers.
 - **Dock candidates** (`DOCK_ALL` in `channel-app/assets/home.html`): the first installed package of each entry is
