@@ -365,8 +365,8 @@ go2rtc /api/stream.ts?src=<stream>&video=h264 ──► LiveCam.java (TS demux �
   an hour), dated lines (11:11, 13:37, Christmas, Friday the 13th), a door left open after 11 pm, something playing in Jellyfin,
   late night, then sky (sunset, wind, UV, clouds), solar output, the viewing week, lights, climate and personality
   lines, plus a 1-in-120 "legendary" line. Below the alert level the picker draws a topic first, skipping the
-  topics of the last two lines. Lines are in Brazilian
-  Portuguese.
+  topics of the last two lines. Lines come in Brazilian
+  Portuguese and English.
 - **Rooms**: the server maps the requesting IP to a room using `devices[]` in `house.json`, so lines and cards
   differ per TV.
 - **Android app** (`channel-app/`, package `dev.skippy.channel`) is plain Java built without Gradle:
@@ -636,8 +636,9 @@ Adapting it to another house with an AI coding agent that has a shell and `adb` 
 - VIDAA pages are capped at 1080p (only the `<video>` background reaches 4K) and VIDAA's own home flashes for
   about 1 s before the bridge takes over. The 4K photo frame is live video: about 4 s behind and 15 fps, so
   fades and slow zooms show as steps (hence the static cut).
-- The status lines, UI labels and several light/room ids (`sala`, `quarto`, `cozinha`, `rua`) are Brazilian
-  Portuguese and specific to this house; with other ids those lines never fire.
+- The status lines, UI labels and several light/room ids (`sala`, `quarto`, `cozinha`, `rua`) were written
+  for this house; with other ids the lines about those rooms never fire. The classic home and the VIDAA pages are
+  in Brazilian Portuguese only.
 - Only the NVIDIA Shield (1st gen), the Fire TV Stick 4K (1st gen) and one Hisense VIDAA set have been tested.
 - `adb shell dumpsys deviceidle whitelist` does not survive a clean reinstall of the app.
 - The cards image copies its files (no bind mount): every server change needs `deploy-cards.sh`.
