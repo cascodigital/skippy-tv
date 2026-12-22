@@ -133,6 +133,69 @@ Measured on the Shield with the official Jellyfin Android TV app (`org.jellyfin.
   the loop: the page asks for a trailer only after the focus has stayed 1.5 s on a title (scrolling a row fires
   nothing), and `docker-compose.yml` caps the container at `cpus: "1.5"`.
 
+## Central 3.1 (2026-12-22)
+
+### Row shapes
+
+`LOOK` in `hub.html` maps a row to a shape and `STEP` holds each shape's column width: `cont` → slices, `ytcont` →
+circles, `wl` and `subs` → list, `recent` → logos. Everything else keeps the poster or video card. To change a row's
+look, change its entry in `LOOK`.
+
+### Two languages
+
+- Interface strings are written in place as `TX('pt', 'en')`. The language is the `lang` setting (`auto`, `pt`, `en`);
+  `auto` uses the WebView's language. `?lang=en` forces it for one page load.
+- `cards/en.py` attaches an `en` block to each item (title, summary, genres, episode names, logo, poster), and `loc()`
+  in the page picks the text. Series come from Sonarr, movies from Radarr, images from Jellyfin's `RemoteImages`.
+- A background sweep runs every 30 min, caches in `/data/en.json` (`EN_CACHE`) and refreshes each title weekly. Titles
+  without a match stay in the library's language.
+- House, weather, energy, pause panel and screensaver are not translated.
+
+### Continue watching when watched episodes are deleted
+
+Jellyfin's Next Up is computed from watched episodes that still exist. Delete the watched file and the series drops
+out of the row. `jf.after_deleted()` fixes that with a small register that your cleanup job writes **before** deleting,
+at `/data/vistos-apagados.json` (`JF_WATCHED`). It holds the last watched episode of each series, and Central shows the
+first later unwatched episode on disk:
+
+```json
+{"<Jellyfin series id>": {"s": 4, "e": 6, "ts": 1797880500, "title": "Series name"}}
+```
+
+`s` and `e` are season and episode, `ts` is when it was watched (Unix seconds) and `title` is only used in logs.
+Entries older than 112 days are ignored. Without the file, nothing changes. The cleanup job itself is not part of this
+repository.
+
+### What made scrolling slow
+
+Measured with `dumpsys gfxinfo dev.skippy.channel` over a fixed sequence of remote keys (95th percentile):
+
+| Movement | New rows, first draft | 3.1 |
+|---|---:|---:|
+| Sideways | 200-250 ms | 14-17 ms |
+| Down | 105 ms | about 26 ms |
+| Up | 200 ms | about 27 ms |
+
+What helped: moving the slices with transforms instead of animating their width; posters requested at the size they
+are drawn; the background zoom paused while navigating (`body.nav`); hero changes held back during fast key presses.
+With the page idle, only the trailer video draws. 3.0.0 itself was not measured.
+
+### Accessibility service after `force-stop`
+
+`am force-stop dev.skippy.channel`, and sometimes a reinstall, leaves the pause panel's service listed as crashed.
+Writing the setting again is not enough. Delete it, turn accessibility off, wait, then set both:
+
+```bash
+adb shell settings delete secure enabled_accessibility_services
+adb shell settings put secure accessibility_enabled 0
+sleep 2
+adb shell settings put secure enabled_accessibility_services dev.skippy.channel/dev.skippy.channel.Pausa
+adb shell settings put secure accessibility_enabled 1
+adb shell dumpsys accessibility | grep -E "Bound services|Crashed services"
+```
+
+This replaces the list of enabled services; add any others you use to the same line, separated by `:`.
+
 ## Pause telemetry (3.0, 2026-12-20)
 
 `Pausa.java` (accessibility service, label "Skippy // Pausa") + `cards/pausa.html` + `jf.pausa()`.
@@ -162,7 +225,7 @@ Measured on the Shield with the official Jellyfin Android TV app (`org.jellyfin.
 - **Server**: Glances API v4 (`/api/4/quicklook`, `/api/4/sensors`, `GLANCES_URL`), 2 s timeout; without Glances
   the server box just shows dashes.
 - **"Skippy says"** rotates every 9 s: technical warnings first (re-encoding, rate not matched, server ≥ 80 °C),
-  then `_fatos()` lines from the library (tagline; episode N of M in the season and how many you have seen; studio;
+  then `_fatos()` lines from the library (tagline; episode number and how many are still ahead in the season; studio;
   the director's and up to 8 actors' other movies/series in your library, best rated first; critic and community
   score). Cached per item (200 items).
 - **Fire TV**: not supported. Fire OS never bound a third-party accessibility service in our tests (see the Fire TV

@@ -1,5 +1,11 @@
-"""Cria dois guias 4K para o Shield. Requer ffmpeg, Pillow e numpy."""
+"""Cria os guias 4K. Requer ffmpeg, Pillow e numpy.
+
+Uso: ajustar-tv.py [--sem-texto] [SDR] [HDR10]
+--sem-texto deixa só o padrão e os números das barras: o app escreve as
+instruções por cima, no idioma do sistema.
+"""
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -7,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 3840, 2160
+TEXT = "--sem-texto" not in sys.argv
 BASE = Path(__file__).resolve().parent
 FONT = subprocess.check_output(["fc-match", "-f", "%{file}", "sans"], text=True)
 TITLE, BODY = [ImageFont.truetype(FONT, size) for size in (88, 64)]
@@ -58,11 +65,12 @@ def guide(hdr, folder):
                       "Alterne a suavização. Escolha o movimento que preferir vendo as bordas."]
             image = Image.new("I", (W,H), bg)
             draw = ImageDraw.Draw(image)
-            draw.text((160,120), step, font=TITLE, fill=ink)
-            draw.text((160,300), (intro if demo else actual)[i], font=BODY, fill=ink)
-            draw.text((160,1850), "Só observe. Aguarde o teste ou avance um capítulo." if demo else
-                      "Use o controle da TV com o vídeo tocando. Volte um capítulo para rever o exemplo.",
-                      font=BODY, fill=ink)
+            if TEXT:
+                draw.text((160,120), step, font=TITLE, fill=ink)
+                draw.text((160,300), (intro if demo else actual)[i], font=BODY, fill=ink)
+                draw.text((160,1850), "Só observe. Aguarde o teste ou avance um capítulo." if demo else
+                          "Use o controle da TV com o vídeo tocando. Volte um capítulo para rever o exemplo.",
+                          font=BODY, fill=ink)
             if i < 2:
                 if demo:
                     levels = [bg + round((light-bg)*j/6) for j in range(7)] if i == 0 else [dark + round((light-dark)*j/6) for j in range(7)]
@@ -187,7 +195,7 @@ def advanced(hdr, folder):
                 detail = "Confira formato de tela e overscan, se disponíveis nesta entrada."
                 for gap in ([100,160] if demo else [6,38,100,160]):
                     draw.rectangle((gap,gap,W-gap-1,H-gap-1),outline=ink,width=6)
-                draw.ellipse((1250,550,2590 if demo else 2250,1550),outline=ink,width=12)
+                draw.ellipse((1250 if demo else 1420,550,2590 if demo else 2420,1550),outline=ink,width=12)
             else:
                 hint = "Exemplo com uma mancha artificial no campo cinza." if demo else ""
                 detail = "Na próxima tela, observe o campo liso do sofá. Manchas fixas podem ser do painel."
@@ -196,7 +204,7 @@ def advanced(hdr, folder):
                 if demo:
                     draw.ellipse((1450,780,2350,1340),fill=base+round(span*.09))
             title=f"{mode} · {name} · " + ("1/2  EXEMPLO" if demo else "2/2  TESTE")
-            if name != "Uniformidade" or demo:
+            if TEXT and (name != "Uniformidade" or demo):
                 for pos,line,font in [(205,title,TITLE),(370,hint,BODY),(1710,detail,BODY)]:
                     assert draw.textlength(line,font=font)<W-400, line
                     draw.text((200,pos),line,font=font,fill=ink)
@@ -225,6 +233,6 @@ def advanced(hdr, folder):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
-        for hdr in [False, True]:
+        for hdr in [m == "HDR10" for m in ("SDR", "HDR10") if m in sys.argv or not {"SDR", "HDR10"} & set(sys.argv)]:
             guide(hdr, Path(tmp))
             advanced(hdr, Path(tmp))

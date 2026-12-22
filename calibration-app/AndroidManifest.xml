@@ -1,9 +1,9 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.skippy.calibration" android:versionCode="2" android:versionName="1.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.skippy.calibration" android:versionCode="3" android:versionName="2.0">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="30"/>
   <uses-feature android:name="android.software.leanback" android:required="true"/>
   <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
-  <application android:label="Ajustar imagem" android:theme="@android:style/Theme.Material.NoActionBar">
-    <activity android:name=".Guide" android:screenOrientation="landscape" android:exported="true">
+  <application android:label="@string/app_name" android:theme="@android:style/Theme.Material.NoActionBar">
+    <activity android:name=".Guide" android:launchMode="singleTask" android:screenOrientation="landscape" android:exported="true">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LEANBACK_LAUNCHER"/></intent-filter>
     </activity>
   </application>

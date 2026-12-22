@@ -6,6 +6,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl unzip ca-c
  && apt-get purge -y curl unzip && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir pillow==11.0.0 tzdata==2025.2 "yt-dlp[default]"
 WORKDIR /app
-COPY app.py quips.py jf.py hub.py hub.html dream.html pausa.html casa.html ponte.html tempo.html energia.html wallpaper.jpg house.json ./
+COPY app.py quips.py jf.py en.py hub.py hub.html dream.html pausa.html casa.html ponte.html tempo.html energia.html wallpaper.jpg house.json ./
 COPY fonts ./fonts
 CMD ["python", "-u", "app.py"]

@@ -857,5 +857,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     threading.Thread(target=refresher, daemon=True).start()
+    import en; en.start()   # títulos/sinopses/logos em inglês (cache em /data/en.json)
     hub.start()
     ThreadingHTTPServer(("0.0.0.0", 8099), Handler).serve_forever()

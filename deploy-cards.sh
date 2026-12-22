@@ -6,7 +6,7 @@ set -e
 P=$(cd "$(dirname "$0")" && pwd); HOST=$1; DIR=$2
 [ -f "$P/house.json" ] || { echo "missing $P/house.json: cp house.example.json house.json and edit it (docs/HOUSE.md)"; exit 1; }
 ssh "$HOST" "mkdir -p $DIR/data && test -f $DIR/.env" || { echo "falta $DIR/.env no $HOST (copie cards/.env.example)"; exit 1; }
-tar czf - -C "$P/cards" app.py quips.py jf.py hub.py hub.html dream.html pausa.html casa.html ponte.html tempo.html energia.html Dockerfile docker-compose.yml wallpaper.jpg fonts \
+tar czf - -C "$P/cards" app.py quips.py jf.py en.py hub.py hub.html dream.html pausa.html casa.html ponte.html tempo.html energia.html Dockerfile docker-compose.yml wallpaper.jpg fonts \
   -C "$P" house.json | ssh "$HOST" "cd $DIR && tar xzf -"
 ssh "$HOST" "cd $DIR && docker compose up -d --build 2>&1 | tail -1"
 URL=$(python3 -c "import json;print(json.load(open('$P/house.json'))['server']['public_url'])")

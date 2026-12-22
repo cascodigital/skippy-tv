@@ -1,21 +1,18 @@
 # skippy-tv
 
-A sci-fi "starship bridge" home screen for Android TV, Fire TV and Hisense VIDAA TVs. **Skippy Central** is one
-screen for a Jellyfin library, a YouTube account and live TV, plus a **House** screen with the camera, solar power,
-lights, doors and who is using the electricity, all from Home Assistant. Version 3.0 replaces Plex with Jellyfin
-and adds **pause telemetry**: pause a movie and the screen tells you exactly how it is being played.
+A sci-fi "starship bridge" home screen for Android TV, Fire TV and Hisense VIDAA TVs. **Skippy Central** puts a
+**Jellyfin** library, a YouTube account and live TV on one screen, plus a **House** screen with the camera, solar
+power, lights, doors and who is using the electricity, all from Home Assistant. Version 3.1 gives every row on the
+Home tab its own shape, adds English next to Portuguese, and makes scrolling smooth.
 
-![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.0.0-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
+![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.1.0-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
 
-![Skippy Central on the NVIDIA Shield](docs/screenshots/demo-central.gif)
+![Skippy Central 3.1 on the NVIDIA Shield](docs/screenshots/demo-3.1.gif)
 
-<sub>Skippy Central on the living-room NVIDIA Shield (1080p capture, shortened GIF): home with continue watching,
-the background turning into the trailer after a few seconds on a title, the all-movies grid on one screen, the
-series highlights, YouTube rows with upload dates, the hold-OK menu, search across the library and YouTube, the
-cover-size setting with a live preview, the House screen and the screensaver. The camera picture is blurred in all published
-media. 68-second MP4 (5 MB): <a href="https://github.com/cascodigital/skippy-tv/raw/main/docs/demo-central-1080p.mp4">download / play</a>;
-the uncut 3-minute session is attached to the <a href="https://github.com/cascodigital/skippy-tv/releases/tag/v2.0.0">v2.0.0 release</a>.
-Recorded on 2.0 (Plex); the Central looks the same on Jellyfin.</sub>
+<sub>Recorded on the living-room NVIDIA Shield. The GIF is shortened and runs at 10 fps; the
+<a href="https://github.com/cascodigital/skippy-tv/raw/main/docs/demo-3.1-1080p.mp4">1080p video</a> (1 min 42 s)
+shows the real motion: the Home rows, the all-series grid, switching from English to Portuguese, the House screen and
+the energy page. Waiting time was cut and one person's name is blurred.</sub>
 
 ## Overview
 
@@ -27,8 +24,6 @@ with one OK. While a movie is paused, a **telemetry panel** shows the file, the 
 delivering them and a few facts about what is on screen. A second screen, **House**, shows only the house. The
 original home (now called the **classic home**) is still shipped and is what the Fire TV and the VIDAA set use. A status line written by "Skippy", an AI persona from the
 *Expeditionary Force* novels, runs through all of it. Everything house-specific lives in one file, `house.json`.
-
-The optional Android TV picture guide opens from Central’s Apps tab. Choose SDR or HDR10, then use the remote to select any of 15 tests, from near-black detail to individual color channels. [Screenshots, installation and pattern reference](docs/PICTURE-GUIDE.md).
 
 ## Is this for you? Read this first
 
@@ -51,7 +46,8 @@ Skippy Central is **built around Jellyfin and YouTube**. It is not a generic lau
 - **Playback is never done here.** Central is a browser and a launcher; OK opens the item in the Jellyfin,
   YouTube or Globoplay app. Your progress lives in Jellyfin and in your Google account, so it follows you to every
   other device.
-- **Tested on one device**: NVIDIA Shield TV (Android TV 11). The UI and all the lines are in Brazilian Portuguese.
+- **Tested on one device**: NVIDIA Shield TV (Android TV 11). Central is in Portuguese and English; the other
+  screens and all of Skippy's lines are in Brazilian Portuguese.
   Pause telemetry is not supported on Fire TV.
 
 Why Jellyfin: it is free and open source, needs no Plex Pass, and its API exposes everything the pause panel
@@ -60,6 +56,39 @@ anyway, so Plex's nicer interface no longer mattered here.
 
 If you do not use Jellyfin and YouTube, the classic home (below) is still the better fit: it needs only Home
 Assistant and works on Fire TV and VIDAA too.
+
+## What is new in 3.1
+
+**Every row has its own shape.** Continue watching is a strip of slanted slices, and the focused one opens to show the
+episode. YouTube videos you left halfway are circles with a progress ring. Watch later is a list you can read. New
+arrivals are just their logos.
+
+| Continue watching: slices | Continue on YouTube: circles |
+|---|---|
+| ![Slanted slices](docs/screenshots/central-home.jpg) | ![Circles with a progress ring](docs/screenshots/central-orbs.jpg) |
+
+| Watch later: a text list | New in the library: logos |
+|---|---|
+| ![Text list](docs/screenshots/central-lists.jpg) | ![Title logos](docs/screenshots/central-logos.jpg) |
+
+**Two languages.** The Idioma / Language button switches the menus and also the titles, episode names, summaries,
+genres, logos and posters. Automatic follows the language of the box.
+
+![The same screen in Portuguese and in English](docs/screenshots/central-language.jpg)
+
+The English texts come from [Sonarr](https://sonarr.tv) and [Radarr](https://radarr.video) if you have them; without
+them, Central shows titles in your Jellyfin library's language and only the menus change.
+
+**Smooth scrolling.** On the Shield, 95 % of the frames are ready within 14-17 ms while moving sideways and about
+27 ms while moving between rows. The first draft of these rows took 200-250 ms and 105-200 ms
+([what made the difference](docs/ARCHITECTURE.md#what-made-scrolling-slow)).
+
+**One settings row.** Language, screensaver, poster size, trailer delay and the optional
+[picture guide](docs/PICTURE-GUIDE.md): 15 SDR and 15 HDR10 test patterns, each with instructions on what to look for.
+
+| Skippy TV settings | Picture guide, opened from Central |
+|---|---|
+| ![Settings](docs/screenshots/central-settings-3.1.jpg) | ![Picture guide](docs/screenshots/picture-guide-from-central.jpg) |
 
 ## What is new in 3.0
 
@@ -77,18 +106,20 @@ series); a House screen; a screensaver made of the library's artwork; on-screen 
 size with a live preview, trailer delay); and a launcher that recovers by itself when the box boots before the
 network.
 
-## Skippy Central (2.0)
+## Skippy Central
 
 - **System home of the Shield.** Home always lands on Central. Coming back from Jellyfin or YouTube with Home
   keeps your place; Home while already in Central goes to the top of Início. Back never leaves Central (Back inside
   the Jellyfin and YouTube apps is trapped by those apps; Home is the way out).
-- **Tabs**: INÍCIO (continue watching, Watch later, new in the library, series in progress), FILMES, SÉRIES, YOUTUBE,
+- **Tabs**: INÍCIO (continue watching, continue on YouTube, Watch later, new in the library, new from your channels,
+  series in progress), FILMES, SÉRIES, YOUTUBE,
   GLOBO AO VIVO, ⚙ APPS and ⌕ BUSCAR, plus ⌂ CASA in the corner.
 - **Movies and Series submenu**: DESTAQUES (rows: next episodes, in progress, new; for movies: continue, recently
   added, top rated) · TODOS/TODAS · NÃO VISTOS/NÃO COMEÇADAS · the top genres. Everything except DESTAQUES opens a
   **grid that fits the whole filter on one screen** (the largest 2:3 poster that fits; it only scrolls if the
   library is too big even at the smallest size).
-- **"Continue watching"** is Jellyfin's Resume list plus its Next Up, ordered by what you touched last.
+- **"Continue watching"** is Jellyfin's Resume list plus its Next Up, ordered by what you touched last. It can also
+  keep a series whose watched episodes you delete ([how](docs/ARCHITECTURE.md#continue-watching-when-watched-episodes-are-deleted)).
 - **Play**: OK on a movie or episode opens the Jellyfin app and the server sends that app's session a PlayNow
   (via the Jellyfin Sessions API), starting 3 s before where you stopped. If the server has a newer saved position
   than the page, the server's wins.
@@ -103,20 +134,16 @@ network.
 - **Search**: an on-screen keyboard (or any keyboard). Library results appear as you type; YouTube results follow a moment later.
 - **Hold OK** on any item: play/continue, open the series, full-screen trailer with sound (in the YouTube app),
   mark watched or unwatched in Jellyfin (series as a whole too), more from the same YouTube channel.
-- **⚙ APPS**: Central's own settings (screensaver delay 1-60 min or off, written to Android's settings; cover size
+- **⚙ APPS**: Skippy TV settings (language; screensaver delay 1-60 min or off, written to Android's settings; cover size
   Auto/Small/Medium/Large with real posters at the exact size and "N per row · M rows"; trailer delay 5-30 s or
   off), the official apps (Jellyfin, YouTube, Globoplay), House, Android settings and every installed app.
 - **Screensaver** (`DreamService`): the library's artwork with a slow Ken Burns zoom, the title logo, clock and
   date.
 - **Boot without network**: "CONECTANDO AO SKIPPY…" and a retry every 3 s instead of the WebView error page.
 
-| Início | All movies on one screen |
+| All series on one screen | Muted trailer in the background |
 |---|---|
-| ![Central home](docs/screenshots/central-home.jpg) | ![All movies grid](docs/screenshots/central-grid.jpg) |
-
-| Series highlights | Muted trailer in the background |
-|---|---|
-| ![Series](docs/screenshots/central-series.jpg) | ![Trailer](docs/screenshots/central-trailer.jpg) |
+| ![All series grid](docs/screenshots/central-grid.jpg) | ![Trailer](docs/screenshots/central-trailer.jpg) |
 
 | YouTube with upload dates | Hold OK: item menu |
 |---|---|
@@ -145,8 +172,8 @@ only adds what the player does not show:
   accepts) and whether the refresh rate matches the content's fps (**TAXA CASADA** = matched, **SEM CASAR** = not).
 - **Server**: CPU, memory and temperature, from [Glances](https://github.com/nicolargo/glances) on the server.
 - **Skippy says**: one rotating line. Technical warnings come first (re-encoding, refresh rate not matched, a hot
-  server), then facts about what is playing, pulled from your own library: "episode 4 of 10 of season 2; you have
-  seen 3", the studio, other titles in your library with the same director or actors, the tagline, the critic score.
+  server), then facts about what is playing, pulled from your own library: "episode 4 of season 2, 6 more
+  waiting after this one", the studio, other titles in your library with the same director or actors, the tagline, the critic score.
 
 Any key on the remote hides the panel at once (so Jellyfin's audio/subtitle menus are never covered); it comes back
 5 s after the last key if the video is still paused, and goes away on play. While it is up it refreshes every
@@ -188,9 +215,11 @@ tomorrow") and Skippy lines that talk only about the house. Back returns to Cent
 or energy page returns to House. The "person on the patio" badge only shows when the sensor changed in the last
 3 minutes (the Tapo person detection sticks `on` for days).
 
-| House screen | Screensaver |
+![House screen](docs/screenshots/casa.jpg)
+
+| Energy page | Screensaver |
 |---|---|
-| ![House](docs/screenshots/casa.jpg) | ![Screensaver](docs/screenshots/screensaver.jpg) |
+| ![Energy](docs/screenshots/shield-energy.jpg) | ![Screensaver](docs/screenshots/screensaver.jpg) |
 
 ## Classic home (1.x, still shipped)
 
@@ -366,6 +395,7 @@ Every measurement and device quirk is in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 │   │                   /dream, /health
 │   ├── jf.py           Jellyfin client: library, show, continue/next up, play on the TV app, images, trailers,
 │   │                   mark watched, the home widget, pause telemetry (pausa(), _fatos())
+│   ├── en.py           English titles, summaries, genres, logos and posters (Sonarr, Radarr, Jellyfin)
 │   ├── hub.py          Central YouTube data: rows, saved positions, search, upload dates (yt-dlp)
 │   ├── hub.html        Skippy Central UI (tabs, submenu, grid, search, item menu, settings)
 │   ├── pausa.html      pause telemetry band (SKIPPY // TELEMETRIA)
@@ -493,6 +523,8 @@ Server secrets, in `.env` next to `docker-compose.yml` on the Docker host (templ
 | `JF_URL` | for Central | set it (the built-in default is this house's server) | Jellyfin base URL as seen from the Docker host, e.g. `http://<docker-host>:8096` |
 | `JF_KEY` | for Central | - | Jellyfin API key (Dashboard → API Keys) |
 | `JF_USER` | for Central | set it | Jellyfin user name whose history, resume points and "watched" flags Central uses |
+| `SONARR_URL`, `SONARR_KEY` | no | empty | Sonarr address and API key: English titles and summaries for series |
+| `RADARR_URL`, `RADARR_KEY` | no | empty | Radarr address and API key: English titles and summaries for movies |
 | `GLANCES_URL` | no | set it (built-in default is this house's server) | Glances web server for the pause panel's CPU/memory/temperature, e.g. `http://<docker-host>:61208` |
 | `HASS_URL`, `PUBLIC_URL`, `GO2RTC_URL` | no | values from `house.json` | Override the matching `house.json` URLs |
 | `YT_COOKIES` | for YouTube | `/data/yt-cookies.txt` | Netscape cookies file of the YouTube account (Central) |
@@ -590,7 +622,7 @@ Adapting it to another house with an AI coding agent that has a shell and `adb` 
   authentication, like the light endpoint: LAN only.
 - Pause telemetry: Android TV only (not supported on Fire TV); one panel per box, matched to the Jellyfin session
   by IP. The "Disk" row and the server name come from `.env` (`DISK_LABELS`, a JSON map of Jellyfin path prefix →
-  label, and `SERVER_LABEL`); CPU/memory/temperature need `GLANCES_URL`. The UI and lines are Brazilian Portuguese.
+  label, and `SERVER_LABEL`); CPU/memory/temperature need `GLANCES_URL`. The panel is in Brazilian Portuguese.
 - Trailers are resolved on demand with yt-dlp (no pre-warming), so the first focus on a title waits a few seconds
   before the trailer can start.
 - The Shield's WebView reports a CSS viewport of about 1640 px for the 1920 px page: anything anchored with `right:`

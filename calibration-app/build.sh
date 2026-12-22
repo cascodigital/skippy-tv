@@ -13,8 +13,9 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work"/{assets,classes,dex}
 python3 "$src/pack.py" "$1" "$work/assets"
 cd "$work"
-"$bt/aapt2" link -o base.apk -I "$jar" --manifest "$src/AndroidManifest.xml" -A assets -0 mp4
-javac -source 8 -target 8 -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d classes "$src/Guide.java"
+"$bt/aapt2" compile --dir "$src/res" -o res.zip
+"$bt/aapt2" link -o base.apk -I "$jar" --manifest "$src/AndroidManifest.xml" -A assets -0 mp4 res.zip
+javac -source 8 -target 8 -bootclasspath "$jar:$bt/core-lambda-stubs.jar" -d classes "$src"/*.java
 (cd classes && zip -qr ../code.jar .)
 "$bt/d8" --min-api 26 --lib "$jar" --output dex code.jar
 (cd dex && zip -q ../base.apk classes.dex)

@@ -1,8 +1,37 @@
 # Changelog
 
-## Unreleased
+## 3.1.0 — 2026-12-22 — New shapes, two languages, smooth scrolling
 
-- Added an offline Android TV picture guide with a remote-friendly introduction, separate SDR and HDR10 menus, and 15 selectable tests per format. Each test pairs a 12-second example with a five-minute reference pattern. Central opens the installed guide or offers the Jellyfin editions. [Build and usage](docs/PICTURE-GUIDE.md).
+![Home in 3.1](docs/screenshots/central-home.jpg)
+
+### Added
+- **Four row shapes on the Home tab** instead of the same rectangle everywhere: slanted slices that open when
+  focused (Continue watching), circles with a progress ring (Continue on YouTube), a text list (Watch later and New
+  from your channels) and bare title logos (New in the library).
+- **Two languages in Central**: Portuguese and English, for menus **and** titles, episode names, summaries, genres,
+  logos and posters. Settings has an Idioma / Language button (Automatic follows the box). Search matches both
+  titles. The House, weather and energy pages, the pause panel and the screensaver are still Portuguese only.
+- **English metadata** (`cards/en.py`): read from Sonarr and Radarr when configured (`SONARR_URL/KEY`,
+  `RADARR_URL/KEY`, both optional), with logos and posters from Jellyfin's remote images. Cached on disk.
+- **Skippy TV settings**: Central's settings row was renamed and now also opens the picture guide, in the language
+  Central is using.
+- **Picture guide 2.0**, an offline Android TV app with 15 tests in SDR and 15 in HDR10, instructions for each test
+  with drawings of wrong and right, in Portuguese and English. It is a visual aid, not a calibration instrument.
+  [Build and usage](docs/PICTURE-GUIDE.md).
+- **Continue watching survives deleted episodes**: Jellyfin forgets a series' next episode once the watched file is
+  gone. If your cleanup job writes `/data/vistos-apagados.json`, Central keeps the series in the row
+  ([format](docs/ARCHITECTURE.md#continue-watching-when-watched-episodes-are-deleted)).
+
+### Changed
+- **Scrolling is much lighter.** 95th-percentile frame time on the Shield, before and after the optimization pass on
+  the new rows: sideways 200-250 → 14-17 ms, down 105 → about 26 ms, up 200 → about 27 ms. 3.0.0 itself was not
+  measured.
+- The picture guide is no longer looked for among the movies; it opens only from the settings row.
+
+### Fixed
+- The pause panel said things like "episode 7 of 2" when watched episodes had been deleted. It now counts only the
+  episodes still ahead.
+- The OK hint in the hero was cut off for titles with both a long summary and a progress bar.
 
 ## 3.0.0 — 2026-12-21 — Plex replaced by Jellyfin
 

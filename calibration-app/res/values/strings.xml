@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name" formatted="false">"Picture setup"</string>
+  <string name="intro_title" formatted="false">"Picture setup"</string>
+  <string name="intro_1" formatted="false">"1.  Set the room lighting the way you usually watch films."</string>
+  <string name="intro_2" formatted="false">"2.  Pick a test. It explains what you will see, what to change and when it is right."</string>
+  <string name="intro_3" formatted="false">"3.  With the test on screen, open the picture menu with the TV remote and adjust."</string>
+  <string name="intro_4" formatted="false">"4.  Do SDR first, then repeat in HDR10: many TVs keep separate settings."</string>
+  <string name="intro_go" formatted="false">"Choose a test   →"</string>
+  <string name="intro_card" formatted="false">"Short on time?"</string>
+  <string name="intro_card_1" formatted="false">"Do only the four basics, in this order: black, white, sharpness and motion."</string>
+  <string name="intro_card_2" formatted="false">"Not every bar has to be visible. In some tests, some of them should disappear."</string>
+  <string name="intro_card_3" formatted="false">"The app changes nothing on the TV. Write down the current values before you start."</string>
+  <string name="format" formatted="false">"Signal format"</string>
+  <string name="help" formatted="false">"Instructions"</string>
+  <string name="tests_in" formatted="false">"{x} tests"</string>
+  <string name="group_basic" formatted="false">"Basics: do these in order"</string>
+  <string name="group_color" formatted="false">"Color"</string>
+  <string name="group_panel" formatted="false">"Grays and panel"</string>
+  <string name="sec_see" formatted="false">"What you will see"</string>
+  <string name="sec_do" formatted="false">"What to change on the TV"</string>
+  <string name="sec_ok" formatted="false">"It is right when"</string>
+  <string name="start" formatted="false">"Start the test"</string>
+  <string name="example" formatted="false">"See exaggerated example"</string>
+  <string name="example_tag" formatted="false">"EXAGGERATED EXAMPLE: just look"</string>
+  <string name="keys_test" formatted="false">"Player remote:  OK hides or shows the text   ·   → next test   ·   Back exits"</string>
+  <string name="keys_example" formatted="false">"OK starts the test   ·   Back exits"</string>
+  <string name="error" formatted="false">"Playback failed: "</string>
+  <string name="black_name" formatted="false">"Black"</string>
+  <string name="black_hint" formatted="false">"Sets Brightness so dark scenes keep detail without turning gray."</string>
+  <string name="black_see" formatted="false">"Seven bars on black, numbered 12 to 28. The higher the number, the lighter the bar."</string>
+  <string name="black_do" formatted="false">"Brightness (Black level on some TVs), not Backlight. Raise it until you see 18, then lower it slowly until 18 almost disappears."</string>
+  <string name="black_ok" formatted="false">"12 and 16 are invisible, 18 is barely there, and 20, 24 and 28 are visible. 17 may vanish. You should not see them all."</string>
+  <string name="black_live" formatted="false">"Change Brightness. 12 and 16 should vanish, 18 almost vanish, 20 and up stay visible."</string>
+  <string name="black_demo" formatted="false">"The bars step up from black. In the real test the difference is much smaller."</string>
+  <string name="black_caps" formatted="false">"Too low: all gone|Right|Too high: gray background"</string>
+  <string name="black_hdr_name" formatted="false">"Black"</string>
+  <string name="black_hdr_hint" formatted="false">"Sets the HDR Brightness so dark scenes keep detail."</string>
+  <string name="black_hdr_see" formatted="false">"Seven bars on black, from 0 to 1 nit. The higher the number, the lighter the bar."</string>
+  <string name="black_hdr_do" formatted="false">"Brightness (Black level on some TVs), not Backlight. Raise it until you see 0.1, then lower it slowly until 0.1 almost disappears."</string>
+  <string name="black_hdr_ok" formatted="false">"0.5 and 1 are visible, 0.1 is barely there and the background stays black. Bars below 0.1 may vanish. You should not see them all."</string>
+  <string name="black_hdr_live" formatted="false">"Change Brightness. 0.5 and 1 should show, 0.1 almost vanish, the background stay black."</string>
+  <string name="black_hdr_demo" formatted="false">"The bars step up from black. In the real test the difference is much smaller."</string>
+  <string name="black_hdr_caps" formatted="false">"Too low: all gone|Right|Too high: gray background"</string>
+  <string name="white_name" formatted="false">"White"</string>
+  <string name="white_hint" formatted="false">"Sets Contrast so bright areas keep detail."</string>
+  <string name="white_see" formatted="false">"Seven bars on white, numbered 225 to 240. The background is 235."</string>
+  <string name="white_do" formatted="false">"Contrast. If 231 and 233 are gone, lower it until they return. If they already show, raise it and stop before they vanish."</string>
+  <string name="white_ok" formatted="false">"225 to 233 are visible and 234 is barely there. 235 matches the background and 240 may vanish too: that is normal."</string>
+  <string name="white_live" formatted="false">"Change Contrast. 225 to 233 should show, 234 almost vanish. 235 matches the background."</string>
+  <string name="white_demo" formatted="false">"These bars differ a lot. In the real test they nearly match the background."</string>
+  <string name="white_caps" formatted="false">"Too high: all gone|Right"</string>
+  <string name="highlights_name" formatted="false">"Highlights"</string>
+  <string name="highlights_hint" formatted="false">"Shows how far the TV separates bright HDR highlights."</string>
+  <string name="highlights_see" formatted="false">"Seven bars from 100 to 2000 nits. The background is 100, so the first bar blends into it."</string>
+  <string name="highlights_do" formatted="false">"Contrast and, if available, tone mapping or dynamic HDR. If 200 and 400 blend together, lower Contrast."</string>
+  <string name="highlights_ok" formatted="false">"200, 400 and 600 are separate. The highest may merge: that is the brightness limit of the TV, not a bad setting."</string>
+  <string name="highlights_live" formatted="false">"Change Contrast. 200, 400 and 600 should be separate. The highest may merge."</string>
+  <string name="highlights_demo" formatted="false">"The bars brighten in even steps. In the test, compare each bar with the next one."</string>
+  <string name="highlights_caps" formatted="false">"Too high: all merged|Right"</string>
+  <string name="sharpness_name" formatted="false">"Sharpness"</string>
+  <string name="sharpness_hint" formatted="false">"Removes the false outline the TV draws around objects."</string>
+  <string name="sharpness_see" formatted="false">"Groups of dark lines on gray, from thinnest to thickest."</string>
+  <string name="sharpness_do" formatted="false">"Sharpness. Raise it a lot to see a bright outline appear beside the lines, then lower it until the outline is gone."</string>
+  <string name="sharpness_ok" formatted="false">"There is no bright outline beside the lines and they still look crisp. If they look blurry, you went too low."</string>
+  <string name="sharpness_live" formatted="false">"Change Sharpness. Lower it until the bright outline beside the lines is gone, without blur."</string>
+  <string name="sharpness_demo" formatted="false">"The bright outline beside the lines is the flaw to look for."</string>
+  <string name="sharpness_caps" formatted="false">"Too high: bright outline|Right"</string>
+  <string name="motion_name" formatted="false">"Motion"</string>
+  <string name="motion_hint" formatted="false">"Chooses how much the TV smooths film motion."</string>
+  <string name="motion_see" formatted="false">"Light bars moving sideways at film cadence (24 frames per second)."</string>
+  <string name="motion_do" formatted="false">"Motion smoothing (Intelligent Frame Creation, TruMotion, Motionflow, Auto Motion Plus). Try off, minimum and maximum."</string>
+  <string name="motion_ok" formatted="false">"The bar edges stay whole, with no trails or tearing. A slight judder is normal for film. For movies, prefer off or minimum."</string>
+  <string name="motion_live" formatted="false">"Change motion smoothing. Watch the edges: no trails or tearing. Slight judder is normal."</string>
+  <string name="motion_demo" formatted="false">"The bars jump along, an exaggerated judder. In the test they move more slowly."</string>
+  <string name="motion_caps" formatted="false">"Too much smoothing: trails|Right: whole edges"</string>
+  <string name="red_name" formatted="false">"Red"</string>
+  <string name="green_name" formatted="false">"Green"</string>
+  <string name="blue_name" formatted="false">"Blue"</string>
+  <string name="cyan_name" formatted="false">"Cyan"</string>
+  <string name="magenta_name" formatted="false">"Magenta"</string>
+  <string name="yellow_name" formatted="false">"Yellow"</string>
+  <string name="hue_name" formatted="false">""</string>
+  <string name="hue_hint" formatted="false">"Checks that strong color does not turn into one flat patch."</string>
+  <string name="hue_see" formatted="false">"Seven bands of the same color, from 70% to 100% intensity."</string>
+  <string name="hue_do" formatted="false">"Color (or Saturation). If the last bands blend together, lower it gradually and turn off Vivid color."</string>
+  <string name="hue_ok" formatted="false">"You can see the border between all bands, including 96%, 98% and 100%, which are subtle. One value has to work for all six colors."</string>
+  <string name="hue_live" formatted="false">"Change Color. All seven bands should have a visible border, even 96%, 98% and 100%."</string>
+  <string name="hue_demo" formatted="false">"Bands with big differences. In the test the ones on the right are nearly equal."</string>
+  <string name="hue_caps" formatted="false">"Too high: last ones merge|Right"</string>
+  <string name="filter_name" formatted="false">"RGB filter"</string>
+  <string name="filter_hint" formatted="false">"Sets Color and Tint. Only useful if the TV has an RGB mode."</string>
+  <string name="filter_see" formatted="false">"Eight bars: white, yellow, cyan, green, magenta, red, blue and black."</string>
+  <string name="filter_do" formatted="false">"Turn on the blue filter in RGB mode (advanced menu). Use Color to match white and blue, and Tint to match cyan and magenta. If your TV lacks this mode, skip the test."</string>
+  <string name="filter_ok" formatted="false">"With the blue filter on, the white, cyan, magenta and blue bars are equally bright and the others are black. Turn the filter off when done."</string>
+  <string name="filter_live" formatted="false">"Blue filter on: match white and blue with Color, cyan and magenta with Tint. Then turn it off."</string>
+  <string name="filter_demo" formatted="false">"This is how the bars look through a red filter: some light up, others go dark."</string>
+  <string name="filter_caps" formatted="false">"Uneven: adjust|Right: four equal"</string>
+  <string name="gray_name" formatted="false">"Grayscale"</string>
+  <string name="gray_hint" formatted="false">"Chooses the color temperature: gray should look gray."</string>
+  <string name="gray_see" formatted="false">"Eleven bands from black to white, with no color in the signal."</string>
+  <string name="gray_do" formatted="false">"Color temperature. Start with Warm, usually the closest to cinema. Leave RGB gain and cutoff alone without a meter."</string>
+  <string name="gray_ok" formatted="false">"No band leans blue, pink or green. Warm looks yellowish at first: wait a few minutes before judging."</string>
+  <string name="gray_live" formatted="false">"Change Color temperature. No band should lean blue, pink or green."</string>
+  <string name="gray_demo" formatted="false">"Grays leaning red. This is the kind of flaw to look for."</string>
+  <string name="gray_caps" formatted="false">"Tinted gray: change temperature|Right"</string>
+  <string name="gradient_name" formatted="false">"Gradient"</string>
+  <string name="gradient_hint" formatted="false">"Checks that skies and shadows look smooth, without stripes."</string>
+  <string name="gradient_see" formatted="false">"A strip that goes gradually from black to white."</string>
+  <string name="gradient_do" formatted="false">"Turn off dynamic contrast, noise reduction and picture enhancers, one at a time. Compare on and off."</string>
+  <string name="gradient_ok" formatted="false">"The transition looks continuous. Very fine stripes are normal in SDR. Wide or colored stripes are not."</string>
+  <string name="gradient_live" formatted="false">"Turn off enhancers one at a time. The transition should be smooth, without wide stripes."</string>
+  <string name="gradient_demo" formatted="false">"Wide stripes: this is the flaw to look for."</string>
+  <string name="gradient_caps" formatted="false">"Striped|Right"</string>
+  <string name="framing_name" formatted="false">"Framing"</string>
+  <string name="framing_hint" formatted="false">"Checks that the TV does not crop the edges or stretch the picture."</string>
+  <string name="framing_see" formatted="false">"Four frames, one inside another, and a circle in the center."</string>
+  <string name="framing_do" formatted="false">"Aspect ratio: 16:9, no zoom. Turn off Overscan (on some TVs, choose Just scan or Screen fit)."</string>
+  <string name="framing_ok" formatted="false">"All four frames are complete, the outer one touching the edge of the TV, and the circle is round."</string>
+  <string name="framing_live" formatted="false">"Change Aspect ratio and Overscan. Four complete frames and a round circle."</string>
+  <string name="framing_demo" formatted="false">"Only two frames and a stretched circle: the picture is cropped and distorted."</string>
+  <string name="framing_caps" formatted="false">"Cropped and stretched|Right"</string>
+  <string name="uniformity_name" formatted="false">"Uniformity"</string>
+  <string name="uniformity_hint" formatted="false">"Shows panel blotches. There is nothing to adjust here."</string>
+  <string name="uniformity_see" formatted="false">"The whole screen in one gray. The text disappears by itself after 10 seconds."</string>
+  <string name="uniformity_do" formatted="false">"Nothing. This only checks the panel: look from the sofa, not up close."</string>
+  <string name="uniformity_ok" formatted="false">"The gray looks even across the screen. Slightly darker corners are common on LED TVs. A blotch you notice in films comes from the panel, not the settings."</string>
+  <string name="uniformity_live" formatted="false">"Nothing to change. Look for blotches or dark corners from the sofa."</string>
+  <string name="uniformity_demo" formatted="false">"An artificial blotch in the center. In the real test, look for something similar."</string>
+  <string name="uniformity_caps" formatted="false">"Panel blotch|Right"</string>
+</resources>

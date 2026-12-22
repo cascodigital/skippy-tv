@@ -114,6 +114,8 @@ public class Hub extends Activity {
         // abre um link (youtube.com/watch, globoplay) direto no app dono
         @JavascriptInterface public void view(String url, String pkg) { h.ui.post(() -> h.view(url, pkg)); }
         @JavascriptInterface public void launch(String spec) { h.ui.post(() -> h.launch(spec)); }
+        // abre passando o idioma escolhido na Central (app Ajustar imagem)
+        @JavascriptInterface public void launchLang(String spec, String lang) { h.ui.post(() -> h.launch(spec, lang)); }
         // versão instalada de um app (vigia: sem o app do Jellyfin não há play)
         @JavascriptInterface public String ver(String pkg) {
             try { return h.getPackageManager().getPackageInfo(pkg, 0).versionName; } catch (Exception e) { return ""; }
@@ -163,7 +165,8 @@ public class Hub extends Activity {
     }
 
     // pacote ou pacote/activity
-    void launch(String spec) {
+    void launch(String spec) { launch(spec, null); }
+    void launch(String spec, String lang) {
         try {
             Intent i;
             if (spec.contains("/")) {
@@ -173,6 +176,7 @@ public class Hub extends Activity {
                 i = getPackageManager().getLeanbackLaunchIntentForPackage(spec);
                 if (i == null) i = getPackageManager().getLaunchIntentForPackage(spec);
             }
+            if (i != null && lang != null) i.putExtra("lang", lang);
             if (i != null) { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); away(this, true); }
         } catch (Exception e) { Log.e(TAG, "launch " + spec, e); }
     }

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name" formatted="false">"Ajustar imagem"</string>
+  <string name="intro_title" formatted="false">"Ajustar a imagem"</string>
+  <string name="intro_1" formatted="false">"1.  Deixe a sala com a luz em que você costuma ver filmes."</string>
+  <string name="intro_2" formatted="false">"2.  Escolha um teste. Ele explica o que aparece, o que mexer e quando está certo."</string>
+  <string name="intro_3" formatted="false">"3.  Com o teste na tela, abra o menu de imagem pelo controle da TV e ajuste."</string>
+  <string name="intro_4" formatted="false">"4.  Faça primeiro em SDR. Depois repita em HDR10: muitas TVs guardam ajustes separados."</string>
+  <string name="intro_go" formatted="false">"Escolher um teste   →"</string>
+  <string name="intro_card" formatted="false">"Com pouco tempo?"</string>
+  <string name="intro_card_1" formatted="false">"Faça só os quatro básicos, nesta ordem: preto, branco, nitidez e movimento."</string>
+  <string name="intro_card_2" formatted="false">"Nem toda barra precisa aparecer. Em alguns testes, o certo é uma parte delas sumir."</string>
+  <string name="intro_card_3" formatted="false">"O app não muda nada na TV. Anote os valores atuais antes de mexer."</string>
+  <string name="format" formatted="false">"Formato do sinal"</string>
+  <string name="help" formatted="false">"Instruções"</string>
+  <string name="tests_in" formatted="false">"Testes em {x}"</string>
+  <string name="group_basic" formatted="false">"Básico: faça nesta ordem"</string>
+  <string name="group_color" formatted="false">"Cores"</string>
+  <string name="group_panel" formatted="false">"Cinzas e painel"</string>
+  <string name="sec_see" formatted="false">"O que aparece"</string>
+  <string name="sec_do" formatted="false">"O que mexer na TV"</string>
+  <string name="sec_ok" formatted="false">"Está certo quando"</string>
+  <string name="start" formatted="false">"Começar o teste"</string>
+  <string name="example" formatted="false">"Ver exemplo exagerado"</string>
+  <string name="example_tag" formatted="false">"EXEMPLO EXAGERADO: só observe"</string>
+  <string name="keys_test" formatted="false">"Controle do Shield:  OK esconde ou mostra o texto   ·   → próximo teste   ·   Voltar sai"</string>
+  <string name="keys_example" formatted="false">"OK começa o teste   ·   Voltar sai"</string>
+  <string name="error" formatted="false">"Falha ao reproduzir: "</string>
+  <string name="black_name" formatted="false">"Preto"</string>
+  <string name="black_hint" formatted="false">"Ajusta o Brilho para o escuro ter detalhe sem virar cinza."</string>
+  <string name="black_see" formatted="false">"Sete barras num fundo preto, numeradas de 12 a 28. Quanto maior o número, mais clara."</string>
+  <string name="black_do" formatted="false">"Brilho (em algumas TVs, Nível de preto). Não é a Luz de fundo. Suba até ver a 18 e desça devagar até ela quase sumir."</string>
+  <string name="black_ok" formatted="false">"12 e 16 não aparecem, 18 quase some, e 20, 24 e 28 dão para ver. A 17 pode sumir. Não é para ver todas."</string>
+  <string name="black_live" formatted="false">"Mexa no Brilho. 12 e 16 devem sumir, 18 quase sumir, 20 em diante aparecer."</string>
+  <string name="black_demo" formatted="false">"As barras saem do preto em degraus. No teste real a diferença é bem menor."</string>
+  <string name="black_caps" formatted="false">"Brilho baixo: tudo some|Certo|Brilho alto: fundo cinza"</string>
+  <string name="black_hdr_name" formatted="false">"Preto"</string>
+  <string name="black_hdr_hint" formatted="false">"Ajusta o Brilho do modo HDR para o escuro ter detalhe."</string>
+  <string name="black_hdr_see" formatted="false">"Sete barras num fundo preto, de 0 a 1 nit. Quanto maior o número, mais clara."</string>
+  <string name="black_hdr_do" formatted="false">"Brilho (em algumas TVs, Nível de preto). Não é a Luz de fundo. Suba até ver a 0.1 e desça devagar até ela quase sumir."</string>
+  <string name="black_hdr_ok" formatted="false">"0.5 e 1 aparecem, 0.1 quase some e o fundo segue preto. As menores que 0.1 podem sumir. Não é para ver todas."</string>
+  <string name="black_hdr_live" formatted="false">"Mexa no Brilho. 0.5 e 1 devem aparecer, 0.1 quase sumir, o fundo seguir preto."</string>
+  <string name="black_hdr_demo" formatted="false">"As barras saem do preto em degraus. No teste real a diferença é bem menor."</string>
+  <string name="black_hdr_caps" formatted="false">"Brilho baixo: tudo some|Certo|Brilho alto: fundo cinza"</string>
+  <string name="white_name" formatted="false">"Branco"</string>
+  <string name="white_hint" formatted="false">"Ajusta o Contraste para o claro não estourar."</string>
+  <string name="white_see" formatted="false">"Sete barras num fundo branco, numeradas de 225 a 240. O fundo é 235."</string>
+  <string name="white_do" formatted="false">"Contraste. Se 231 e 233 sumiram, baixe até voltarem. Se já aparecem, suba e pare antes de sumirem."</string>
+  <string name="white_ok" formatted="false">"225 a 233 aparecem e 234 quase some. 235 é igual ao fundo e 240 pode sumir também: é normal."</string>
+  <string name="white_live" formatted="false">"Mexa no Contraste. 225 a 233 devem aparecer, 234 quase sumir. 235 é igual ao fundo."</string>
+  <string name="white_demo" formatted="false">"As barras têm diferenças grandes. No teste real elas ficam quase iguais ao fundo."</string>
+  <string name="white_caps" formatted="false">"Contraste alto: tudo some|Certo"</string>
+  <string name="highlights_name" formatted="false">"Altas luzes"</string>
+  <string name="highlights_hint" formatted="false">"Mostra até onde a TV separa os brilhos fortes do HDR."</string>
+  <string name="highlights_see" formatted="false">"Sete barras de 100 a 2000 nits. O fundo é 100, então a primeira barra some nele."</string>
+  <string name="highlights_do" formatted="false">"Contraste e, se a TV tiver, mapeamento de tons ou HDR dinâmico. Se 200 e 400 se misturam, reduza o Contraste."</string>
+  <string name="highlights_ok" formatted="false">"200, 400 e 600 estão separadas. As mais altas podem se juntar: é o limite de brilho da TV, não defeito de ajuste."</string>
+  <string name="highlights_live" formatted="false">"Mexa no Contraste. 200, 400 e 600 devem se separar. As mais altas podem se juntar."</string>
+  <string name="highlights_demo" formatted="false">"As barras clareiam em degraus iguais. No teste, compare uma barra com a vizinha."</string>
+  <string name="highlights_caps" formatted="false">"Contraste alto: tudo junta|Certo"</string>
+  <string name="sharpness_name" formatted="false">"Nitidez"</string>
+  <string name="sharpness_hint" formatted="false">"Tira o contorno falso que a TV desenha em volta das coisas."</string>
+  <string name="sharpness_see" formatted="false">"Grupos de linhas escuras num fundo cinza, das mais finas às mais grossas."</string>
+  <string name="sharpness_do" formatted="false">"Nitidez. Suba bastante para ver o contorno claro nascer ao lado das linhas e depois baixe até ele sumir."</string>
+  <string name="sharpness_ok" formatted="false">"Não há contorno claro ao lado das linhas e elas continuam definidas. Se ficaram borradas, você baixou demais."</string>
+  <string name="sharpness_live" formatted="false">"Mexa na Nitidez. Baixe até sumir o contorno claro ao lado das linhas, sem borrar."</string>
+  <string name="sharpness_demo" formatted="false">"O contorno claro junto às linhas é o defeito a procurar."</string>
+  <string name="sharpness_caps" formatted="false">"Nitidez alta: contorno claro|Certo"</string>
+  <string name="motion_name" formatted="false">"Movimento"</string>
+  <string name="motion_hint" formatted="false">"Escolhe quanto a TV suaviza o movimento dos filmes."</string>
+  <string name="motion_see" formatted="false">"Barras claras andando de lado, na mesma cadência de um filme (24 quadros por segundo)."</string>
+  <string name="motion_do" formatted="false">"Suavização de movimento (Intelligent Frame Creation, TruMotion, Motionflow, Auto Motion Plus). Teste desligada, mínima e máxima."</string>
+  <string name="motion_ok" formatted="false">"As bordas das barras ficam inteiras, sem rastro nem pedaço rasgado. Um leve tremido é normal em filme. Para cinema, prefira desligada ou mínima."</string>
+  <string name="motion_live" formatted="false">"Mexa na suavização. Olhe as bordas: sem rastro nem rasgo. Leve tremido é normal."</string>
+  <string name="motion_demo" formatted="false">"As barras andam aos saltos, um tremido exagerado. No teste elas andam mais devagar."</string>
+  <string name="motion_caps" formatted="false">"Suavização alta: rastro|Certo: borda inteira"</string>
+  <string name="red_name" formatted="false">"Vermelho"</string>
+  <string name="green_name" formatted="false">"Verde"</string>
+  <string name="blue_name" formatted="false">"Azul"</string>
+  <string name="cyan_name" formatted="false">"Ciano"</string>
+  <string name="magenta_name" formatted="false">"Magenta"</string>
+  <string name="yellow_name" formatted="false">"Amarelo"</string>
+  <string name="hue_name" formatted="false">""</string>
+  <string name="hue_hint" formatted="false">"Confere se a cor forte não vira um borrão só."</string>
+  <string name="hue_see" formatted="false">"Sete faixas da mesma cor, de 70% a 100% de intensidade."</string>
+  <string name="hue_do" formatted="false">"Cor (ou Saturação). Se as últimas faixas se misturam, baixe aos poucos e desligue Cores vívidas ou intensas."</string>
+  <string name="hue_ok" formatted="false">"Dá para ver a divisa entre todas as faixas, inclusive 96%, 98% e 100%, que são bem sutis. O mesmo valor precisa servir nas seis cores."</string>
+  <string name="hue_live" formatted="false">"Mexa em Cor. As sete faixas devem ter divisa visível, até 96%, 98% e 100%."</string>
+  <string name="hue_demo" formatted="false">"Faixas com diferença grande. No teste as da direita ficam quase iguais."</string>
+  <string name="hue_caps" formatted="false">"Cor alta: as últimas juntam|Certo"</string>
+  <string name="filter_name" formatted="false">"Filtro RGB"</string>
+  <string name="filter_hint" formatted="false">"Acerta Cor e Matiz. Só serve se a TV tiver Modo RGB."</string>
+  <string name="filter_see" formatted="false">"Oito barras: branco, amarelo, ciano, verde, magenta, vermelho, azul e preto."</string>
+  <string name="filter_do" formatted="false">"Ligue o filtro azul no Modo RGB (menu avançado). Use Cor para igualar branco e azul, e Matiz para igualar ciano e magenta. Sem esse modo, pule o teste."</string>
+  <string name="filter_ok" formatted="false">"Com o filtro azul, as barras branca, ciano, magenta e azul têm o mesmo brilho e as outras ficam pretas. Desligue o filtro ao terminar."</string>
+  <string name="filter_live" formatted="false">"Filtro azul ligado: iguale branco e azul com Cor, ciano e magenta com Matiz. Depois desligue."</string>
+  <string name="filter_demo" formatted="false">"Assim ficam as barras com um filtro vermelho: umas acendem, outras apagam."</string>
+  <string name="filter_caps" formatted="false">"Brilhos diferentes: ajuste|Certo: quatro iguais"</string>
+  <string name="gray_name" formatted="false">"Escala de cinza"</string>
+  <string name="gray_hint" formatted="false">"Escolhe a temperatura de cor: cinza tem que ser cinza."</string>
+  <string name="gray_see" formatted="false">"Onze faixas, do preto ao branco, sem cor nenhuma no sinal."</string>
+  <string name="gray_do" formatted="false">"Temperatura de cor. Comece em Quente, que costuma ser a mais próxima do cinema. Não mexa em ganho e corte RGB sem medidor."</string>
+  <string name="gray_ok" formatted="false">"Nenhuma faixa puxa para azul, rosa ou verde. Quente parece amarelado no começo: espere uns minutos antes de julgar."</string>
+  <string name="gray_live" formatted="false">"Mexa na Temperatura de cor. Nenhuma faixa deve puxar para azul, rosa ou verde."</string>
+  <string name="gray_demo" formatted="false">"Cinzas puxando para o vermelho. É esse tipo de defeito que você procura."</string>
+  <string name="gray_caps" formatted="false">"Cinza com cor: mude a temperatura|Certo"</string>
+  <string name="gradient_name" formatted="false">"Degradê"</string>
+  <string name="gradient_hint" formatted="false">"Confere se céu e sombra saem lisos, sem listras."</string>
+  <string name="gradient_see" formatted="false">"Uma faixa que vai do preto ao branco aos poucos."</string>
+  <string name="gradient_do" formatted="false">"Desligue, um por vez, Contraste dinâmico, Redução de ruído e melhorias de imagem. Compare ligado e desligado."</string>
+  <string name="gradient_ok" formatted="false">"A passagem parece contínua. Listras muito finas são normais em SDR. Listras largas ou coloridas não são."</string>
+  <string name="gradient_live" formatted="false">"Desligue as melhorias, uma por vez. A passagem deve ser lisa, sem listras largas."</string>
+  <string name="gradient_demo" formatted="false">"Listras largas: é esse o defeito a procurar."</string>
+  <string name="gradient_caps" formatted="false">"Com listras|Certo"</string>
+  <string name="framing_name" formatted="false">"Enquadramento"</string>
+  <string name="framing_hint" formatted="false">"Confere se a TV não corta as bordas nem estica a imagem."</string>
+  <string name="framing_see" formatted="false">"Quatro molduras, uma dentro da outra, e um círculo no centro."</string>
+  <string name="framing_do" formatted="false">"Formato de tela: 16:9, sem zoom. Desligue Overscan (às vezes chamado de Ajuste à tela ou Tamanho HD)."</string>
+  <string name="framing_ok" formatted="false">"As quatro molduras aparecem inteiras, a de fora encostada na borda da TV, e o círculo está redondo."</string>
+  <string name="framing_live" formatted="false">"Mexa no Formato de tela e no Overscan. Quatro molduras inteiras e círculo redondo."</string>
+  <string name="framing_demo" formatted="false">"Só duas molduras e um círculo esticado: a imagem está cortada e deformada."</string>
+  <string name="framing_caps" formatted="false">"Cortado e esticado|Certo"</string>
+  <string name="uniformity_name" formatted="false">"Uniformidade"</string>
+  <string name="uniformity_hint" formatted="false">"Mostra manchas do painel. Aqui não há nada para ajustar."</string>
+  <string name="uniformity_see" formatted="false">"A tela inteira de um cinza só. O texto some sozinho depois de 10 segundos."</string>
+  <string name="uniformity_do" formatted="false">"Nada. É só um diagnóstico do painel: olhe do sofá, não de perto."</string>
+  <string name="uniformity_ok" formatted="false">"O cinza parece igual na tela toda. Cantos um pouco mais escuros são comuns em TV LED. Mancha que incomoda em filme é do painel, não do ajuste."</string>
+  <string name="uniformity_live" formatted="false">"Nada para mexer. Procure manchas ou cantos escuros olhando do sofá."</string>
+  <string name="uniformity_demo" formatted="false">"Uma mancha artificial no centro. No teste real, procure algo parecido."</string>
+  <string name="uniformity_caps" formatted="false">"Mancha do painel|Certo"</string>
+</resources>

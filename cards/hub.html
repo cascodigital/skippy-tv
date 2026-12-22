@@ -15,12 +15,14 @@ html { -webkit-text-size-adjust: none; text-size-adjust: none; }
 html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--navy); color: var(--ink); font-family: Raj, sans-serif; font-weight: 600; }
 
 /* ---------- fundo: wallpaper espacial + arte do item em foco ---------- */
-#base { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: url(/static/wallpaper.jpg) center/cover; opacity: .55; }
+#base { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: linear-gradient(rgba(5,11,20,.45), rgba(5,11,20,.45)), url(/static/wallpaper.jpg) center/cover; }   /* escurecido no próprio fundo: camada opaca, sem mistura */
 #bd { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
 #bd .l { position: absolute; left: 480px; top: 0; width: 1440px; height: 810px; background: center/cover no-repeat; opacity: 0;
          transition: opacity 1s ease; transform-origin: 60% 40%; }
 #bd .l.on { opacity: 1; animation: kb 30s ease-out forwards; }
 @keyframes kb { from { transform: scale(1.0); } to { transform: scale(1.08); } }
+/* navegando (body.nav, até 0,7 s depois da última tecla) o zoom do fundo congela: a placa fica livre pra rolagem */
+body.nav #bd .l { animation-play-state: paused; }
 #veil { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none;
   background: linear-gradient(90deg, rgba(5,11,20,1) 0%, rgba(5,11,20,.97) 25%, rgba(5,11,20,.55) 48%, rgba(5,11,20,.08) 75%, rgba(5,11,20,.25) 100%),
               linear-gradient(0deg, rgba(5,11,20,1) 0%, rgba(5,11,20,.96) 26%, rgba(5,11,20,.35) 52%, rgba(5,11,20,0) 68%, rgba(5,11,20,.7) 100%); }
@@ -34,7 +36,8 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 .tab.cur { color: var(--ink); }
 .tab.cur::after { content: ''; position: absolute; left: 22px; right: 22px; bottom: 2px; height: 3px; border-radius: 2px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
 .tab.live::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--red); margin-right: 10px; vertical-align: 2px;
-       box-shadow: 0 0 8px var(--red); animation: blink 1.6s ease-in-out infinite; }
+       box-shadow: 0 0 8px var(--red); }
+body.bk .tab.live::before { opacity: .35; }   /* pisca por classe (1 quadro por piscada); animação infinita redesenhava a tela 60x/s */
 @keyframes blink { 50% { opacity: .35; } }
 .tab.focus { background: rgba(92,225,255,.14); color: #fff; box-shadow: 0 0 0 2px var(--cyan), 0 0 22px rgba(92,225,255,.45); transform: scale(1.06); }
 #nav .sp { flex: 1; }
@@ -45,7 +48,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 #clock { font-family: Orb; font-size: 30px; margin-left: 34px; text-shadow: 0 0 18px var(--cyan-d); }
 
 /* ---------- destaque (item em foco) ---------- */
-#hero { position: absolute; left: 96px; top: 136px; width: 980px; height: 470px; overflow: hidden; z-index: 3; transition: opacity .25s; }
+#hero { position: absolute; left: 96px; top: 136px; width: 980px; height: 492px; overflow: hidden; z-index: 3; transition: opacity .25s; }
 #hero.swap { opacity: 0; }
 #hero .src { font-family: Orb; font-size: 14px; letter-spacing: 4px; color: var(--cyan); margin-bottom: 18px; }
 #hero .src.yt { color: #ff6b6b; } #hero .src.gl { color: #ff8a3d; }
@@ -61,6 +64,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 #hero .meta .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--mute); }
 #hero .meta .new { color: var(--gold); font-family: Orb; font-size: 14px; letter-spacing: 2px; }
 #hero p { font-size: 25px; line-height: 1.28; color: #b9d0e4; text-shadow: 0 2px 10px #000; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-width: 900px; }
+#hero p.s { -webkit-line-clamp: 2; }   /* com barra de progresso sobra uma linha a menos */
 #hero .pg { display: flex; align-items: center; gap: 16px; margin-top: 20px; font-size: 24px; color: #cfe3f3; }
 #hero .pg .b { width: 300px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
 #hero .pg .b i { display: block; height: 100%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
@@ -68,15 +72,15 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--
 #hero .ok b { color: var(--ink); border: 1px solid var(--mute); border-radius: 5px; padding: 3px 8px; margin-right: 10px; font-weight: 500; }
 
 /* ---------- fileiras ---------- */
-#rows { position: absolute; left: 0; top: 0; width: 1920px; z-index: 4; transition: transform .38s cubic-bezier(.2,.8,.2,1); }
-.row { position: absolute; left: 96px; width: 1728px; transition: opacity .3s; }
+#rows { will-change: transform; position: absolute; left: 0; top: 0; width: 1920px; z-index: 4; transition: transform .38s cubic-bezier(.2,.8,.2,1); }
+.row { position: absolute; left: 96px; width: 1728px; }   /* sem fade: opacidade animada numa fileira inteira custa uma passada extra da placa */
 .row.gone { opacity: 0; }
 .row h3 { font-family: Orb; font-weight: 500; font-size: 19px; letter-spacing: 4px; color: #a9c6dd; margin-bottom: 16px; text-shadow: 0 2px 8px #000; }
 .row.cur h3 { color: var(--cyan); }
 .row h3 small { font-family: Raj; font-size: 21px; letter-spacing: 1px; color: var(--mute); margin-left: 14px; }
-.track { position: relative; display: flex; gap: 22px; transition: transform .32s cubic-bezier(.2,.8,.2,1); }
+.track { will-change: transform; position: relative; display: flex; gap: 22px; transition: transform .32s cubic-bezier(.2,.8,.2,1); }
 .c { position: relative; flex: none; border-radius: 12px; overflow: hidden; background: #0d1b2e; opacity: .82;
-     box-shadow: 0 8px 24px rgba(0,0,0,.5); transition: transform .22s ease, box-shadow .22s ease, opacity .22s; }
+     box-shadow: 0 8px 24px rgba(0,0,0,.5); transition: transform .2s ease; }   /* só transform: sombra animada repinta a cada quadro */
 .c.p { width: 200px; height: 300px; }
 .c.l { width: 352px; height: 198px; }
 .c img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -171,7 +175,7 @@ body.searchv #kbd { display: block; }
 body.searchv #hero { display: none; }
 body.searchv #ginfo { display: none; }
 #q { font-family: Raj; font-weight: 700; font-size: 52px; height: 64px; margin-bottom: 14px; white-space: nowrap; overflow: hidden; color: #fff; }
-#q:empty::before { content: 'Buscar filmes, séries e YouTube'; color: #4f6680; font-weight: 600; }
+#q:empty::before { content: attr(data-ph); color: #4f6680; font-weight: 600; }
 #q::after { content: '▌'; color: var(--cyan); animation: blink 1s steps(2) infinite; }
 #keys { display: grid; grid-template-columns: repeat(20, 78px); gap: 8px; }   /* 2 linhas: os resultados da biblioteca e do YouTube cabem embaixo */
 .key { height: 52px; border-radius: 10px; text-align: center; line-height: 52px; font-family: Orb; font-size: 20px; color: #b9d0e4;
@@ -180,6 +184,34 @@ body.searchv #ginfo { display: none; }
 #toast { position: absolute; left: 960px; bottom: 60px; transform: translateX(-50%) translateY(30px); opacity: 0; padding: 16px 30px; border-radius: 14px; z-index: 20;
          background: rgba(9,22,44,.92); border: 1px solid var(--cyan); font-size: 26px; white-space: nowrap; width: max-content; transition: all .3s; }
 #toast.on { opacity: 1; transform: translateX(-50%); }
+
+/* ---------- formas do INÍCIO: cada fileira com a sua silhueta ---------- */
+.k-fatia { gap: 14px; padding-left: 22px; }
+.k-fatia .c { width: 178px; height: 300px; border-radius: 10px; transform: skewX(-8deg); transition: none; will-change: transform; }   /* abre por fatiaMove() */
+.k-fatia .c .in { position: absolute; left: 50%; top: 0; width: 620px; height: 300px; margin-left: -310px; transform: skewX(8deg); background: center/cover no-repeat; }
+.k-fatia .c .sh { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(3,8,15,.95) 0%, rgba(3,8,15,.45) 45%, rgba(3,8,15,.05) 75%); }
+.k-fatia .c .lg { position: absolute; left: 24px; bottom: 58px; width: 132px; height: 62px; transform: skewX(8deg); background: left bottom/contain no-repeat; font-size: 22px; line-height: 1; display: flex; align-items: flex-end; }
+.k-fatia .c .nx { position: absolute; left: 24px; bottom: 24px; transform: skewX(8deg); font-family: Orb; font-size: 14px; letter-spacing: 2px; color: var(--cyan); white-space: nowrap; }
+.k-fatia .c .nx em { font-family: Raj; font-style: normal; font-size: 22px; letter-spacing: 0; color: #fff; margin-left: 12px; display: none; }
+.k-fatia .c.open { width: 560px; opacity: 1; } .k-fatia .c.open .lg { width: 300px; height: 92px; font-size: 40px; } .k-fatia .c.open .nx em { display: inline; }
+.k-fatia .c.focus { transform: skewX(-8deg); z-index: auto; }   /* as vizinhas deslizam por cima enquanto abre */
+.k-fatia .c .pr { left: 0; right: 0; bottom: 0; border-radius: 0; height: 6px; }
+.k-orbe { gap: 40px; padding-left: 8px; }
+.k-orbe .o { position: relative; flex: none; width: 190px; height: 250px; transition: transform .2s; opacity: .88; }
+.k-orbe .o svg { position: absolute; left: 0; top: 0; width: 190px; height: 190px; transform: rotate(-90deg); }
+.k-orbe .o .f { position: absolute; left: 12px; top: 12px; width: 166px; height: 166px; border-radius: 50%; background: center/auto 136% no-repeat #0d1b2e; }
+.k-orbe .o .n { position: absolute; left: -12px; top: 200px; width: 214px; text-align: center; font-size: 20px; line-height: 1.1; color: #b9d0e4; height: 46px; overflow: hidden; }
+.k-orbe .o.focus { transform: scale(1.1); opacity: 1; } .k-orbe .o.focus .n { color: #fff; } .k-orbe .o.focus .f { box-shadow: 0 0 40px rgba(92,225,255,.6); }
+.k-logo { gap: 56px; align-items: center; height: 170px; }
+.k-logo .g { position: relative; flex: none; width: 260px; height: 150px; opacity: .6; transition: transform .2s; }
+.k-logo .g .i { position: absolute; left: 0; top: 0; width: 260px; height: 104px; background: center/contain no-repeat; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 34px; font-weight: 700; line-height: .95; }
+.k-logo .g .b { position: absolute; left: 0; top: 122px; width: 260px; text-align: center; font-family: Orb; font-size: 12px; letter-spacing: 3px; color: var(--gold); }
+.k-logo .g.focus { transform: scale(1.18); opacity: 1; } .k-logo .g.focus .i { filter: drop-shadow(0 0 22px rgba(92,225,255,.75)); }
+.k-lista { gap: 0; }
+.k-lista .v { flex: none; width: 432px; height: 150px; padding: 16px 28px 0 22px; border-left: 2px solid rgba(92,225,255,.22); }
+.k-lista .v small { display: block; font-family: Orb; font-size: 12px; letter-spacing: 2px; color: var(--mute); margin-bottom: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-lista .v b { font-size: 28px; line-height: 1.08; font-weight: 600; color: #cfe3f3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.k-lista .v.focus { border-left: 5px solid var(--cyan); background: linear-gradient(90deg, rgba(92,225,255,.2), rgba(92,225,255,0)); } .k-lista .v.focus b { color: #fff; } .k-lista .v.focus small { color: var(--cyan); }
 </style>
 </head>
 <body>
@@ -200,23 +232,38 @@ body.searchv #ginfo { display: none; }
 <div id="cprev"><div class="strip"></div><div class="cap"></div></div>
 <div id="kbd"><div id="q"></div><div id="keys"></div></div>
 <div id="menu"><div class="box"><h4 id="mt"></h4><div class="k" id="mk"></div><div id="mo"></div></div></div>
-<div id="trf"><video id="trv" playsinline></video><b>TRAILER // VOLTAR PRA SAIR</b></div>
+<div id="trf"><video id="trv" playsinline></video><b id="trb"></b></div>
 <div id="toast"></div>
 
 <script>
 const CFG = /*__CFG__*/{};
+// idioma: Ajustes do Skippy TV (hubpref.lang: auto = o do Shield | pt | en). ?lang=en força (teste)
+const $ = s => document.querySelector(s);
+const LANG = (() => { try { return JSON.parse(localStorage.getItem('hubpref') || '{}').lang || 'auto'; } catch (e) { return 'auto'; } })();
+const PT = /^pt/i.test(new URLSearchParams(location.search).get('lang') || (LANG !== 'auto' ? LANG : navigator.language) || 'pt'), LOC = PT ? 'pt-BR' : 'en-US';
+const TX = (pt, en) => PT ? pt : en;
+document.documentElement.lang = LOC;
+$('#trb').textContent = 'TRAILER // ' + TX('VOLTAR PRA SAIR', 'BACK TO EXIT');
+// item no idioma da tela; `alt` = título no outro idioma (a busca acha pelos dois)
+function loc(it) {
+  if (!it || !it.en || 'alt' in it) return it;
+  const pt = it.title, gen = it.genres || [], e = it.en;
+  if (PT) { it.alt = e.title || ''; it.altg = e.genres || []; } else { Object.assign(it, e); it.alt = pt; it.altg = gen; }
+  return it;
+}
+const badge = it => PT ? it.badge || '' : ({'Episódio novo': 'New episode', 'Filme novo': 'New movie'})[it.badge] || it.badge || '';
+const YTT = {cont: 'Continue on YouTube', wl: 'Watch later', subs: 'New from your channels', hist: 'History', liked: 'Liked', recs: 'Recommended'};
 const PKG = {jf: 'org.jellyfin.androidtv', yt: 'com.google.android.youtube.tv', globo: 'com.globo.globotv'};
 const GLOBO_LIVE = 'https://globoplay.globo.com/agora-na-tv/';
-const TABS = [{id: 'inicio', t: 'INÍCIO'}, {id: 'filmes', t: 'FILMES'}, {id: 'series', t: 'SÉRIES'}, {id: 'yt', t: 'YOUTUBE'}, {id: 'globo', t: 'GLOBO AO VIVO', live: true}, {id: 'apps', t: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>APPS'}, {id: 'busca', t: '⌕ BUSCAR'}];
+const TABS = [{id: 'inicio', t: TX('INÍCIO', 'HOME')}, {id: 'filmes', t: TX('FILMES', 'MOVIES')}, {id: 'series', t: TX('SÉRIES', 'SHOWS')}, {id: 'yt', t: 'YOUTUBE'}, {id: 'globo', t: TX('GLOBO AO VIVO', 'GLOBO LIVE'), live: true}, {id: 'apps', t: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>APPS'}, {id: 'busca', t: '⌕ ' + TX('BUSCAR', 'SEARCH')}];
 // canto direito: a home antiga (cards da casa, câmera, energia, tempo) virou a CASA
-const OFFS = [{t: '⌂  CASA', act: 'casa'}];
+const OFFS = [{t: TX('⌂  CASA', '⌂  HOUSE'), act: 'casa'}];
 // apps: banner do tema pros conhecidos (vêm do APK em /apk/banners); o resto usa o banner/ícone do próprio app
 const THEMED = {'org.jellyfin.androidtv': 'jfapp', 'com.google.android.youtube.tv': 'ytapp', 'com.globo.globotv': 'globoapp', 'org.videolan.vlc': 'vlc',
   'com.netflix.ninja': 'netflix', 'com.amazon.amazonvideo.livingroom': 'primevideo', 'com.google.android.youtube.tvmusic': 'youtubemusic',
   'com.hbo.hbonow': 'max', 'com.wbd.stream': 'max', 'org.xbmc.kodi': 'kodi', 'com.android.vending': 'playstore'};
 const HIDE = new Set(['com.spocky.projengmenu', 'dev.projectivy.blueprint.app', 'com.android.tv.settings', 'com.google.android.tvlauncher',
   'com.android.documentsui', 'com.android.providers.downloads.ui']);
-const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const B = window.Skippy || {view: (u, p) => console.log('view', u, p), launch: p => console.log('launch', p), exit: () => console.log('exit')};
 
@@ -227,14 +274,14 @@ const subI = {filmes: 0, series: 0}; // fr = fileira em foco (-1 = barra de cima
 const saved = {};               // foco por aba, pra voltar onde estava
 
 // ---------- relógio ----------
-const tick = () => { $('#clock').textContent = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}); };
+const tick = () => { $('#clock').textContent = new Date().toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'}); };
 tick(); setInterval(tick, 5000);
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.k); toast.k = setTimeout(() => e.classList.remove('on'), 2600); }
 
 // ---------- montagem das fileiras por aba ----------
 const byAdded = a => a.slice().sort((x, y) => y.added - x.added);
-const byTitle = a => a.slice().sort((x, y) => x.title.localeCompare(y.title, 'pt-BR'));
+const byTitle = a => a.slice().sort((x, y) => x.title.localeCompare(y.title, LOC));
 function genreRows(list, min, kind) {
   const g = {};
   list.forEach(x => (x.genres || []).forEach(t => (g[t] = g[t] || []).push(x)));
@@ -244,8 +291,8 @@ function genreRows(list, min, kind) {
 try { if (B.ver) fetch('/api/hub/client?jf=' + encodeURIComponent(B.ver(PKG.jf))); } catch (e) {}
 function ytRow(id) { const r = YT && (YT.rows || []).find(x => x.id === id); return r ? r.items : []; }
 function ytMsg() {
-  if (!YT) return [{id: 'ytmsg', kind: 'msg', title: 'YOUTUBE', msg: 'CARREGANDO O YOUTUBE…'}];
-  if (!YT.ok && !(YT.rows || []).length) return [{id: 'ytmsg', kind: 'msg', title: 'YOUTUBE', msg: 'YOUTUBE DESLOGADO: O SKIPPY PRECISA DE COOKIES NOVOS', err: true}];
+  if (!YT) return [{id: 'ytmsg', kind: 'msg', title: 'YOUTUBE', msg: TX('CARREGANDO O YOUTUBE…', 'LOADING YOUTUBE…')}];
+  if (!YT.ok && !(YT.rows || []).length) return [{id: 'ytmsg', kind: 'msg', title: 'YOUTUBE', msg: TX('YOUTUBE DESLOGADO: O SKIPPY PRECISA DE COOKIES NOVOS', 'YOUTUBE SIGNED OUT: SKIPPY NEEDS NEW COOKIES'), err: true}];
   return [];
 }
 let APPS = null;
@@ -254,42 +301,30 @@ function appRows() {
   const have = new Set(APPS.map(a => a.pkg)), R = [];
   const ban = n => '/apk/banners/banner-' + n + '.png';
   const app = (spec, img, label, act) => ({src: 'app', type: 'app', key: spec || act, spec, img, title: label, act});
-  R.push({id: 'aset', title: 'Ajustes da Central', kind: 'a', items: SETS.map(x => ({src: 'set', type: 'set', key: 'set:' + x.id, set: x, title: x.t}))});
-  const guideActivity = 'dev.skippy.calibration/.Guide';
-  if (B.has && B.has(guideActivity)) {
-    const guide = {...app(guideActivity, ban('settings'), 'Ajustar imagem'), calibration: 'Abrir menu',
-      topics: 'Escolha o formato e o teste · 5 minutos por padrão'};
-    R.push({id: 'calibration', title: 'Ajustar imagem', kind: 'a', items: [guide]});
-  } else for (const mode of ['SDR', 'HDR10']) {
-    const guides = [
-      ['Ajustar imagem', 'Básico', 'Preto, branco, nitidez e movimento'],
-      ['Ajustes avançados', 'Avançado', 'Cores, filtro RGB, cinzas e painel'],
-    ];
-    const items = guides.flatMap(([prefix, label, topics]) => {
-      const movie = (LIB?.movies || []).find(m => m.title === prefix + ' ' + mode);
-      return movie ? [{...movie, calibration: label, topics, off: 0}] : [];
-    });
-    if (items.length) R.push({id: 'calibration-' + mode, title: 'Ajustar imagem · ' + mode, kind: 'a', items});
-  }
-  R.push({id: 'aof', title: 'Apps oficiais', kind: 'a', items: [[PKG.jf, 'jfapp', 'Jellyfin'], [PKG.yt, 'ytapp', 'YouTube'], [PKG.globo, 'globoapp', 'Globoplay']]
+  const sets = SETS.map(x => ({src: 'set', type: 'set', key: 'set:' + x.id, set: x, title: x.t}));
+  const guide = 'dev.skippy.calibration/.Guide';
+  if (B.has && B.has(guide)) sets.push({...app(guide, ban('settings'), TX('Ajustar imagem', 'Picture setup')), calibration: TX('Abrir menu', 'Open menu'),
+    topics: TX('Escolha o formato e o teste', 'Pick the signal format and the test')});
+  R.push({id: 'aset', title: TX('Ajustes do Skippy TV', 'Skippy TV settings'), kind: 'a', items: sets});
+  R.push({id: 'aof', title: TX('Apps oficiais', 'Official apps'), kind: 'a', items: [[PKG.jf, 'jfapp', 'Jellyfin'], [PKG.yt, 'ytapp', 'YouTube'], [PKG.globo, 'globoapp', 'Globoplay']]
     .filter(x => have.has(x[0])).map(x => app(x[0], ban(x[1]), x[2]))});
-  const sys = [app('', ban('skippy'), 'Casa: câmera, energia, luzes', 'casa')];
-  if (B.has && B.has('com.google.android.tvlauncher/.MainActivity')) sys.push(app('com.google.android.tvlauncher/.MainActivity', ban('apps'), 'Tela original do Android TV'));
-  sys.push(app('com.android.tv.settings/.MainSettings', ban('settings'), 'Ajustes do Shield'));
-  R.push({id: 'asys', title: 'Casa e sistema', kind: 'a', items: sys});
+  const sys = [app('', ban('skippy'), TX('Casa: câmera, energia, luzes', 'House: camera, energy, lights'), 'casa')];
+  if (B.has && B.has('com.google.android.tvlauncher/.MainActivity')) sys.push(app('com.google.android.tvlauncher/.MainActivity', ban('apps'), TX('Tela original do Android TV', 'Stock Android TV home')));
+  sys.push(app('com.android.tv.settings/.MainSettings', ban('settings'), TX('Ajustes do Shield', 'Shield settings')));
+  R.push({id: 'asys', title: TX('Casa e sistema', 'House and system'), kind: 'a', items: sys});
   const off = new Set([PKG.jf, PKG.yt, PKG.globo]);
-  const rest = APPS.filter(a => !HIDE.has(a.pkg) && !off.has(a.pkg)).sort((a, b) => (b.tv - a.tv) || a.label.localeCompare(b.label, 'pt-BR'))
+  const rest = APPS.filter(a => !HIDE.has(a.pkg) && !off.has(a.pkg)).sort((a, b) => (b.tv - a.tv) || a.label.localeCompare(b.label, LOC))
     .map(a => Object.assign(app(a.spec, THEMED[a.pkg] ? ban(THEMED[a.pkg]) : a.img, a.label), {icon: !THEMED[a.pkg] && !a.banner}));
-  if (rest.length) R.push({id: 'aall', title: 'Todos os apps', kind: 'a', items: rest, sub: rest.length + ' apps'});
+  if (rest.length) R.push({id: 'aall', title: TX('Todos os apps', 'All apps'), kind: 'a', items: rest, sub: rest.length + ' apps'});
   return R;
 }
 // submenu: DESTAQUES (fileiras) e o resto abre a grade com todos os títulos do filtro
 function SUBS() {
   if (!LIB || (tab !== 'filmes' && tab !== 'series')) return [];
   const mv = tab === 'filmes', L = mv ? LIB.movies : LIB.shows;
-  const S = [{id: 'main', t: 'DESTAQUES'}, {id: 'all', t: mv ? 'TODOS' : 'TODAS', items: byTitle(L)}];
+  const S = [{id: 'main', t: TX('DESTAQUES', 'FEATURED')}, {id: 'all', t: mv ? TX('TODOS', 'ALL') : TX('TODAS', 'ALL'), items: byTitle(L)}];
   const fresh = byTitle(L.filter(x => mv ? !x.watched : !x.seen));
-  if (fresh.length) S.push({id: 'fresh', t: mv ? 'NÃO VISTOS' : 'NÃO COMEÇADAS', items: fresh});
+  if (fresh.length) S.push({id: 'fresh', t: mv ? TX('NÃO VISTOS', 'UNWATCHED') : TX('NÃO COMEÇADAS', 'NOT STARTED'), items: fresh});
   const g = {};
   L.forEach(x => (x.genres || []).forEach(t => (g[t] = g[t] || []).push(x)));
   Object.entries(g).filter(([, v]) => v.length >= 3).sort((a, b) => b[1].length - a[1].length).slice(0, 5)
@@ -308,8 +343,8 @@ function build() {
     add('eps', d.seasonTitle, 'l', d.eps.filter(e => e.season === d.season), '');
     return R;
   }
-  if (tab === 'globo') { R.push({id: 'globo', title: 'AO VIVO', kind: 'big', items: [{src: 'globo', type: 'live', key: 'globo', title: 'Globo ao vivo'}]}); return R; }
-  if (!LIB && tab !== 'yt') { R.push({id: 'load', kind: 'msg', title: '', msg: 'CARREGANDO A BIBLIOTECA…'}); return R; }
+  if (tab === 'globo') { R.push({id: 'globo', title: TX('AO VIVO', 'LIVE'), kind: 'big', items: [{src: 'globo', type: 'live', key: 'globo', title: TX('Globo ao vivo', 'Globo live')}]}); return R; }
+  if (!LIB && tab !== 'yt') { R.push({id: 'load', kind: 'msg', title: '', msg: TX('CARREGANDO A BIBLIOTECA…', 'LOADING THE LIBRARY…')}); return R; }
   const P = LIB || {movies: [], shows: [], cont: [], recent: []};
   // em andamento = as séries do "Continuar assistindo" (ordem de uso; pega série com episódios já apagados do disco,
   // ex. Dexter 0/5 no servidor) + as que têm episódio visto e outros não
@@ -317,58 +352,74 @@ function build() {
   const going = [...P.cont.filter(c => c.type === 'episode').map(c => byKey.get(c.show)),
                  ...P.shows.filter(x => x.seen > 0 && x.seen < x.leaves)].filter(x => x && !gk.has(x.key) && gk.add(x.key));
   if (tab === 'inicio') {
-    add('cont', 'Continuar assistindo', 'l', P.cont);
-    add('ytcont', 'Continuar no YouTube', 'l', ytRow('cont'), 'YOUTUBE');
-    add('wl', 'Assistir mais tarde', 'l', ytRow('wl'), 'YOUTUBE');
-    add('recent', 'Chegou na biblioteca', 'p', P.recent);
-    add('subs', 'Novos dos teus canais', 'l', ytRow('subs'), 'YOUTUBE');
-    add('going', 'Séries em andamento', 'p', going);
-    add('unseen', 'Filmes que tu ainda não viu', 'p', byAdded(P.movies.filter(m => !m.watched)));
+    add('cont', TX('Continuar assistindo', 'Continue watching'), 'l', P.cont);
+    add('ytcont', TX('Continuar no YouTube', 'Continue on YouTube'), 'l', ytRow('cont'), 'YOUTUBE');
+    add('wl', TX('Assistir mais tarde', 'Watch later'), 'l', ytRow('wl'), 'YOUTUBE');
+    add('recent', TX('Chegou na biblioteca', 'New in the library'), 'p', P.recent);
+    add('subs', TX('Novos dos teus canais', 'New from your channels'), 'l', ytRow('subs'), 'YOUTUBE');
+    add('going', TX('Séries em andamento', 'Shows in progress'), 'p', going);
+    add('unseen', TX('Filmes que tu ainda não viu', 'Movies you haven’t seen'), 'p', byAdded(P.movies.filter(m => !m.watched)));
   } else if (tab === 'filmes' || tab === 'series') {
     const sb = SUBS()[subI[tab]] || {id: 'main'};
     if (sb.id !== 'main') { R.push({id: 'grid', kind: 'grid', title: sb.t, items: sb.items}); return R; }
     if (tab === 'filmes') {
-      add('mcont', 'Continuar', 'p', P.movies.filter(m => m.prog));
-      add('madd', 'Adicionados recentemente', 'p', byAdded(P.movies).slice(0, 15));
-      add('mtop', 'Mais bem avaliados', 'p', P.movies.filter(m => m.rating).sort((a, b) => b.rating - a.rating).slice(0, 15));
+      add('mcont', TX('Continuar', 'Continue'), 'p', P.movies.filter(m => m.prog));
+      add('madd', TX('Adicionados recentemente', 'Recently added'), 'p', byAdded(P.movies).slice(0, 15));
+      add('mtop', TX('Mais bem avaliados', 'Top rated'), 'p', P.movies.filter(m => m.rating).sort((a, b) => b.rating - a.rating).slice(0, 15));
     } else {
-      add('scont', 'Próximos episódios', 'l', P.cont.filter(c => c.type === 'episode'));
-      add('sgoing', 'Em andamento', 'p', going);
-      add('snew', 'Novidades', 'p', P.recent.filter(x => x.type === 'show'));
+      add('scont', TX('Próximos episódios', 'Next episodes'), 'l', P.cont.filter(c => c.type === 'episode'));
+      add('sgoing', TX('Em andamento', 'In progress'), 'p', going);
+      add('snew', TX('Novidades', 'What’s new'), 'p', P.recent.filter(x => x.type === 'show'));
     }
   } else if (tab === 'yt') {
     ytMsg().forEach(r => R.push(r));
     // ordem do dono da casa (13/12/2026): recomendados, assistir mais tarde, canais, histórico, curtidos; playlists depois
     const ORD = ['cont', 'recs', 'wl', 'subs', 'hist', 'liked'], o = r => { const i = ORD.indexOf(r.id); return i < 0 ? 99 : i; };
-    (YT && YT.rows || []).slice().sort((a, b) => o(a) - o(b)).forEach(r => add(r.id, r.title, 'l', r.items, r.pl ? 'PLAYLIST' : ''));
+    (YT && YT.rows || []).slice().sort((a, b) => o(a) - o(b)).forEach(r => add(r.id, PT ? r.title : YTT[r.id] || r.title, 'l', r.items, r.pl ? 'PLAYLIST' : ''));
   }
+  if (tab === 'inicio') R.forEach(x => { if (LOOK[x.id]) x.kind = LOOK[x.id]; });
   if (tab === 'inicio' && !YT) R.splice(1, 0, ...ytMsg());
   return R;
 }
 
 // ---------- desenho ----------
-const H = {p: 300, l: 198, pill: 56, big: 300, msg: 60, a: 162};
+const H = {p: 300, l: 198, pill: 56, big: 300, msg: 60, a: 162, fatia: 300, orbe: 250, logo: 170, lista: 150};
+const small = u => u && u.replace('w=1280&h=720', 'w=640&h=360');
+const LOOK = {cont: 'fatia', ytcont: 'orbe', wl: 'lista', recent: 'logo', subs: 'lista'};
+const STEP = {fatia: 192, orbe: 230, logo: 316, lista: 432};
+function shape(it, kind, at) {
+  const bg = u => u ? `style="background-image:url('${u}')"` : '';
+  if (kind === 'fatia') { const s = showOf(it), lg = s ? s.logo : it.logo;
+    return `<div class="c" ${at}><div class="in" ${bg(small(it.art || it.thumb))}></div><div class="sh"></div><div class="lg" ${bg(lg)}>${lg ? '' : esc(it.title)}</div>
+      <div class="nx">${it.type === 'episode' ? `${TX('T', 'S')}${it.season}·E${it.episode}` : TX('FILME', 'MOVIE')}<em>${esc(it.eptitle || '')}</em></div>${it.prog ? `<div class="pr"><i style="width:${it.prog * 100}%"></i></div>` : ''}</div>`; }
+  if (kind === 'orbe') { const C = 2 * Math.PI * 90;
+    return `<div class="o" ${at}><div class="f" ${bg(it.thumb)}></div><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="90" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="6"/><circle cx="95" cy="95" r="90" fill="none" stroke="#5ce1ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C * (it.prog || 0)} ${C}"/></svg><div class="n">${esc(it.title)}</div></div>`; }
+  if (kind === 'logo') return `<div class="g" ${at}><div class="i" ${bg(it.logo)}>${it.logo ? '' : esc(it.title)}</div><div class="b">${esc(badge(it)).toUpperCase()}</div></div>`;
+  const a = ago(it.pub);
+  return `<div class="v" ${at}><small>${esc([it.channel, it.live ? TX('ao vivo', 'live') : it.dur, a && a.t].filter(Boolean).join(' · ')).toUpperCase()}</small><b>${esc(it.title)}</b></div>`;
+}
 function card(it, kind, r, i) {
   const at = `data-r="${r}" data-i="${i}"`;
-  if (kind === 'pill') return `<div class="pill${it.n === detail.season ? ' sel' : ''}" ${at}>${esc(it.title)}<small>${it.seen}/${it.leaves}</small></div>`;
-  if (kind === 'a' && it.calibration) return `<div class="c a st" ${at}><small>Ajustar imagem</small><b>${esc(it.calibration)}</b><i>OK para iniciar</i></div>`;
-  if (kind === 'a' && it.src === 'set') { const x = it.set, v = x.get(); return `<div class="c a st" ${at}><small>${x.t}</small><b>${esc(x.label(v))}</b><i>OK muda · ${esc(x.hint)}</i></div>`; }
+  if (STEP[kind]) return shape(it, kind, at);
+  if (kind === 'pill') return `<div class="pill${it.n === detail.season ? ' sel' : ''}" ${at}>${esc(PT ? it.title : it.title.replace(/^Temporada/, 'Season'))}<small>${it.seen}/${it.leaves}</small></div>`;
+  if (kind === 'a' && it.calibration) return `<div class="c a st" ${at}><small>${TX('AJUSTAR IMAGEM', 'PICTURE SETUP')}</small><b>${esc(it.calibration)}</b><i>${TX('OK abre', 'OK opens')}</i></div>`;
+  if (kind === 'a' && it.src === 'set') { const x = it.set, v = x.get(); return `<div class="c a st" ${at}><small>${x.t}</small><b>${esc(x.label(v))}</b><i>${TX('OK muda', 'OK changes')} · ${esc(x.hint)}</i></div>`; }
   if (kind === 'a') return `<div class="c a${it.icon ? ' ic' : ''}" ${at}><img src="${it.img}">${it.icon ? `<div class="t">${esc(it.title)}</div>` : ''}</div>`;
-  if (kind === 'big') return `<div class="c big" ${at}><div class="gl"><b>GLOBO</b><span>Sinal ao vivo da tua regional</span><i>● AO VIVO · OK PARA ENTRAR</i></div></div>`;
+  if (kind === 'big') return `<div class="c big" ${at}><div class="gl"><b>GLOBO</b><span>${TX('Sinal ao vivo da tua regional', 'Live signal from your local station')}</span><i>● ${TX('AO VIVO · OK PARA ENTRAR', 'LIVE · OK TO ENTER')}</i></div></div>`;
   let im = '', ex = '';
   if (it.src === 'yt') {
     im = `<img loading="lazy" src="${it.thumb}">`;
-    ex = `<div class="t">${esc(it.title)}</div>` + (it.live ? '<div class="du lv">AO VIVO</div>' : it.dur ? `<div class="du">${it.dur}</div>` : '');
+    ex = `<div class="t">${esc(it.title)}</div>` + (it.live ? '<div class="du lv">' + TX('AO VIVO', 'LIVE') + '</div>' : it.dur ? `<div class="du">${it.dur}</div>` : '');
     const a = ago(it.pub); if (a && !it.live) ex += `<div class="pub${a.d <= 7 ? ' new' : a.d > 365 ? ' old' : ''}">${a.t}</div>`;
   } else if (kind === 'l') {
-    const src = it.type === 'episode' && detail ? it.thumb : (it.art || it.thumb);
+    const src = small(it.type === 'episode' && detail ? it.thumb : (it.art || it.thumb));
     im = src ? `<img loading="lazy" src="${src}">` : `<div class="ph">${esc(it.title)}</div>`;
-    const lab = it.type === 'episode' ? (detail ? `${it.episode}. ${it.eptitle}` : `${it.title} · T${it.season}E${it.episode}`) : it.title;
+    const lab = it.type === 'episode' ? (detail ? `${it.episode}. ${it.eptitle}` : `${it.title} · ${TX('T', 'S')}${it.season}E${it.episode}`) : it.title;
     ex = `<div class="t">${esc(lab)}</div>`;
-    if (it.type === 'episode' && !detail) ex += `<div class="ne">${it.prog ? 'CONTINUAR' : 'PRÓXIMO'}</div>`;
+    if (it.type === 'episode' && !detail) ex += `<div class="ne">${it.prog ? TX('CONTINUAR', 'CONTINUE') : TX('PRÓXIMO', 'NEXT')}</div>`;
   } else {
     im = it.poster ? `<img loading="lazy" src="${it.poster}">` : `<div class="ph">${esc(it.title)}</div>`;
-    if (it.badge) ex += `<div class="bdg">${esc(it.badge).toUpperCase()}</div>`;
+    if (it.badge) ex += `<div class="bdg">${esc(badge(it)).toUpperCase()}</div>`;
   }
   if (it.prog) ex += `<div class="pr"><i style="width:${Math.max(4, it.prog * 100)}%"></i></div>`;
   else if (it.type === 'show' && it.seen && it.seen < it.leaves) ex += `<div class="pr"><i style="width:${Math.max(4, 100 * it.seen / it.leaves)}%"></i></div>`;
@@ -388,7 +439,7 @@ function render() {
         r.items.map((it, i) => card(it, 'p', ri, i)).join('') + '</div></div>';
     }
     const body = r.kind === 'msg' ? `<div class="msg${r.err ? ' err' : ''}">${esc(r.msg)}</div>` :
-      `<div class="track">${r.items.map((it, i) => card(it, r.kind, ri, i)).join('')}</div>`;
+      `<div class="track k-${r.kind}">${r.items.map((it, i) => card(it, r.kind, ri, i)).join('')}</div>`;
     return `<div class="row" data-row="${ri}" style="top:${top}px"><h3>${esc(r.title).toUpperCase()}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</h3>${body}</div>`;
   }).join('');
   const S = SUBS();
@@ -411,7 +462,20 @@ function gridFit(r) {
     if (rows * (h + gap) - gap <= GRID_H || w <= 104) { Object.assign(r, {w, h, cols, rows, gap}); return; }
   }
 }
-function rowStep(r) { return r.kind === 'p' ? 222 : r.kind === 'l' ? 374 : r.kind === 'a' ? 310 : 0; }
+// abre a fatia `to`: o layout muda de uma vez e as que trocaram de lugar deslizam por transform (placa de vídeo, sem repintar)
+const OPEN_DX = 560 - 178;
+function fatiaMove(t, to) {
+  const from = t._open; if (from === to) return;
+  const C = t.children; t._open = to;
+  if (C[from]) C[from].classList.remove('open');
+  if (C[to]) C[to].classList.add('open');
+  (t._an || []).forEach(a => a.cancel()); t._an = [];
+  if (from === undefined) return;
+  const dx = to > from ? OPEN_DX : -OPEN_DX;
+  for (let i = Math.min(from, to) + 1; i <= Math.max(from, to); i++) if (C[i]) t._an.push(C[i].animate(
+    [{transform: `translateX(${dx}px) skewX(-8deg)`}, {transform: 'translateX(0) skewX(-8deg)'}], {duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)'}));
+}
+function rowStep(r) { return STEP[r.kind] ? STEP[r.kind] : r.kind === 'p' ? 222 : r.kind === 'l' ? 374 : r.kind === 'a' ? 310 : 0; }
 function focus() {
   document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus'));
   if (fr >= ROWS.length) fr = ROWS.length - 1;
@@ -437,7 +501,8 @@ function focus() {
   ROWS.forEach((r, ri) => {
     const t = document.querySelector(`.row[data-row="${ri}"] .track`); if (!t) return;
     if (r.kind === 'pill' || r.kind === 'grid') { t.style.transform = ''; return; }
-    const st = rowStep(r), vis = Math.floor(1728 / st), n = r.items.length, c = fc[ri] || 0;
+    if (r.kind === 'fatia') fatiaMove(t, fc[ri] || 0);
+    const st = rowStep(r), vis = Math.floor((r.kind === 'fatia' ? 1346 : 1728) / st), n = r.items.length, c = fc[ri] || 0;
     const off = Math.max(0, Math.min(c - 1, n - vis)) * st;
     t.style.transform = `translateX(${-off}px)`;
   });
@@ -461,27 +526,27 @@ function cur() {
 function showOf(it) { return LIB && it && it.show ? LIB.shows.find(s => s.key === it.show) : null; }
 function heroHTML(it) {
   if (!it) return '';
-  if (it.calibration) return `<div class="src">AJUSTAR IMAGEM</div><h1 class="yt">${esc(it.title)}</h1><div class="meta">${esc(it.topics)}</div><div class="ok"><b>OK</b> ${it.src === 'app' ? 'ABRIR MENU' : 'INICIAR · CAPÍTULOS NO JELLYFIN'}</div>`;
-  if (it.src === 'set') return `<div class="src">AJUSTES // CENTRAL</div><h1 class="yt">${esc(it.set.t.charAt(0) + it.set.t.slice(1).toLowerCase())}</h1>
-    <div class="meta"><span>${esc(it.set.label(it.set.get()))}</span><span>${esc(it.set.hint)}</span></div><div class="ok"><b>OK</b>MUDAR</div>`;
+  if (it.calibration) return `<div class="src">${TX('AJUSTES // SKIPPY TV', 'SETTINGS // SKIPPY TV')}</div><h1 class="yt">${esc(it.title)}</h1><div class="meta">${esc(it.topics)}</div><div class="ok"><b>OK</b> ${TX('ABRIR MENU', 'OPEN MENU')}</div>`;
+  if (it.src === 'set') return `<div class="src">${TX('AJUSTES // SKIPPY TV', 'SETTINGS // SKIPPY TV')}</div><h1 class="yt">${esc(it.set.t.charAt(0) + it.set.t.slice(1).toLowerCase())}</h1>
+    <div class="meta"><span>${esc(it.set.label(it.set.get()))}</span><span>${esc(it.set.hint)}</span></div><div class="ok"><b>OK</b>${TX('MUDAR', 'CHANGE')}</div>`;
   if (it.src === 'app') return `<div class="src">APPS // ${it.act ? 'SKIPPY' : 'ANDROID TV'}</div><h1 class="yt">${esc(it.title)}</h1>
-    <div class="ok"><b>OK</b>ABRIR</div>`;
-  if (it.src === 'globo') return `<div class="src gl">GLOBOPLAY // AO VIVO</div><h1>Globo ao vivo</h1>
-    <div class="meta"><span>Sinal da regional, direto no player do Globoplay</span></div><div class="ok"><b>OK</b>ENTRAR NO AO VIVO</div>`;
+    <div class="ok"><b>OK</b>${TX('ABRIR', 'OPEN')}</div>`;
+  if (it.src === 'globo') return `<div class="src gl">GLOBOPLAY // ${TX('AO VIVO', 'LIVE')}</div><h1>${TX('Globo ao vivo', 'Globo live')}</h1>
+    <div class="meta"><span>${TX('Sinal da regional, direto no player do Globoplay', 'Local station, straight in the Globoplay player')}</span></div><div class="ok"><b>OK</b>${TX('ENTRAR NO AO VIVO', 'WATCH LIVE')}</div>`;
   if (it.src === 'yt') return `<div class="src yt">YOUTUBE // ${esc(it.channel).toUpperCase()}</div><h1 class="yt">${esc(it.title)}</h1>
-    <div class="meta">${it.live ? '<span class="new">● AO VIVO</span>' : it.dur ? `<span>${it.dur}</span>` : ''}${it.views ? `<span class="dot"></span><span>${it.views}</span>` : ''}${ago(it.pub) ? `<span class="dot"></span><span>${ago(it.pub).t.toLowerCase()} · ${it.pub.split('-').reverse().join('/')}</span>` : ''}</div>
-    <div class="ok"><b>OK</b>ASSISTIR NO YOUTUBE</div>`;
+    <div class="meta">${it.live ? '<span class="new">● ' + TX('AO VIVO', 'LIVE') + '</span>' : it.dur ? `<span>${it.dur}</span>` : ''}${it.views ? `<span class="dot"></span><span>${views(it.views)}</span>` : ''}${ago(it.pub) ? `<span class="dot"></span><span>${ago(it.pub).t.toLowerCase()} · ${PT ? it.pub.split('-').reverse().join('/') : it.pub}</span>` : ''}</div>
+    <div class="ok"><b>OK</b>${TX('ASSISTIR NO YOUTUBE', 'WATCH ON YOUTUBE')}</div>`;
   const s = it.type === 'episode' ? (showOf(it) || detail && detail.show) : null;
   const logo = s ? s.logo : it.logo;
   const name = esc(it.title);
-  let h = `<div class="src">${it.type === 'movie' ? 'FILME' : 'SÉRIE'}</div>`;
+  let h = `<div class="src">${it.type === 'movie' ? TX('FILME', 'MOVIE') : TX('SÉRIE', 'SHOW')}</div>`;
   h += logo ? `<img class="logo" src="${logo}" onerror="this.outerHTML='<h1>${name.replace(/'/g, '&#39;')}</h1>'">` : `<h1>${name}</h1>`;
-  if (it.type === 'episode') h += `<div class="ep"><b>T${it.season} · E${it.episode}</b>${esc(it.eptitle)}</div>`;
+  if (it.type === 'episode') h += `<div class="ep"><b>${TX('T', 'S')}${it.season} · E${it.episode}</b>${esc(it.eptitle)}</div>`;
   const m = [];
-  if (it.badge) m.push(`<span class="new">${esc(it.badge).toUpperCase()}</span>`);
+  if (it.badge) m.push(`<span class="new">${esc(badge(it)).toUpperCase()}</span>`);
   if (it.type === 'show') {
-    if (it.seasons) m.push(`<span>${it.seasons} temporada${it.seasons > 1 ? 's' : ''}</span>`);
-    if (it.leaves) m.push(`<span>${it.seen ? it.seen + ' de ' : ''}${it.leaves} episódios${it.seen ? ' vistos' : ''}</span>`);
+    if (it.seasons) m.push(`<span>${it.seasons} ${TX('temporada', 'season')}${it.seasons > 1 ? 's' : ''}</span>`);
+    if (it.leaves) m.push(`<span>${it.seen ? it.seen + TX(' de ', ' of ') : ''}${it.leaves} ${TX('episódios', 'episodes')}${it.seen ? TX(' vistos', ' watched') : ''}</span>`);
   } else {
     if (it.year) m.push(`<span>${it.year}</span>`);
     if (it.dur) m.push(`<span>${it.dur >= 60 ? Math.floor(it.dur / 60) + 'h ' + (it.dur % 60) + 'min' : it.dur + ' min'}</span>`);
@@ -491,9 +556,9 @@ function heroHTML(it) {
   if (it.cr) m.push(`<span class="chip">${esc(it.cr)}</span>`);
   (it.type === 'episode' && s ? s.genres : it.genres || []).forEach(g => m.push(`<span>${esc(g)}</span>`));
   h += `<div class="meta">${m.join('<span class="dot"></span>')}</div>`;
-  h += `<p>${esc(it.type === 'episode' ? (it.epsummary || it.summary) : it.summary)}</p>`;
-  if (it.prog) h += `<div class="pg"><div class="b"><i style="width:${it.prog * 100}%"></i></div>faltam ${it.left} min</div>`;
-  const act = it.type === 'show' ? (detail ? 'ESCOLHER EPISÓDIO' : 'VER TEMPORADAS') : it.prog ? 'CONTINUAR' : 'ASSISTIR';
+  h += `<p${it.prog ? ' class="s"' : ''}>${esc(it.type === 'episode' ? (it.epsummary || it.summary) : it.summary)}</p>`;
+  if (it.prog) h += `<div class="pg"><div class="b"><i style="width:${it.prog * 100}%"></i></div>${TX('faltam', '')} ${it.left} min ${TX('', 'left')}</div>`;
+  const act = it.type === 'show' ? (detail ? TX('ESCOLHER EPISÓDIO', 'CHOOSE EPISODE') : TX('VER TEMPORADAS', 'SEE SEASONS')) : it.prog ? TX('CONTINUAR', 'CONTINUE') : TX('ASSISTIR', 'WATCH');
   h += `<div class="ok"><b>OK</b>${act}</div>`;
   return h;
 }
@@ -501,7 +566,7 @@ function ginfo(it) {
   if (!it || it.src !== 'jf') return '';
   const m = [];
   if (it.year) m.push(it.year);
-  if (it.type === 'show') { if (it.seasons) m.push(it.seasons + ' temp.'); if (it.leaves) m.push((it.seen ? it.seen + '/' : '') + it.leaves + ' ep.'); }
+  if (it.type === 'show') { if (it.seasons) m.push(it.seasons + TX(' temp.', ' seas.')); if (it.leaves) m.push((it.seen ? it.seen + '/' : '') + it.leaves + ' ep.'); }
   else if (it.dur) m.push(it.dur >= 60 ? Math.floor(it.dur / 60) + 'h ' + (it.dur % 60) + 'min' : it.dur + ' min');
   (it.genres || []).forEach(g => m.push(g));
   return `<b>${esc(it.title)}</b>${it.rating ? `<span class="star">★ ${String(it.rating.toFixed ? it.rating.toFixed(1) : it.rating).replace('.', ',')}</span>` : ''}<span>${esc(m.join('  ·  '))}</span>`;
@@ -514,7 +579,7 @@ function hero() {
   if (k === heroKey) return; heroKey = k;
   trailerArm(it);
   const e = $('#hero'); e.classList.add('swap');
-  clearTimeout(hero.t); hero.t = setTimeout(() => { e.innerHTML = heroHTML(it); e.classList.remove('swap'); }, 140);
+  clearTimeout(hero.t); hero.t = setTimeout(() => { e.innerHTML = heroHTML(it); e.classList.remove('swap'); }, fast ? 280 : 140);
   let art = '';
   if (it) art = it.src === 'yt' ? it.art : it.type === 'episode' && detail ? (it.thumb ? it.thumb.replace('w=480&h=270', 'w=1280&h=720') : detail.show.art) : (it.art || (showOf(it) || {}).art || '');
   backdrop(art, it && it.src === 'yt' ? it.thumb : '');
@@ -535,7 +600,7 @@ function backdrop(u, fallback) {
     };
     im.onerror = () => { if (fallback && bdUrl === u) { bdUrl = ''; backdrop(fallback, ''); } };
     im.src = u;
-  }, 260);
+  }, fast ? 450 : 260);
 }
 
 // ---------- ações ----------
@@ -543,7 +608,7 @@ function play(it) {
   if (it.src === 'set') { it.set.next(); heroKey = ''; const keep = [fr, fc.slice()]; render(); fr = keep[0]; fc = keep[1]; focus(); return; }
   if (it.src === 'yt') return playYt(it);
   if (it.src === 'globo') return B.view(GLOBO_LIVE, PKG.globo);
-  if (it.src === 'app') return it.act === 'casa' ? B.casa() : it.act === 'ponte' ? B.ponte() : B.launch(it.spec);
+  if (it.src === 'app') return it.act === 'casa' ? B.casa() : it.act === 'ponte' ? B.ponte() : it.calibration && B.launchLang ? B.launchLang(it.spec, PT ? 'pt' : 'en') : B.launch(it.spec);
   if (it.type === 'show') return openShow(it);
   return playJf(it);
 }
@@ -552,12 +617,12 @@ function play(it) {
 async function playJf(it) {
   if (playJf.busy) return; playJf.busy = true; setTimeout(() => { playJf.busy = false; }, 4000);
   const off = it.off > 30 ? it.off - 3 : 0;
-  toast(off ? 'Continuando…' : 'Abrindo…');
+  toast(off ? TX('Continuando…', 'Resuming…') : TX('Abrindo…', 'Opening…'));
   B.launch(PKG.jf);
   try {
     const r = await (await fetch(`/api/hub/play?id=${it.key}&off=${off}`, {cache: 'no-store'})).json();
-    if (!r.ok) toast('O Jellyfin não respondeu: escolhe o título no app');
-  } catch (e) { toast('Sem resposta do servidor'); }
+    if (!r.ok) toast(TX('O Jellyfin não respondeu: escolhe o título no app', 'Jellyfin did not answer: pick the title in the app'));
+  } catch (e) { toast(TX('Sem resposta do servidor', 'No answer from the server')); }
 }
 // YouTube: retoma de onde parou (posição exata da página de histórico/playlist, buscada na hora; máx. 3 s)
 async function playYt(it) {
@@ -568,7 +633,7 @@ async function playYt(it) {
     const ac = new AbortController(); const k = setTimeout(() => ac.abort(), 3000);
     const d = await (await fetch(`/api/hub/ytpos?v=${it.key}&list=${lst}`, {cache: 'no-store', signal: ac.signal})).json();
     clearTimeout(k);
-    if (d.t > 5) { url += `&t=${Math.max(0, d.t - 3)}s`; toast('Continuando de ' + Math.floor(d.t / 60) + ':' + String(d.t % 60).padStart(2, '0')); }
+    if (d.t > 5) { url += `&t=${Math.max(0, d.t - 3)}s`; toast(TX('Continuando de ', 'Resuming at ') + Math.floor(d.t / 60) + ':' + String(d.t % 60).padStart(2, '0')); }
   } catch (e) {}
   playYt.busy = false;
   B.view(url, PKG.yt);
@@ -576,17 +641,18 @@ async function playYt(it) {
 async function openShow(s, keepFocus) {
   try {
     const d = await (await fetch('/api/hub/show?key=' + s.key, {cache: 'no-store'})).json();
+    loc(d.show); d.eps.forEach(loc);
     const nx = d.eps.find(e => e.key === d.next) || d.eps[0];
     saved[tab] = {fr, fc: fc.slice()};
     detail = Object.assign(d, {season: nx ? nx.season : (d.seasons[0] || {}).n});
-    detail.seasonTitle = 'Episódios';
+    detail.seasonTitle = TX('Episódios', 'Episodes');
     fc = [];
     const si = d.seasons.findIndex(x => x.n === detail.season);
     fc[0] = Math.max(0, si);
     fr = 1; render();
     const ei = detail.eps.filter(e => e.season === detail.season).findIndex(e => nx && e.key === nx.key);
     fc[1] = Math.max(0, ei); focus();
-  } catch (e) { toast('Não consegui abrir a série'); }
+  } catch (e) { toast(TX('Não consegui abrir a série', 'Could not open the show')); }
 }
 function pickSeason(i) {
   const s = detail.seasons[i]; if (!s) return;
@@ -604,8 +670,12 @@ function setTab(i) {
 
 // ---------- controle remoto ----------
 let okT = 0, okLong = false, okDown = false;
+let lastKey = 0, fast = false, navOff = 0;   // fast = teclas em sequência (menos de 350 ms entre elas)
+setInterval(() => { if (!document.hidden && !document.body.classList.contains('nav')) document.body.classList.toggle('bk'); }, 800);
 document.addEventListener('keydown', ev => {
   touched = true;
+  const t = performance.now(); fast = t - lastKey < 350; lastKey = t;
+  document.body.classList.add('nav'); clearTimeout(navOff); navOff = setTimeout(() => document.body.classList.remove('nav'), 700);
   if ($('#trf').classList.contains('on')) { if (ev.key === 'Enter') { ev.preventDefault(); } return; }
   if (menuOn) { menuKey(ev); return; }
   if (ev.key === 'Enter') {   // OK: age ao soltar; segurado 0,6 s abre o menu do item
@@ -695,26 +765,30 @@ window.onAway = () => { stopTrailer(); closeTrailer(); };
 window.onShow = () => { loadLib(); if (detail) refreshShow(); };
 async function refreshShow() {
   try { const d = await (await fetch('/api/hub/show?key=' + detail.show.key, {cache: 'no-store'})).json();
-    Object.assign(detail, {eps: d.eps, seasons: d.seasons, next: d.next}); render(); } catch (e) {}
+    d.eps.forEach(loc); Object.assign(detail, {eps: d.eps, seasons: d.seasons, next: d.next}); render(); } catch (e) {}
 }
 
 
 // ---------- ajustes da Central (aba APPS, primeira fileira); guardados no próprio WebView ----------
-const PREF = Object.assign({capas: 'auto', trailer: 10}, (() => { try { return JSON.parse(localStorage.getItem('hubpref') || '{}'); } catch (e) { return {}; } })());
+const PREF = Object.assign({lang: 'auto', capas: 'auto', trailer: 10}, (() => { try { return JSON.parse(localStorage.getItem('hubpref') || '{}'); } catch (e) { return {}; } })());
 if (typeof PREF.trailer !== 'number' && PREF.trailer !== 'off') PREF.trailer = 10;   // 'on' antigo = 10 s
 const savePref = () => localStorage.setItem('hubpref', JSON.stringify(PREF));
 const cyc = (L, v) => L[(L.indexOf(v) + 1) % L.length];
 const SAVER = [1, 2, 5, 10, 15, 30, 60, 0];
 const SETS = [
-  {id: 'saver', t: 'PROTETOR DE TELA', hint: 'até entrar',
+  {id: 'lang', t: 'IDIOMA / LANGUAGE', hint: TX('títulos e menus', 'titles and menus'),
+   get: () => PREF.lang, label: v => ({auto: TX('Automático', 'Automatic'), pt: 'Português', en: 'English'})[v],
+   next() { PREF.lang = cyc(['auto', 'pt', 'en'], PREF.lang); savePref();   // recarrega 1,2 s depois do último OK (dá pra passar pelas opções)
+     clearTimeout(this.k); this.k = setTimeout(() => location.replace('/hub?tab=apps'), 1200); }},
+  {id: 'saver', t: TX('PROTETOR DE TELA', 'SCREENSAVER'), hint: TX('até entrar', 'until it starts'),
    get: () => B.saverGet ? B.saverGet() : -1,
-   label: v => v < 0 ? '—' : v === 0 ? 'Desligado' : v >= 60 ? '1 hora' : v + ' min',
-   next() { const v = this.get(), n = cyc(SAVER, SAVER.includes(v) ? v : 15); if (!(B.saverSet && B.saverSet(n))) toast('O Shield recusou mudar o protetor'); else toast(n ? `Protetor de tela em ${this.label(n)}` : 'Protetor de tela desligado'); }},
-  {id: 'capas', t: 'CAPAS NA GRADE', hint: 'TODAS e gêneros',
-   get: () => PREF.capas, label: v => ({auto: 'Automático', p: 'Pequenas', m: 'Médias', g: 'Grandes'})[v],
+   label: v => v < 0 ? '—' : v === 0 ? TX('Desligado', 'Off') : v >= 60 ? TX('1 hora', '1 hour') : v + ' min',
+   next() { const v = this.get(), n = cyc(SAVER, SAVER.includes(v) ? v : 15); if (!(B.saverSet && B.saverSet(n))) toast(TX('O Shield recusou mudar o protetor', 'The Shield refused to change the screensaver')); else toast(n ? TX('Protetor de tela em ', 'Screensaver in ') + this.label(n) : TX('Protetor de tela desligado', 'Screensaver off')); }},
+  {id: 'capas', t: TX('CAPAS NA GRADE', 'GRID POSTERS'), hint: TX('TODAS e gêneros', 'ALL and genres'),
+   get: () => PREF.capas, label: v => ({auto: TX('Automático', 'Automatic'), p: TX('Pequenas', 'Small'), m: TX('Médias', 'Medium'), g: TX('Grandes', 'Large')})[v],
    next() { PREF.capas = cyc(['auto', 'p', 'm', 'g'], PREF.capas); savePref(); }},
-  {id: 'trailer', t: 'TRAILER NO DESTAQUE', hint: 'parado até tocar, mudo',
-   get: () => PREF.trailer, label: v => v === 'off' ? 'Desligado' : 'Após ' + v + ' s',
+  {id: 'trailer', t: TX('TRAILER NO DESTAQUE', 'FEATURED TRAILER'), hint: TX('parado até tocar, mudo', 'idle, muted'),
+   get: () => PREF.trailer, label: v => v === 'off' ? TX('Desligado', 'Off') : TX('Após ', 'After ') + v + ' s',
    next() { PREF.trailer = cyc([5, 10, 15, 20, 30, 'off'], PREF.trailer); savePref(); if (PREF.trailer === 'off') stopTrailer(); }},
 ];
 
@@ -723,10 +797,12 @@ function ago(pub) {
   if (!pub) return null;
   const [y, m, d] = pub.split('-').map(Number), t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const n = Math.round((t0 - new Date(y, m - 1, d)) / 864e5);
-  const t = n <= 0 ? 'HOJE' : n === 1 ? 'ONTEM' : n < 7 ? `HÁ ${n} DIAS` : n < 30 ? (n < 14 ? 'HÁ 1 SEMANA' : `HÁ ${Math.floor(n / 7)} SEMANAS`)
-    : n < 365 ? (n < 60 ? 'HÁ 1 MÊS' : `HÁ ${Math.floor(n / 30)} MESES`) : n < 730 ? 'HÁ 1 ANO' : `HÁ ${Math.floor(n / 365)} ANOS`;
+  const t = n <= 0 ? TX('HOJE', 'TODAY') : n === 1 ? TX('ONTEM', 'YESTERDAY') : n < 7 ? TX(`HÁ ${n} DIAS`, `${n} DAYS AGO`) : n < 30 ? (n < 14 ? TX('HÁ 1 SEMANA', '1 WEEK AGO') : TX(`HÁ ${Math.floor(n / 7)} SEMANAS`, `${Math.floor(n / 7)} WEEKS AGO`))
+    : n < 365 ? (n < 60 ? TX('HÁ 1 MÊS', '1 MONTH AGO') : TX(`HÁ ${Math.floor(n / 30)} MESES`, `${Math.floor(n / 30)} MONTHS AGO`)) : n < 730 ? TX('HÁ 1 ANO', '1 YEAR AGO') : TX(`HÁ ${Math.floor(n / 365)} ANOS`, `${Math.floor(n / 365)} YEARS AGO`);
   return {d: n, t};
 }
+// "75 mil de visualizações" vem pronto do servidor em português
+const views = v => PT ? v : String(v).replace(/ (de )?visualizaç(ão|ões)/, ' views').replace(/ mil /, 'K ').replace(/ (mi|milhão|milhões) /, 'M ').replace(/ (bi|bilhão|bilhões) /, 'B ').replace(',', '.');
 // prévia do tamanho das capas: pôsteres reais da biblioteca no tamanho exato que a grade vai usar
 function cprev(it) {
   const on = !!(it && it.src === 'set' && it.set.id === 'capas' && LIB);
@@ -740,28 +816,28 @@ function cprev(it) {
   }
   const n = Math.max(1, Math.min(st.children.length, Math.floor((924 + 16) / (r.w + 16))));
   [...st.children].forEach((e, i) => { e.style.display = i < n ? '' : 'none'; e.style.width = r.w + 'px'; e.style.height = r.h + 'px'; });
-  const nome = {auto: 'AUTO', p: 'PEQUENAS', m: 'MÉDIAS', g: 'GRANDES'}[PREF.capas];
-  $('#cprev .cap').innerHTML = `<b>${nome}</b>${r.cols} POR LINHA · ${LIB.movies.length} FILMES EM ${r.rows} LINHA${r.rows > 1 ? 'S' : ''}${PREF.capas === 'auto' ? ' · CABE TUDO NA TELA' : r.rows * (r.h + 16) > GRID_H + 16 ? ' · ROLA' : ''}`;
+  const nome = {auto: 'AUTO', p: TX('PEQUENAS', 'SMALL'), m: TX('MÉDIAS', 'MEDIUM'), g: TX('GRANDES', 'LARGE')}[PREF.capas];
+  $('#cprev .cap').innerHTML = `<b>${nome}</b>${r.cols} ${TX('POR LINHA', 'PER ROW')} · ${LIB.movies.length} ${TX('FILMES EM', 'MOVIES IN')} ${r.rows} ${TX('LINHA', 'ROW')}${r.rows > 1 ? 'S' : ''}${PREF.capas === 'auto' ? TX(' · CABE TUDO NA TELA', ' · ALL FITS ON SCREEN') : r.rows * (r.h + 16) > GRID_H + 16 ? TX(' · ROLA', ' · SCROLLS') : ''}`;
 }
 
 // ---------- busca (biblioteca na hora, YouTube pelo servidor) ----------
 const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890'.split('').concat(['␣', '⌫', '✕']);
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function drawKeys() {
-  $('#q').textContent = query;
+  $('#q').dataset.ph = TX('Buscar filmes, séries e YouTube', 'Search movies, shows and YouTube'); $('#q').textContent = query;
   if (!$('#keys').children.length) $('#keys').innerHTML = KEYS.map((k, i) => `<div class="key" data-k="${i}">${k}</div>`).join('');
 }
 function searchRows() {
   const R = [], q = norm(query.trim());
-  if (!q) { R.push({id: 'sh', kind: 'msg', title: '', msg: 'DIGITE PRA BUSCAR NOS FILMES, SÉRIES E NO YOUTUBE'}); return R; }
+  if (!q) { R.push({id: 'sh', kind: 'msg', title: '', msg: TX('DIGITE PRA BUSCAR NOS FILMES, SÉRIES E NO YOUTUBE', 'TYPE TO SEARCH MOVIES, SHOWS AND YOUTUBE')}); return R; }
   if (LIB) {
-    const hit = LIB.movies.concat(LIB.shows).filter(x => norm(x.title).includes(q) || (x.genres || []).some(g => norm(g).startsWith(q)))
-      .sort((a, b) => (norm(a.title).startsWith(q) ? 0 : 1) - (norm(b.title).startsWith(q) ? 0 : 1) || a.title.localeCompare(b.title, 'pt-BR'));
-    if (hit.length) R.push({id: 'sp', title: 'Na biblioteca', kind: 'p', items: hit, sub: hit.length + ''});
+    const hit = LIB.movies.concat(LIB.shows).filter(x => norm(x.title).includes(q) || norm(x.alt).includes(q) || (x.genres || []).concat(x.altg || []).some(g => norm(g).startsWith(q)))
+      .sort((a, b) => (norm(a.title).startsWith(q) ? 0 : 1) - (norm(b.title).startsWith(q) ? 0 : 1) || a.title.localeCompare(b.title, LOC));
+    if (hit.length) R.push({id: 'sp', title: TX('Na biblioteca', 'In the library'), kind: 'p', items: hit, sub: hit.length + ''});
   }
-  if (SEARCH && norm(SEARCH.q) === q && SEARCH.items.length) R.push({id: 'sy', title: 'No YouTube', kind: 'l', items: SEARCH.items});
-  else if (q.length >= 2) R.push({id: 'syl', kind: 'msg', title: '', msg: SEARCH && SEARCH.q === '…' + q ? 'BUSCANDO NO YOUTUBE…' : 'BUSCANDO NO YOUTUBE…'});
-  if (!R.length) R.push({id: 'sn', kind: 'msg', title: '', msg: 'NADA ENCONTRADO'});
+  if (SEARCH && norm(SEARCH.q) === q && SEARCH.items.length) R.push({id: 'sy', title: TX('No YouTube', 'On YouTube'), kind: 'l', items: SEARCH.items});
+  else if (q.length >= 2) R.push({id: 'syl', kind: 'msg', title: '', msg: SEARCH && SEARCH.q === '…' + q ? TX('BUSCANDO NO YOUTUBE…', 'SEARCHING YOUTUBE…') : TX('BUSCANDO NO YOUTUBE…', 'SEARCHING YOUTUBE…')});
+  if (!R.length) R.push({id: 'sn', kind: 'msg', title: '', msg: TX('NADA ENCONTRADO', 'NOTHING FOUND')});
   return R;
 }
 let sT = 0;
@@ -825,13 +901,13 @@ async function fullTrailer(it) {
   const key = trKey(it); if (!key) return;
   try {
     const r = await (await fetch('/api/hub/trailer?key=' + key)).json();
-    if (!r.yt && !r.url) { toast('Sem trailer pra este título'); return; }
+    if (!r.yt && !r.url) { toast(TX('Sem trailer pra este título', 'No trailer for this title')); return; }
     stopTrailer();
     // tela cheia com som: no app do YouTube (o MP4 do fundo vem sem áudio)
     if (r.yt) return B.view(r.yt, PKG.yt);
     const v = $('#trv'); v.src = r.url; v.muted = false; $('#trf').classList.add('on');
     v.onended = closeTrailer; v.play().catch(() => {});
-  } catch (e) { toast('Não consegui carregar o trailer'); }
+  } catch (e) { toast(TX('Não consegui carregar o trailer', 'Could not load the trailer')); }
 }
 function closeTrailer() { const v = $('#trv'); try { v.pause(); } catch (e) {} v.removeAttribute('src'); $('#trf').classList.remove('on'); }
 
@@ -840,9 +916,9 @@ let MOPTS = [], mI = 0, mItem = null;
 async function markIt(it, w) {
   try {
     const r = await fetch('/api/hub/mark', {method: 'POST', body: JSON.stringify({key: it.key, watched: w})});
-    toast(r.ok ? (w ? 'Marcado como visto' : 'Marcado como não visto') : 'O Jellyfin recusou');
+    toast(r.ok ? (w ? TX('Marcado como visto', 'Marked as watched') : TX('Marcado como não visto', 'Marked as unwatched')) : TX('O Jellyfin recusou', 'Jellyfin refused'));
     libSig = ''; await loadLib(); if (detail) await refreshShow();
-  } catch (e) { toast('Sem resposta da biblioteca'); }
+  } catch (e) { toast(TX('Sem resposta da biblioteca', 'No answer from the library')); }
 }
 window.onMenu = () => {
   if (menuOn) { closeMenu(); return; }
@@ -851,21 +927,21 @@ window.onMenu = () => {
   if (!it) return;
   const O = [];
   if (it.src === 'jf') {
-    if (it.type === 'show') O.push(['Ver temporadas e episódios', () => openShow(it)]);
-    else O.push([it.prog ? 'Continuar' : 'Assistir', () => play(it)]);
-    if (it.type === 'episode' && !detail) O.push(['Ver a série', () => openShow({key: it.show})]);
-    if (trKey(it)) O.push(['Ver trailer', () => fullTrailer(it)]);
+    if (it.type === 'show') O.push([TX('Ver temporadas e episódios', 'See seasons and episodes'), () => openShow(it)]);
+    else O.push([it.prog ? TX('Continuar', 'Continue') : TX('Assistir', 'Watch'), () => play(it)]);
+    if (it.type === 'episode' && !detail) O.push([TX('Ver a série', 'Go to show'), () => openShow({key: it.show})]);
+    if (trKey(it)) O.push([TX('Ver trailer', 'Watch trailer'), () => fullTrailer(it)]);
     const seen = it.type === 'show' ? it.seen >= it.leaves && it.leaves > 0 : it.watched;
-    O.push([seen ? 'Marcar como não visto' : (it.type === 'show' ? 'Marcar a série inteira como vista' : 'Marcar como visto'), () => markIt(it, !seen)]);
-    if (it.type === 'show' && it.seen && !seen) O.push(['Marcar a série como não vista', () => markIt(it, false)]);
+    O.push([seen ? TX('Marcar como não visto', 'Mark as unwatched') : (it.type === 'show' ? TX('Marcar a série inteira como vista', 'Mark the whole show as watched') : TX('Marcar como visto', 'Mark as watched')), () => markIt(it, !seen)]);
+    if (it.type === 'show' && it.seen && !seen) O.push([TX('Marcar a série como não vista', 'Mark the show as unwatched'), () => markIt(it, false)]);
   } else if (it.src === 'yt') {
-    O.push(['Assistir no YouTube', () => play(it)]);
-    if (it.channel) O.push([`Buscar mais de ${it.channel}`, () => { closeMenu(); goTab('busca'); setQuery(it.channel); fr = -1; kbdF = true; focus(); }]);
-  } else if (it.src === 'app' || it.src === 'globo') O.push(['Abrir', () => play(it)]);
+    O.push([TX('Assistir no YouTube', 'Watch on YouTube'), () => play(it)]);
+    if (it.channel) O.push([TX('Buscar mais de ', 'Search more from ') + it.channel, () => { closeMenu(); goTab('busca'); setQuery(it.channel); fr = -1; kbdF = true; focus(); }]);
+  } else if (it.src === 'app' || it.src === 'globo') O.push([TX('Abrir', 'Open'), () => play(it)]);
   if (!O.length) return;
   MOPTS = O; mI = 0; mItem = it; menuOn = true; stopTrailer();
-  $('#mt').textContent = it.type === 'episode' && !detail ? `${it.title} · T${it.season}E${it.episode}` : it.type === 'episode' ? `${it.episode}. ${it.eptitle}` : it.title;
-  $('#mk').textContent = it.src === 'yt' ? 'YOUTUBE' : it.src === 'jf' ? (it.type === 'movie' ? 'FILME' : 'SÉRIE') : 'APP';
+  $('#mt').textContent = it.type === 'episode' && !detail ? `${it.title} · ${TX('T', 'S')}${it.season}E${it.episode}` : it.type === 'episode' ? `${it.episode}. ${it.eptitle}` : it.title;
+  $('#mk').textContent = it.src === 'yt' ? 'YOUTUBE' : it.src === 'jf' ? (it.type === 'movie' ? TX('FILME', 'MOVIE') : TX('SÉRIE', 'SHOW')) : 'APP';
   drawMenu(); $('#menu').classList.add('on');
 };
 function drawMenu() { $('#mo').innerHTML = MOPTS.map((o, i) => `<div class="o${i === mI ? ' focus' : ''}">${esc(o[0])}</div>`).join(''); }
@@ -882,8 +958,8 @@ function menuKey(ev) {
 // ---------- dados ----------
 let libSig = '', ytSig = '';
 async function loadLib() {
-  try { const t = await (await fetch('/api/hub/lib', {cache: 'no-store'})).text(); if (t === libSig) return; libSig = t; LIB = JSON.parse(t); if (!detail) { render(); if (!touched && fr < 0 && tab !== 'globo') { fr = firstRow(); focus(); } } }
-  catch (e) { toast('Sem resposta da biblioteca'); }
+  try { const t = await (await fetch('/api/hub/lib', {cache: 'no-store'})).text(); if (t === libSig) return; libSig = t; LIB = JSON.parse(t); [LIB.movies, LIB.shows, LIB.cont, LIB.recent].forEach(l => l.forEach(loc)); if (!detail) { render(); if (!touched && fr < 0 && tab !== 'globo') { fr = firstRow(); focus(); } } }
+  catch (e) { toast(TX('Sem resposta da biblioteca', 'No answer from the library')); }
 }
 async function loadYT() {
   try { const t = await (await fetch('/api/hub/yt', {cache: 'no-store'})).text(); if (t === ytSig) return; ytSig = t; YT = JSON.parse(t); if (!detail && (tab === 'yt' || tab === 'inicio')) { render(); if (!touched && fr < 0 && tab === 'yt') { fr = firstRow(); focus(); } } }

@@ -4,6 +4,8 @@
 # painel da pausa: GLANCES_URL, SERVER_LABEL, DISK_LABELS (ver abaixo).
 import datetime, json, os, re, threading, time, urllib.parse, urllib.request
 
+import en   # títulos em inglês; importa jf de volta, só usa em tempo de execução
+
 URL = os.environ.get('JF_URL', 'http://jellyfin:8096').rstrip('/')
 KEY = os.environ.get('JF_KEY', '')
 USER_NAME = os.environ.get('JF_USER', '')
@@ -99,6 +101,7 @@ def meta(m):
         it.update(show=series, skey=m.get('SeasonId'), season=m.get('ParentIndexNumber'), episode=m.get('IndexNumber'),
                   eptitle=m.get('Name') or '', thumb=img(m['Id'] if tags.get('Primary') else None, 'Primary', 480, 270),
                   epsummary=m.get('Overview') or '', aired=(m.get('PremiereDate') or '')[:10] or None)
+    en.apply(it, m)
     return it
 
 
@@ -130,20 +133,46 @@ def library():
     return v
 
 
+# Último episódio visto de cada série, gravado por quem apaga os vistos do disco: sem o arquivo o item some do Jellyfin e o
+# NextUp esquece a série. {SeriesId: {"title", "s", "e", "ts"}}. Opcional: sem o arquivo vale só o NextUp.
+WATCHED = os.environ.get('JF_WATCHED', '/data/vistos-apagados.json')
+WATCHED_DAYS = 112   # série parada há mais de 16 semanas sai do "Continuar"
+
+def after_deleted(skip):
+    """Próximo episódio das séries cujo último visto já foi apagado. `skip` = {série: último visto que o Jellyfin conhece}."""
+    try:
+        with open(WATCHED) as f: led = json.load(f)
+    except FileNotFoundError: return [], {}
+    except Exception as e: print('jf vistos', e, flush=True); return [], {}
+    out, last = [], {}
+    for sid, w in led.items():
+        try:
+            if w['ts'] < time.time() - WATCHED_DAYS * 86400 or w['ts'] <= skip.get(sid, -1): continue
+            eps = call(f'/Shows/{sid}/Episodes', userId=uid(), Fields=FIELDS, EnableUserData='true').get('Items', [])
+            nx = next((e for e in eps if (e.get('ParentIndexNumber') or 0, e.get('IndexNumber') or 0) > (w['s'], w['e'])
+                       and not (e.get('UserData') or {}).get('Played')), None)
+            if nx: out.append(meta(nx)); last[sid] = w['ts']
+        except Exception as e: print('jf vistos', w.get('title') if isinstance(w, dict) else sid, e, flush=True)   # série removida = 404
+    return out, last
+
+
 def cont(n=24):
     """Continuar assistindo: o que está pela metade (mais recente primeiro) + próximo episódio das séries em andamento."""
     res = [meta(m) for m in call('/UserItems/Resume', userId=uid(), Limit=n, Fields=FIELDS,
                                  MediaTypes='Video', EnableUserData='true').get('Items', [])]
     nu = [meta(m) for m in call('/Shows/NextUp', userId=uid(), Limit=n, Fields=FIELDS, EnableUserData='true',
                                 EnableResumable='false', EnableRewatching='false').get('Items', [])]
-    seen = {x['show'] for x in res if x.get('show')}
-    out = res + [x for x in nu if x['show'] not in seen]
     # ordem de uso: a série/filme mexido por último na frente
     last = {}
     for m in _items(IncludeItemTypes='Episode,Movie', Filters='IsPlayed', SortBy='DatePlayed', SortOrder='Descending', Limit=200,
                     Fields='ParentId', EnableImages='false'):
         k = m.get('SeriesId') or m['Id']
         last.setdefault(k, _ts((m.get('UserData') or {}).get('LastPlayedDate')))
+    gone, glast = after_deleted(last)
+    last.update(glast)
+    out, seen = list(res), {x['show'] for x in res if x.get('show')}   # pela metade > depois do apagado > NextUp
+    for x in gone + nu:
+        if x['show'] not in seen: out.append(x); seen.add(x['show'])
     for x in out:
         x['_u'] = max(x.get('last') or 0, last.get(x.get('show') or x['key'], 0))
     out.sort(key=lambda x: -x['_u'])
@@ -390,13 +419,11 @@ def _fatos(m):
     try:
         if ep:
             eps = (call(f'/Shows/{m["SeriesId"]}/Episodes', userId=U, seasonId=m.get('SeasonId'), Fields='UserData') or {}).get('Items') or []
-            n, i = len(eps), m.get('IndexNumber')
-            if n and i:
-                falta = n - i
-                vistos = sum(1 for e in eps if (e.get('UserData') or {}).get('Played'))
-                out.append(f'Episódio {i} de {n} da temporada {m.get("ParentIndexNumber")}. '
-                           + (f'Faltam {falta} pra fechar a temporada' if falta else 'É o último da temporada')
-                           + (f'; você já viu {vistos}.' if vistos else '.'))
+            i = m.get('IndexNumber')
+            if i:   # episódio visto sai do disco: só dá pra contar o que ainda tem pela frente
+                resta = sum(1 for e in eps if (e.get('IndexNumber') or 0) > i)
+                out.append(f'Episódio {i} da temporada {m.get("ParentIndexNumber")}. '
+                           + (f'Tem mais {resta} esperando depois deste.' if resta else 'Depois deste, acabou o que tem no disco.'))
     except Exception: pass
     st = [x['Name'] for x in (base.get('Studios') or m.get('Studios') or [])][:2]
     if st: out.append(('Produção ' if not ep else 'Série original ') + ' / '.join(st) + '.')

@@ -25,9 +25,10 @@ Ask, in one message:
 2. A Home Assistant **long-lived access token** (Profile → Security). For library cards and Skippy Central: the
    Jellyfin URL, an **API key** (Jellyfin Dashboard → API Keys) and the Jellyfin **user name** whose history counts
    (`JF_URL`, `JF_KEY`, `JF_USER` in `cards/.env`). Plex is not supported since 3.0. Never print tokens or keys,
-   never commit them.
+   never commit them. If they run Sonarr and Radarr, ask for those URLs and keys too (English titles in Central; optional).
 3. Which lights matter (3-5 groups) and which one should dim; whether there is a camera in go2rtc.
-4. Language and tone for the lines (the shipped ones are Brazilian Portuguese, sarcastic Skippy persona).
+4. Language and tone for the lines (the shipped ones are Brazilian Portuguese, sarcastic Skippy persona). Central's
+   menus and titles come in Portuguese and English (`lang` setting); the other screens are Portuguese only.
 
 ## 2. Discover the rest yourself
 
@@ -76,6 +77,8 @@ Both: `adb shell dumpsys deviceidle whitelist +dev.skippy.channel` (Doze cuts th
 - "It compiled" is not "it works". "The service started" is not "Home works": test the real Home key.
 - Measure before blaming (CPU with `top`, camera latency against a clock, logcat). Hardware decode (`LiveCam`) is
   why the camera works on weak boxes; WebRTC in a WebView did not.
+- `am force-stop` on the launcher can kill the pause panel's accessibility service. Recover it with the sequence in
+  `docs/ARCHITECTURE.md` ("Accessibility service after `force-stop`") and check `Bound services`.
 - `d8` from build-tools 34 crashes on non-static inner/anonymous classes; `--min-api` must be the device API.
 - Amazon's WebView lies about `innerWidth` and boosts text in wide blocks; the CSS/zoom fixes are in place, keep them.
 
