@@ -60,17 +60,18 @@ Assistant and works on Fire TV and VIDAA too.
 
 ## What is new in 3.3
 
+![Choosing a song, cover, artist photo, menu and music at rest](docs/screenshots/demo-music.gif)
+
+<sub>Recorded on the living-room Shield, without sound. The GIF is shortened; in the
+<a href="https://github.com/cascodigital/skippy-tv/raw/main/docs/demo-music-1080p.mp4">1080p video</a> (2 min 8 s) the song plays
+in one take, and only the three-minute pause before "music at rest" was cut.</sub>
+
 - **The cover fills the screen as soon as you press OK**, until the artist photo is ready (about 6 s on the Shield, was up
   to 21 s). groupie now loads while you browse.
 - **Music at rest**: three minutes after a pause, photos and facts of the artists you play most. The screensaver carries on
   with them.
 
 ## What is new in 3.2
-
-![Choosing a song, lyrics, menu, queue and Play on](docs/screenshots/demo-music.gif)
-
-<sub>Recorded on the living-room Shield, without sound. The GIF is shortened; the
-<a href="https://github.com/cascodigital/skippy-tv/raw/main/docs/demo-music-1080p.mp4">1080p video</a> (1 min 33 s) is one take with no cuts.</sub>
 
 **A Music tab.** Playlists, likes, mixes and search from [Music Assistant](https://www.music-assistant.io), played on the
 TV itself or on any other player in the house. While it plays, [groupie](https://github.com/cascodigital/groupie) fills the
