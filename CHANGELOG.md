@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.2.0 — 2026-12-23 — Music
+
+![Music tab](docs/screenshots/music-home.jpg)
+
+### Added
+- **Music tab** (Music Assistant): recently played, mixes, likes, playlists, most played, and music in Search.
+- **The TV is a Music Assistant player**, and "Play on…" moves the queue to another player and back.
+- **groupie as the now-playing screen**, driven by the remote: OK (or the space bar) pauses, left and right change the
+  track, holding OK opens the menu (like, dislike, queue, play on, shuffle). Up and down do nothing on purpose.
+- **Mosaic covers kept on the server's disk** (up to 500 MB): Cover Art Archive took 8 to 15 seconds per cover.
+- **Synced lyrics picked by agreement** between the LRCLIB versions of a song; the exact match can be seconds off.
+- [docs/SERVICES.md](docs/SERVICES.md): a map of every service and which screen needs it.
+
+### Changed
+- The screensaver waits while music plays on the TV (needs the new app).
+- Long grids scroll under the menu instead of over it.
+
+The tab only appears with `MA_URL` and `MA_TOKEN` in `cards/.env`.
+
 ## 3.1.1 — 2026-12-22 — English everywhere on the Shield
 
 ![The House screen in English](docs/screenshots/house-english.jpg)

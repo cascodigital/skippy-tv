@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.skippy.channel" android:versionCode="VC" android:versionName="3.1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.skippy.channel" android:versionCode="VC" android:versionName="3.2.0">
   <uses-sdk android:minSdkVersion="25" android:targetSdkVersion="30"/>
   <uses-permission android:name="android.permission.INTERNET"/>
   <!-- isenta do bloqueio de "background activity start" (Android 10+): a Central abre o app de mídia (Jellyfin) e volta a mandar comandos com ele já na frente; sem isso o Android aborta (medido 20/12/2026, 6 de 6). Liberar: appops set dev.skippy.channel SYSTEM_ALERT_WINDOW allow -->

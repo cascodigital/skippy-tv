@@ -212,6 +212,35 @@ body.searchv #ginfo { display: none; }
 .k-lista .v small { display: block; font-family: Orb; font-size: 12px; letter-spacing: 2px; color: var(--mute); margin-bottom: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .k-lista .v b { font-size: 28px; line-height: 1.08; font-weight: 600; color: #cfe3f3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .k-lista .v.focus { border-left: 5px solid var(--cyan); background: linear-gradient(90deg, rgba(92,225,255,.2), rgba(92,225,255,0)); } .k-lista .v.focus b { color: #fff; } .k-lista .v.focus small { color: var(--cyan); }
+
+/* ---------- música ---------- */
+body.mus .tab { font-size: 16px; letter-spacing: 2px; padding: 12px 14px; } body.mus #nav .brand { margin-right: 22px; } body.mus #clock { margin-left: 22px; }
+#gtop { position: absolute; left: 0; top: 0; width: 1920px; height: 188px; z-index: 4; display: none; background: linear-gradient(180deg, #040a13 88%, rgba(4,10,19,0)); }   /* a grade rola por baixo do menu */
+body.gridv #gtop.on { display: block; }
+body.gridv #ginfo.mg { top: 984px; height: 96px; left: 0; width: 1920px; padding: 26px 96px 0; background: linear-gradient(0deg, #040a13 60%, rgba(4,10,19,0)); }
+.c.q { width: 240px; height: 240px; }
+.c.q .t { white-space: normal; padding: 60px 14px 12px; font-size: 23px; max-height: 130px; }
+.grid .c.q { width: var(--w); height: var(--h); } .grid .c.q.focus { transform: scale(1.1); } .grid .c.q .t { font-size: 20px; }
+.c.q.lit { box-shadow: 0 0 0 2px var(--gold); }
+.k-disco { gap: 34px; padding-left: 4px; }
+.k-disco .d { position: relative; flex: none; width: 262px; height: 240px; opacity: .86; transition: transform .2s; }
+.k-disco .d .vy { position: absolute; left: 24px; top: 14px; width: 212px; height: 212px; border-radius: 50%; transition: transform .3s cubic-bezier(.2,.8,.2,1);
+  background: radial-gradient(circle, #050b14 0 7px, var(--cyan) 8px 36px, #1a2433 37px 58px, #37465a 59px 60px, #1a2433 61px 74px, #37465a 75px 76px, #1a2433 77px 88px, #37465a 89px 90px, #1a2433 91px 102px, #5d7088 103px); }
+.k-disco .d .cv { position: absolute; left: 0; top: 0; width: 196px; height: 196px; margin-top: 22px; border-radius: 8px; background: #0d1b2e center/cover; box-shadow: 0 10px 26px rgba(0,0,0,.6);
+  display: flex; align-items: center; justify-content: center; text-align: center; font-size: 24px; padding: 10px; }
+.k-disco .d.focus { opacity: 1; transform: scale(1.08); z-index: 3; } .k-disco .d.focus .vy { transform: translateX(26px) rotate(40deg); }
+.k-disco .d.focus .cv { box-shadow: 0 0 0 3px var(--cyan), 0 0 34px rgba(92,225,255,.55); }
+body.gridv #bd.mg .l { opacity: 0 !important; } body.gridv #veil.mg { background: rgba(5,11,20,.95); }   /* a capa borrada mostrava a borda atrás da grade */
+#hero .src.ma { color: #b69bff; }
+#hero .cover { position: absolute; left: 0; top: 44px; width: 250px; height: 250px; border-radius: 14px; background: #0d1b2e center/cover; box-shadow: 0 20px 50px rgba(0,0,0,.7); }
+#hero .mx { margin-left: 290px; }
+#gp { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: #000; z-index: 22; display: none; }
+#gp.on { display: block; }
+#npill { max-width: 195px; overflow: hidden; text-overflow: ellipsis; color: #b69bff; border-color: rgba(182,155,255,.5); }
+#npill.focus { color: #fff; }
+.sb.act { border-style: dashed; color: #b69bff; }
+#menu .o { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu .o.at { color: var(--cyan); }
 </style>
 </head>
 <body>
@@ -229,8 +258,10 @@ body.searchv #ginfo { display: none; }
 <div id="hero"></div>
 <div id="ginfo"></div>
 <div id="rows"></div>
+<div id="gtop"></div>
 <div id="cprev"><div class="strip"></div><div class="cap"></div></div>
 <div id="kbd"><div id="q"></div><div id="keys"></div></div>
+<iframe id="gp" tabindex="-1"></iframe>
 <div id="menu"><div class="box"><h4 id="mt"></h4><div class="k" id="mk"></div><div id="mo"></div></div></div>
 <div id="trf"><video id="trv" playsinline></video><b id="trb"></b></div>
 <div id="toast"></div>
@@ -255,7 +286,7 @@ const badge = it => PT ? it.badge || '' : ({'Episódio novo': 'New episode', 'Fi
 const YTT = {cont: 'Continue on YouTube', wl: 'Watch later', subs: 'New from your channels', hist: 'History', liked: 'Liked', recs: 'Recommended'};
 const PKG = {jf: 'org.jellyfin.androidtv', yt: 'com.google.android.youtube.tv', globo: 'com.globo.globotv'};
 const GLOBO_LIVE = 'https://globoplay.globo.com/agora-na-tv/';
-const TABS = [{id: 'inicio', t: TX('INÍCIO', 'HOME')}, {id: 'filmes', t: TX('FILMES', 'MOVIES')}, {id: 'series', t: TX('SÉRIES', 'SHOWS')}, {id: 'yt', t: 'YOUTUBE'}, {id: 'globo', t: TX('GLOBO AO VIVO', 'GLOBO LIVE'), live: true}, {id: 'apps', t: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>APPS'}, {id: 'busca', t: '⌕ ' + TX('BUSCAR', 'SEARCH')}];
+const TABS = [{id: 'inicio', t: TX('INÍCIO', 'HOME')}, {id: 'filmes', t: TX('FILMES', 'MOVIES')}, {id: 'series', t: TX('SÉRIES', 'SHOWS')}, ...(CFG.music ? [{id: 'musica', t: TX('MÚSICA', 'MUSIC')}] : []), {id: 'yt', t: 'YOUTUBE'}, {id: 'globo', t: TX('GLOBO AO VIVO', 'GLOBO LIVE'), live: true}, {id: 'apps', t: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>APPS'}, {id: 'busca', t: '⌕ ' + TX('BUSCAR', 'SEARCH')}];
 // canto direito: a home antiga (cards da casa, câmera, energia, tempo) virou a CASA
 const OFFS = [{t: TX('⌂  CASA', '⌂  HOUSE'), act: 'casa'}];
 // apps: banner do tema pros conhecidos (vêm do APK em /apk/banners); o resto usa o banner/ícone do próprio app
@@ -267,10 +298,11 @@ const HIDE = new Set(['com.spocky.projengmenu', 'dev.projectivy.blueprint.app', 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const B = window.Skippy || {view: (u, p) => console.log('view', u, p), launch: p => console.log('launch', p), exit: () => console.log('exit')};
 
+const MUS = {home: null, found: null, first: false, open: false, q: '', name: '', me: '', p: null, now: null, stay: false, sound: false};   // aba MÚSICA
 let LIB = null, YT = null, tab = 'inicio', detail = null;
 let ROWS = [];                  // [{id, title, kind: 'p'|'l'|'pill'|'big', items, sub}]
 let fr = -1, fc = [], navI = 0, touched = false, subF = false, kbdF = false, kI = 0, query = '', SEARCH = null, menuOn = false;   // subF = foco no submenu (fr fica -1)
-const subI = {filmes: 0, series: 0}; // fr = fileira em foco (-1 = barra de cima); fc[r] = coluna em foco na fileira r
+const subI = {filmes: 0, series: 0, musica: 0}; // fr = fileira em foco (-1 = barra de cima); fc[r] = coluna em foco na fileira r
 const saved = {};               // foco por aba, pra voltar onde estava
 
 // ---------- relógio ----------
@@ -320,6 +352,7 @@ function appRows() {
 }
 // submenu: DESTAQUES (fileiras) e o resto abre a grade com todos os títulos do filtro
 function SUBS() {
+  if (tab === 'musica') return musSubs();
   if (!LIB || (tab !== 'filmes' && tab !== 'series')) return [];
   const mv = tab === 'filmes', L = mv ? LIB.movies : LIB.shows;
   const S = [{id: 'main', t: TX('DESTAQUES', 'FEATURED')}, {id: 'all', t: mv ? TX('TODOS', 'ALL') : TX('TODAS', 'ALL'), items: byTitle(L)}];
@@ -331,7 +364,7 @@ function SUBS() {
     .forEach(([t, v]) => S.push({id: 'g:' + t, t: t.toUpperCase(), items: byTitle(v)}));
   return S;
 }
-const hasSub = () => !detail && (tab === 'filmes' || tab === 'series') && !!LIB;
+const hasSub = () => !detail && (tab === 'musica' ? !!MUS.home : (tab === 'filmes' || tab === 'series') && !!LIB);
 function build() {
   const R = [];
   if (tab === 'apps' && !detail) return appRows();
@@ -343,6 +376,7 @@ function build() {
     add('eps', d.seasonTitle, 'l', d.eps.filter(e => e.season === d.season), '');
     return R;
   }
+  if (tab === 'musica') return musRows();
   if (tab === 'globo') { R.push({id: 'globo', title: TX('AO VIVO', 'LIVE'), kind: 'big', items: [{src: 'globo', type: 'live', key: 'globo', title: TX('Globo ao vivo', 'Globo live')}]}); return R; }
   if (!LIB && tab !== 'yt') { R.push({id: 'load', kind: 'msg', title: '', msg: TX('CARREGANDO A BIBLIOTECA…', 'LOADING THE LIBRARY…')}); return R; }
   const P = LIB || {movies: [], shows: [], cont: [], recent: []};
@@ -383,10 +417,10 @@ function build() {
 }
 
 // ---------- desenho ----------
-const H = {p: 300, l: 198, pill: 56, big: 300, msg: 60, a: 162, fatia: 300, orbe: 250, logo: 170, lista: 150};
+const H = {p: 300, l: 198, pill: 56, big: 300, msg: 60, a: 162, fatia: 300, orbe: 250, logo: 170, lista: 150, q: 240, disco: 240};
 const small = u => u && u.replace('w=1280&h=720', 'w=640&h=360');
 const LOOK = {cont: 'fatia', ytcont: 'orbe', wl: 'lista', recent: 'logo', subs: 'lista'};
-const STEP = {fatia: 192, orbe: 230, logo: 316, lista: 432};
+const STEP = {fatia: 192, orbe: 230, logo: 316, lista: 432, disco: 296};
 function shape(it, kind, at) {
   const bg = u => u ? `style="background-image:url('${u}')"` : '';
   if (kind === 'fatia') { const s = showOf(it), lg = s ? s.logo : it.logo;
@@ -395,6 +429,7 @@ function shape(it, kind, at) {
   if (kind === 'orbe') { const C = 2 * Math.PI * 90;
     return `<div class="o" ${at}><div class="f" ${bg(it.thumb)}></div><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="90" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="6"/><circle cx="95" cy="95" r="90" fill="none" stroke="#5ce1ff" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C * (it.prog || 0)} ${C}"/></svg><div class="n">${esc(it.title)}</div></div>`; }
   if (kind === 'logo') return `<div class="g" ${at}><div class="i" ${bg(it.logo)}>${it.logo ? '' : esc(it.title)}</div><div class="b">${esc(badge(it)).toUpperCase()}</div></div>`;
+  if (kind === 'disco') return `<div class="d" ${at}><div class="vy"></div><div class="cv" ${bg(it.img)}>${it.img ? '' : esc(it.title)}</div></div>`;
   const a = ago(it.pub);
   return `<div class="v" ${at}><small>${esc([it.channel, it.live ? TX('ao vivo', 'live') : it.dur, a && a.t].filter(Boolean).join(' · ')).toUpperCase()}</small><b>${esc(it.title)}</b></div>`;
 }
@@ -406,6 +441,7 @@ function card(it, kind, r, i) {
   if (kind === 'a' && it.src === 'set') { const x = it.set, v = x.get(); return `<div class="c a st" ${at}><small>${x.t}</small><b>${esc(x.label(v))}</b><i>${TX('OK muda', 'OK changes')} · ${esc(x.hint)}</i></div>`; }
   if (kind === 'a') return `<div class="c a${it.icon ? ' ic' : ''}" ${at}><img src="${it.img}">${it.icon ? `<div class="t">${esc(it.title)}</div>` : ''}</div>`;
   if (kind === 'big') return `<div class="c big" ${at}><div class="gl"><b>GLOBO</b><span>${TX('Sinal ao vivo da tua regional', 'Live signal from your local station')}</span><i>● ${TX('AO VIVO · OK PARA ENTRAR', 'LIVE · OK TO ENTER')}</i></div></div>`;
+  if (it.src === 'ma') return `<div class="c q" ${at}>${it.img ? `<img loading="lazy" src="${esc(it.img)}">` : `<div class="ph">${esc(it.title)}</div>`}${it.img ? `<div class="t">${esc(it.title)}</div>` : ''}</div>`;
   let im = '', ex = '';
   if (it.src === 'yt') {
     im = `<img loading="lazy" src="${it.thumb}">`;
@@ -436,7 +472,7 @@ function render() {
     if (r.kind === 'grid') {
       gridFit(r);
       return `<div class="row" data-row="${ri}" style="top:0"><div class="track grid" style="grid-template-columns:repeat(${r.cols},${r.w}px);gap:${r.gap}px;--w:${r.w}px;--h:${r.h}px">` +
-        r.items.map((it, i) => card(it, 'p', ri, i)).join('') + '</div></div>';
+        r.items.map((it, i) => card(it, r.cell || 'p', ri, i)).join('') + '</div></div>';
     }
     const body = r.kind === 'msg' ? `<div class="msg${r.err ? ' err' : ''}">${esc(r.msg)}</div>` :
       `<div class="track k-${r.kind}">${r.items.map((it, i) => card(it, r.kind, ri, i)).join('')}</div>`;
@@ -445,21 +481,21 @@ function render() {
   const S = SUBS();
   document.body.classList.toggle('hassub', hasSub());
   document.body.classList.toggle('searchv', tab === 'busca' && !detail);
-  if (tab === 'busca') drawKeys();
+  if (tab === 'busca') drawKeys(); else MUS.first = false;
   document.body.classList.toggle('gridv', ROWS.length === 1 && ROWS[0].kind === 'grid');
-  $('#sub').innerHTML = S.map((x, i) => `<div class="sb${i === subI[tab] ? ' cur' : ''}" data-s="${i}">${esc(x.t)}${x.items ? `<small>${x.items.length}</small>` : ''}</div>`).join('');
+  $('#sub').innerHTML = S.map((x, i) => `<div class="sb${i === subI[tab] ? ' cur' : ''}${x.act ? ' act' : ''}" data-s="${i}">${esc(x.t)}${x.items ? `<small>${x.items.length}</small>` : ''}</div>`).join('');
   $('#tabs').innerHTML = TABS.map((t, i) => `<div class="tab${t.live ? ' live' : ''}${t.id === tab && !detail ? ' cur' : ''}" data-n="${i}">${t.t}</div>`).join('');
-  $('#offs').innerHTML = OFFS.map((o, i) => `<div class="off" data-o="${i}">${o.t}</div>`).join('');
+  drawOffs();
   focus();
 }
 // maior pôster (2:3) que faz caber a grade inteira entre o submenu e a linha de informação
 const GRID_TOP = 196, GRID_H = 790, SEARCH_TOP = 356;
 function gridFit(r) {
-  const n = r.items.length, gap = 16, fixed = {p: 128, m: 168, g: 212}[PREF.capas];
-  if (fixed) { const w = fixed, h = Math.round(w * 1.5), cols = Math.floor((1728 + gap) / (w + gap)); Object.assign(r, {w, h, cols, rows: Math.ceil(n / cols), gap}); return; }
-  for (let w = 240; w >= 104; w -= 4) {
-    const h = Math.round(w * 1.5), cols = Math.floor((1728 + gap) / (w + gap)), rows = Math.ceil(n / cols);
-    if (rows * (h + gap) - gap <= GRID_H || w <= 104) { Object.assign(r, {w, h, cols, rows, gap}); return; }
+  const n = r.items.length, gap = 16, ra = r.ratio || 1.5, min = r.min || 104, fixed = {p: 128, m: 168, g: 212}[PREF.capas];
+  if (fixed && !r.ratio) { const w = fixed, h = Math.round(w * 1.5), cols = Math.floor((1728 + gap) / (w + gap)); Object.assign(r, {w, h, cols, rows: Math.ceil(n / cols), gap}); return; }
+  for (let w = 240; w >= min; w -= 4) {
+    const h = Math.round(w * ra), cols = Math.floor((1728 + gap) / (w + gap)), rows = Math.ceil(n / cols);
+    if (rows * (h + gap) - gap <= GRID_H || w - 4 < min) { Object.assign(r, {w, h, cols, rows, gap}); return; }
   }
 }
 // abre a fatia `to`: o layout muda de uma vez e as que trocaram de lugar deslizam por transform (placa de vídeo, sem repintar)
@@ -475,7 +511,7 @@ function fatiaMove(t, to) {
   for (let i = Math.min(from, to) + 1; i <= Math.max(from, to); i++) if (C[i]) t._an.push(C[i].animate(
     [{transform: `translateX(${dx}px) skewX(-8deg)`}, {transform: 'translateX(0) skewX(-8deg)'}], {duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)'}));
 }
-function rowStep(r) { return STEP[r.kind] ? STEP[r.kind] : r.kind === 'p' ? 222 : r.kind === 'l' ? 374 : r.kind === 'a' ? 310 : 0; }
+function rowStep(r) { return STEP[r.kind] ? STEP[r.kind] : r.kind === 'q' ? 262 : r.kind === 'p' ? 222 : r.kind === 'l' ? 374 : r.kind === 'a' ? 310 : 0; }
 function focus() {
   document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus'));
   if (fr >= ROWS.length) fr = ROWS.length - 1;
@@ -492,7 +528,7 @@ function focus() {
   if (R && R.kind === 'grid') {   // grade parada no lugar; só rola se não couber (biblioteca enorme)
     const rowH = R.h + R.gap, fy = Math.floor((fc[0] || 0) / R.cols) * rowH;
     const over = Math.max(0, R.rows * rowH - R.gap - GRID_H), off = Math.min(over, Math.max(0, fy - GRID_H + rowH * 1.5));
-    $('#rows').style.transform = `translateY(${GRID_TOP - off}px)`;
+    $('#rows').style.transform = `translateY(${GRID_TOP - off}px)`; $('#gtop').classList.toggle('on', off > 0);
   } else if (tab === 'busca' && !detail) {   // busca: teclado compacto em cima, resultados fixos logo abaixo (biblioteca + YouTube na mesma tela)
     const y1 = ROWS[1] ? ROWS[1].y : 0;
     $('#rows').style.transform = `translateY(${SEARCH_TOP - Math.max(0, (R ? R.y : 0) - y1)}px)`;
@@ -533,6 +569,7 @@ function heroHTML(it) {
     <div class="ok"><b>OK</b>${TX('ABRIR', 'OPEN')}</div>`;
   if (it.src === 'globo') return `<div class="src gl">GLOBOPLAY // ${TX('AO VIVO', 'LIVE')}</div><h1>${TX('Globo ao vivo', 'Globo live')}</h1>
     <div class="meta"><span>${TX('Sinal da regional, direto no player do Globoplay', 'Local station, straight in the Globoplay player')}</span></div><div class="ok"><b>OK</b>${TX('ENTRAR NO AO VIVO', 'WATCH LIVE')}</div>`;
+  if (it.src === 'ma') return musHero(it);
   if (it.src === 'yt') return `<div class="src yt">YOUTUBE // ${esc(it.channel).toUpperCase()}</div><h1 class="yt">${esc(it.title)}</h1>
     <div class="meta">${it.live ? '<span class="new">● ' + TX('AO VIVO', 'LIVE') + '</span>' : it.dur ? `<span>${it.dur}</span>` : ''}${it.views ? `<span class="dot"></span><span>${views(it.views)}</span>` : ''}${ago(it.pub) ? `<span class="dot"></span><span>${ago(it.pub).t.toLowerCase()} · ${PT ? it.pub.split('-').reverse().join('/') : it.pub}</span>` : ''}</div>
     <div class="ok"><b>OK</b>${TX('ASSISTIR NO YOUTUBE', 'WATCH ON YOUTUBE')}</div>`;
@@ -563,6 +600,7 @@ function heroHTML(it) {
   return h;
 }
 function ginfo(it) {
+  if (it && it.src === 'ma') return `<b>${esc(it.title)}</b><span>${esc([it.channel, it.dur].filter(Boolean).join('  ·  '))}</span>`;
   if (!it || it.src !== 'jf') return '';
   const m = [];
   if (it.year) m.push(it.year);
@@ -573,7 +611,7 @@ function ginfo(it) {
 }
 function hero() {
   const it = cur();
-  $('#ginfo').innerHTML = ginfo(it);
+  $('#ginfo').innerHTML = ginfo(it); for (const q of ['#ginfo', '#bd', '#veil']) $(q).classList.toggle('mg', !!it && it.src === 'ma');
   cprev(it);
   const k = it ? it.src + ':' + it.key + ':' + (it._season ? it._season.key : '') : '';
   if (k === heroKey) return; heroKey = k;
@@ -581,7 +619,7 @@ function hero() {
   const e = $('#hero'); e.classList.add('swap');
   clearTimeout(hero.t); hero.t = setTimeout(() => { e.innerHTML = heroHTML(it); e.classList.remove('swap'); }, fast ? 280 : 140);
   let art = '';
-  if (it) art = it.src === 'yt' ? it.art : it.type === 'episode' && detail ? (it.thumb ? it.thumb.replace('w=480&h=270', 'w=1280&h=720') : detail.show.art) : (it.art || (showOf(it) || {}).art || '');
+  if (it) art = it.src === 'ma' ? it.bd : it.src === 'yt' ? it.art : it.type === 'episode' && detail ? (it.thumb ? it.thumb.replace('w=480&h=270', 'w=1280&h=720') : detail.show.art) : (it.art || (showOf(it) || {}).art || '');
   backdrop(art, it && it.src === 'yt' ? it.thumb : '');
 }
 let bdUrl = '', bdN = 0, bdT = 0;
@@ -606,9 +644,10 @@ function backdrop(u, fallback) {
 // ---------- ações ----------
 function play(it) {
   if (it.src === 'set') { it.set.next(); heroKey = ''; const keep = [fr, fc.slice()]; render(); fr = keep[0]; fc = keep[1]; focus(); return; }
+  if (it.src === 'ma') return musPlay(it);
   if (it.src === 'yt') return playYt(it);
   if (it.src === 'globo') return B.view(GLOBO_LIVE, PKG.globo);
-  if (it.src === 'app') return it.act === 'casa' ? B.casa() : it.act === 'ponte' ? B.ponte() : it.calibration && B.launchLang ? B.launchLang(it.spec, PT ? 'pt' : 'en') : B.launch(it.spec);
+  if (it.src === 'app') return it.act === 'casa' ? musCasa() : it.act === 'ponte' ? B.ponte() : it.calibration && B.launchLang ? B.launchLang(it.spec, PT ? 'pt' : 'en') : B.launch(it.spec);
   if (it.type === 'show') return openShow(it);
   return playJf(it);
 }
@@ -678,6 +717,7 @@ document.addEventListener('keydown', ev => {
   document.body.classList.add('nav'); clearTimeout(navOff); navOff = setTimeout(() => document.body.classList.remove('nav'), 700);
   if ($('#trf').classList.contains('on')) { if (ev.key === 'Enter') { ev.preventDefault(); } return; }
   if (menuOn) { menuKey(ev); return; }
+  if (musKey(ev)) return;
   if (ev.key === 'Enter') {   // OK: age ao soltar; segurado 0,6 s abre o menu do item
     ev.preventDefault();
     // segurar = keydown repetido sem keyup no meio (o WebView do Shield manda repeat=false nas repetições) ou 0,6 s
@@ -694,6 +734,7 @@ document.addEventListener('keyup', ev => {
   if (okT) { clearTimeout(okT); okT = 0; }
   if (okLong) { okLong = false; return; }
   if (menuOn || $('#trf').classList.contains('on')) return;
+  if (MUS.open) { musCmd('toggle'); musFlash(); return; }
   if (tab === 'busca' && fr < 0 && kbdF) { pressKey(KEYS[kI]); return; }
   handleKey({key: 'Enter', preventDefault() {}});
 });
@@ -703,6 +744,7 @@ function handleKey(ev) {
     const S = SUBS();
     if (k === 'ArrowRight' || k === 'ArrowLeft') { subI[tab] = Math.max(0, Math.min(S.length - 1, subI[tab] + (k === 'ArrowRight' ? 1 : -1))); subTo(); }
     else if (k === 'ArrowUp') { subF = false; navI = TABS.findIndex(t => t.id === tab); }
+    else if (k === 'Enter' && S[subI[tab]].act) { ev.preventDefault(); S[subI[tab]].act(); return; }
     else if (k === 'ArrowDown' || k === 'Enter') { clearTimeout(subT); applySub(); if (ROWS.some(r => r.kind !== 'msg')) { subF = false; fr = firstRow(); } }
     else return;
     ev.preventDefault(); focus(); return;
@@ -714,7 +756,7 @@ function handleKey(ev) {
     else if (k === 'ArrowDown') { if (navI >= TABS.length) navI = TABS.findIndex(t => t.id === tab); clearTimeout(navT); setTab(navI);
       if (tab === 'busca') kbdF = true; else if (hasSub()) subF = true; else if (ROWS.some(r => r.kind !== 'msg')) fr = firstRow(); }
     else if (k === 'Enter') {
-      if (navI >= TABS.length) { const o = OFFS[navI - TABS.length]; if (o.act === 'casa') B.casa(); }
+      if (navI >= TABS.length) { const o = OFFS[navI - TABS.length]; if (o.act === 'casa') musCasa(); else musOpen(); }
       else if (TABS[navI].id === 'globo') play({src: 'globo'});
       else if (ROWS.some(r => r.kind !== 'msg')) fr = firstRow();
     } else return;
@@ -751,6 +793,7 @@ function navTo() { clearTimeout(navT); const i = navI; navT = setTimeout(() => {
 window.onBack = () => {
   if ($('#trf').classList.contains('on')) { closeTrailer(); return true; }
   if (menuOn) { closeMenu(); return true; }
+  if (MUS.open) { musClose(); return true; }
   if (detail) { closeShow(); return true; }
   if (tab === 'busca' && fr >= 0) { fr = -1; kbdF = true; focus(); return true; }
   if (tab === 'busca' && kbdF) { kbdF = false; navI = TABS.findIndex(t => t.id === tab); focus(); return true; }
@@ -759,10 +802,10 @@ window.onBack = () => {
   return false;
 };
 // é a tela inicial: Home do controle já na Central = volta pro INÍCIO, no topo
-window.onHomePressed = () => { detail = null; saved.inicio = {fr: 0, fc: []}; goTab('inicio'); };
+window.onHomePressed = () => { musClose(); detail = null; saved.inicio = {fr: 0, fc: []}; goTab('inicio'); };
 window.goTab = t => { const i = TABS.findIndex(x => x.id === t); if (i < 0) return; detail = null; if (t !== tab) setTab(i); fr = t === 'globo' || t === 'busca' ? -1 : firstRow(); kbdF = t === 'busca'; navI = i; fc = fc.map(() => 0); focus(); };
-window.onAway = () => { stopTrailer(); closeTrailer(); };
-window.onShow = () => { loadLib(); if (detail) refreshShow(); };
+window.onAway = () => { stopTrailer(); closeTrailer(); musAway(); };
+window.onShow = () => { musShow(); loadLib(); if (detail) refreshShow(); };
 async function refreshShow() {
   try { const d = await (await fetch('/api/hub/show?key=' + detail.show.key, {cache: 'no-store'})).json();
     d.eps.forEach(loc); Object.assign(detail, {eps: d.eps, seasons: d.seasons, next: d.next}); render(); } catch (e) {}
@@ -824,7 +867,7 @@ function cprev(it) {
 const KEYS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890'.split('').concat(['␣', '⌫', '✕']);
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function drawKeys() {
-  $('#q').dataset.ph = TX('Buscar filmes, séries e YouTube', 'Search movies, shows and YouTube'); $('#q').textContent = query;
+  $('#q').dataset.ph = TX('Buscar filmes, séries, música e YouTube', 'Search movies, shows, music and YouTube'); $('#q').textContent = query;
   if (!$('#keys').children.length) $('#keys').innerHTML = KEYS.map((k, i) => `<div class="key" data-k="${i}">${k}</div>`).join('');
 }
 function searchRows() {
@@ -835,6 +878,8 @@ function searchRows() {
       .sort((a, b) => (norm(a.title).startsWith(q) ? 0 : 1) - (norm(b.title).startsWith(q) ? 0 : 1) || a.title.localeCompare(b.title, LOC));
     if (hit.length) R.push({id: 'sp', title: TX('Na biblioteca', 'In the library'), kind: 'p', items: hit, sub: hit.length + ''});
   }
+  const mus = MUS.found && norm(MUS.found.q) === q && MUS.found.items.length ? {id: 'sm', title: TX('Música', 'Music'), kind: 'q', items: MUS.found.items} : null;
+  if (mus) R.splice(MUS.first ? 0 : R.length, 0, mus);
   if (SEARCH && norm(SEARCH.q) === q && SEARCH.items.length) R.push({id: 'sy', title: TX('No YouTube', 'On YouTube'), kind: 'l', items: SEARCH.items});
   else if (q.length >= 2) R.push({id: 'syl', kind: 'msg', title: '', msg: SEARCH && SEARCH.q === '…' + q ? TX('BUSCANDO NO YOUTUBE…', 'SEARCHING YOUTUBE…') : TX('BUSCANDO NO YOUTUBE…', 'SEARCHING YOUTUBE…')});
   if (!R.length) R.push({id: 'sn', kind: 'msg', title: '', msg: TX('NADA ENCONTRADO', 'NOTHING FOUND')});
@@ -846,6 +891,7 @@ function setQuery(q) {
   clearTimeout(sT);
   const qq = query.trim();
   if (qq.length >= 2) sT = setTimeout(async () => {
+    musSearch(qq);
     try { const v = await (await fetch('/api/hub/search?q=' + encodeURIComponent(qq), {cache: 'no-store'})).json();
       if (v.q === query.trim()) { SEARCH = v; const keep = fr; render(); fr = keep; focus(); } } catch (e) {}
   }, 700);
@@ -912,7 +958,7 @@ async function fullTrailer(it) {
 function closeTrailer() { const v = $('#trv'); try { v.pause(); } catch (e) {} v.removeAttribute('src'); $('#trf').classList.remove('on'); }
 
 // ---------- menu do item (botão ≡ do controle ou segurar OK) ----------
-let MOPTS = [], mI = 0, mItem = null;
+let MOPTS = [], mI = 0;
 async function markIt(it, w) {
   try {
     const r = await fetch('/api/hub/mark', {method: 'POST', body: JSON.stringify({key: it.key, watched: w})});
@@ -922,6 +968,7 @@ async function markIt(it, w) {
 }
 window.onMenu = () => {
   if (menuOn) { closeMenu(); return; }
+  if (MUS.open) { musMenu(); return; }
   let it = null;
   if (fr >= 0 && ROWS[fr] && ROWS[fr].items) it = ROWS[fr].kind === 'pill' ? detail.show : ROWS[fr].items[fc[fr]];
   if (!it) return;
@@ -934,26 +981,199 @@ window.onMenu = () => {
     const seen = it.type === 'show' ? it.seen >= it.leaves && it.leaves > 0 : it.watched;
     O.push([seen ? TX('Marcar como não visto', 'Mark as unwatched') : (it.type === 'show' ? TX('Marcar a série inteira como vista', 'Mark the whole show as watched') : TX('Marcar como visto', 'Mark as watched')), () => markIt(it, !seen)]);
     if (it.type === 'show' && it.seen && !seen) O.push([TX('Marcar a série como não vista', 'Mark the show as unwatched'), () => markIt(it, false)]);
+  } else if (it.src === 'ma') {
+    O.push([TX('Tocar', 'Play'), () => musPlay(it)], [TX('Tocar em seguida', 'Play next'), () => musPlay(it, 'next')]);
+    if (it.type === 'track' || it.type === 'artist') O.push([TX('Rádio a partir daqui', 'Start a radio from this'), () => musPlay(it, 'radio')]);
+    O.push([TX('Tocar em…', 'Play on…'), musWhere]);
   } else if (it.src === 'yt') {
     O.push([TX('Assistir no YouTube', 'Watch on YouTube'), () => play(it)]);
     if (it.channel) O.push([TX('Buscar mais de ', 'Search more from ') + it.channel, () => { closeMenu(); goTab('busca'); setQuery(it.channel); fr = -1; kbdF = true; focus(); }]);
   } else if (it.src === 'app' || it.src === 'globo') O.push([TX('Abrir', 'Open'), () => play(it)]);
   if (!O.length) return;
-  MOPTS = O; mI = 0; mItem = it; menuOn = true; stopTrailer();
-  $('#mt').textContent = it.type === 'episode' && !detail ? `${it.title} · ${TX('T', 'S')}${it.season}E${it.episode}` : it.type === 'episode' ? `${it.episode}. ${it.eptitle}` : it.title;
-  $('#mk').textContent = it.src === 'yt' ? 'YOUTUBE' : it.src === 'jf' ? (it.type === 'movie' ? TX('FILME', 'MOVIE') : TX('SÉRIE', 'SHOW')) : 'APP';
-  drawMenu(); $('#menu').classList.add('on');
+  openMenu(it.type === 'episode' && !detail ? `${it.title} · ${TX('T', 'S')}${it.season}E${it.episode}` : it.type === 'episode' ? `${it.episode}. ${it.eptitle}` : it.title,
+    it.src === 'ma' ? musKind(it) : it.src === 'yt' ? 'YOUTUBE' : it.src === 'jf' ? (it.type === 'movie' ? TX('FILME', 'MOVIE') : TX('SÉRIE', 'SHOW')) : 'APP', O);
 };
-function drawMenu() { $('#mo').innerHTML = MOPTS.map((o, i) => `<div class="o${i === mI ? ' focus' : ''}">${esc(o[0])}</div>`).join(''); }
+function openMenu(t, k, O, at) {
+  MOPTS = O; mI = at || 0; menuOn = true; stopTrailer(); $('#mt').textContent = t; $('#mk').textContent = k;
+  drawMenu(); $('#menu').classList.add('on');
+}
+const MROWS = 8;   // lista comprida (fila, aparelhos): janela que acompanha o foco
+function drawMenu() {
+  const a = Math.max(0, Math.min(mI - 3, MOPTS.length - MROWS));
+  $('#mo').innerHTML = MOPTS.slice(a, a + MROWS).map((o, i) => `<div class="o${a + i === mI ? ' focus' : ''}${o[2] ? ' at' : ''}">${esc(o[0])}</div>`).join('');
+}
 function closeMenu() { menuOn = false; $('#menu').classList.remove('on'); heroKey = ''; hero(); }
 function menuKey(ev) {
   const k = ev.key; ev.preventDefault();
+  if (k === 'Enter' && okDown) return;   // ainda é o OK segurado que abriu o menu
   if (k === 'ArrowDown') mI = Math.min(MOPTS.length - 1, mI + 1);
   else if (k === 'ArrowUp') mI = Math.max(0, mI - 1);
   else if (k === 'Enter') { okLong = true; if (ev.repeat) return; const f = MOPTS[mI][1]; closeMenu(); f(); return; }   // okLong: o keyup deste OK não aciona o item
   else if (k === 'ArrowLeft' || k === 'Escape') { closeMenu(); return; }
   drawMenu();
 }
+
+// ---------- música: o Music Assistant toca, o groupie mostra (music.py) ----------
+// O padrão é tocar NESTA TV: a própria página vira um player do Music Assistant (Sendspin), como o site dele faz no navegador.
+// "Tocar em" troca de aparelho levando a fila junto. O groupie é uma camada por cima: fechar com Voltar não para a música.
+// (o Chromecast da TV não serve: o Android encerra o cast quando outra tela abre por cima, medido em 23/12/2026)
+async function musGet(u) { const r = await fetch('/api/music/' + u, {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function musPost(o) { const r = await fetch('/api/music/cmd', {method: 'POST', body: JSON.stringify(o)}); return r.ok; }
+const musLocal = () => !MUS.q || MUS.q === MUS.me;
+window.musQ = () => MUS.q || MUS.me;
+const musFail = () => toast(TX('O Music Assistant não respondeu', 'Music Assistant did not answer'));
+const musKind = it => ({playlist: 'PLAYLIST', track: TX('MÚSICA', 'SONG'), album: TX('ÁLBUM', 'ALBUM'), artist: TX('ARTISTA', 'ARTIST'), radio: TX('RÁDIO', 'RADIO')})[it.type] || '';
+async function loadMus() {
+  if (!CFG.music) return;
+  try { const v = await musGet('home'), t = JSON.stringify(v.rows); if (!v.ok) throw 0; if (t === MUS.sig) return; MUS.sig = t; MUS.home = v.rows; MUS.err = false; }
+  catch (e) { if (MUS.home) return; MUS.err = true; }
+  if (tab === 'musica' && !detail) { const wait = !touched || fr < 0 && !ROWS.some(r => r.kind !== 'msg') && !subF && navI !== TABS.findIndex(t => t.id === tab); render(); if (wait) { fr = firstRow(); focus(); } }
+}
+function musSubs() {
+  const H = MUS.home; if (!H) return [];
+  const S = [{id: 'main', t: TX('DESTAQUES', 'FEATURED')}, {id: 'pls', t: 'PLAYLISTS', items: H.playlists}];
+  if ((H.liked || []).length) S.push({id: 'liked', t: TX('CURTIDAS', 'LIKED'), items: H.liked});
+  S.push({id: 'find', t: '⌕ ' + TX('BUSCAR', 'SEARCH'), act: () => { MUS.first = true; goTab('busca'); }});
+  S.push({id: 'where', t: TX('TOCAR EM: ', 'PLAY ON: ') + (musLocal() ? TX('ESTA TV', 'THIS TV') : MUS.name.toUpperCase()), act: musWhere});
+  return S;
+}
+function musRows() {
+  const H = MUS.home, R = [];
+  if (!H) return [{id: 'mload', kind: 'msg', title: '', err: MUS.err, msg: MUS.err ? TX('O MUSIC ASSISTANT NÃO RESPONDEU', 'MUSIC ASSISTANT DID NOT ANSWER') : TX('CARREGANDO AS MÚSICAS…', 'LOADING MUSIC…')}];
+  const sb = musSubs()[subI.musica] || {id: 'main'};
+  if (sb.items) return [{id: 'grid', kind: 'grid', cell: 'q', ratio: 1, min: 176, title: sb.t, items: sb.items}];
+  const add = (id, title, kind, items) => { if (items && items.length) R.push({id, title, kind, items}); };
+  add('mrec', TX('Tocadas há pouco', 'Recently played'), 'disco', H.recent);
+  add('mmix', TX('Mixes pra ti', 'Mixed for you'), 'q', H.mixes);
+  add('mlik', TX('Curtidas', 'Liked'), 'lista', (H.liked || []).slice(0, 30));
+  add('mpls', 'Playlists', 'q', (H.playlists || []).slice(0, 30));
+  add('mtop', TX('As que mais tocam', 'Most played'), 'disco', H.most);
+  add('mfor', TX('Faz tempo que tu não ouve', 'Not heard in a while'), 'lista', H.forgotten);
+  return R;
+}
+function musHero(it) {
+  return `<div class="src ma">${TX('MÚSICA', 'MUSIC')} // ${musKind(it)}</div>${it.art ? `<div class="cover" style="background-image:url('${esc(it.art)}')"></div>` : ''}
+    <div class="${it.art ? 'mx' : ''}"><h1 class="yt">${esc(it.title)}</h1><div class="meta">${[it.channel, it.album !== it.title && it.album, it.dur].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('<span class="dot"></span>')}</div>
+    <div class="ok"><b>OK</b>${TX('TOCAR', 'PLAY')} · ${musLocal() ? TX('NESTA TV', 'ON THIS TV') : esc(MUS.name.toUpperCase())}</div></div>`;
+}
+if (CFG.music) document.body.classList.add('mus');
+// player desta TV: carrega na primeira música e fica ligado enquanto a Central estiver na tela
+function musScript() {
+  return musScript.p = musScript.p || new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/static/sendspin.js'; s.onload = ok; s.onerror = () => { musScript.p = null; no(new Error('sendspin.js')); }; document.head.appendChild(s); });
+}
+async function musDevice() {
+  await musScript();
+  if (!MUS.p) {
+    // buffer de saída maior: carregar o groupie travava a CPU do Shield e o som falhava
+    if (!MUS.ac) { MUS.ac = window.AudioContext; window.AudioContext = class extends MUS.ac { constructor(o) { super({latencyHint: 0.4, ...o}); console.log('[mus] buffer ' + this.baseLatency); } }; }
+    MUS.p = new SendspinPlayer({url: CFG.music.ws, clientName: CFG.music.name, correctionMode: 'quality-local',   // aparelho sozinho: o modo 'sync' recortava o som a cada 2 s com o groupie na tela
+      onStateChange: s => { const on = !!s.isPlaying; if (on !== MUS.sound) { MUS.sound = on; try { B.keepOn && B.keepOn(on); } catch (e) {} } }});
+  }
+  if (!MUS.p.isConnected) { await MUS.p.unlock(); await MUS.p.connect(); }
+  for (let i = 0; i < 16; i++) {
+    const me = (await musGet('players?uuid=' + encodeURIComponent(MUS.p.clientId))).players.find(p => p.me);
+    if (me) { MUS.me = me.id; return me.id; }
+    await new Promise(r => setTimeout(r, 500));
+  }
+  throw new Error('player');
+}
+async function musTarget() { return musLocal() ? MUS.q = await musDevice() : MUS.q; }
+async function musPlay(it, how) {
+  if (musPlay.busy) return; musPlay.busy = true;
+  const R = ROWS[fr], L = R && R.items || [];
+  // faixa numa lista de faixas: toca dali em diante; na busca, segue como rádio
+  const list = it.type === 'track' && !how && R && R.id !== 'sm' && L.every(x => x.type === 'track') ? L.slice(L.indexOf(it)).map(x => x.key) : [it.key];
+  toast(how === 'next' ? TX('Entra depois desta', 'Up next') : TX('Tocando…', 'Playing…'));
+  try {
+    const q = await musTarget();
+    if (!await musPost({cmd: 'play', q, uris: list, option: how === 'next' ? 'next' : 'replace', radio: how === 'radio' || (!how && R && R.id === 'sm' && it.type === 'track')})) throw 0;
+    if (how !== 'next') musOpen();
+    musPoll();
+  } catch (e) { console.log('musPlay', String(e && e.message || e)); musFail(); }
+  musPlay.busy = false;
+}
+async function musCmd(cmd, x) {
+  try { if (!await musPost(Object.assign({cmd, q: musQ()}, x))) throw 0; setTimeout(musPoll, 500); } catch (e) { musFail(); }
+}
+// ---- groupie
+function musOpen() {
+  if (!CFG.music.groupie) return;
+  const g = $('#gp');
+  if (!g.getAttribute('src')) g.src = `/groupie/?source=local&lite=1&user=${encodeURIComponent(CFG.music.user || '')}`;
+  g.classList.add('on'); MUS.open = true; stopTrailer(); document.activeElement && document.activeElement.blur(); musFlash();
+}
+function musClose() { if (!MUS.open) return; MUS.open = false; const g = $('#gp'); g.classList.remove('on'); g.removeAttribute('src'); g.contentWindow && g.contentWindow.location.replace('about:blank'); musPoll(); }
+function musFlash() { try { $('#gp').contentWindow.flashHud(); } catch (e) {} }
+function musKey(ev) {
+  const k = ev.key;
+  if (CFG.music && MUS.now && /^Media(PlayPause|Play|Pause|TrackNext|TrackPrevious|Stop)$/.test(k)) { ev.preventDefault(); musCmd(k === 'MediaTrackNext' ? 'next' : k === 'MediaTrackPrevious' ? 'previous' : 'toggle'); musFlash(); return true; }
+  if (!MUS.open || k === 'Enter') return false;   // OK passa pelo fluxo normal: curto pausa, segurado abre o menu
+  ev.preventDefault();
+  if (k === ' ') { if (!ev.repeat) { musCmd('toggle'); musFlash(); } return true; }   // teclado: espaço pausa, igual ao OK
+  if (k === 'ArrowRight') { musCmd('next'); musFlash(); } else if (k === 'ArrowLeft') { musCmd('previous'); musFlash(); }
+  // cima e baixo não fazem nada: esbarrar no controle não pode tirar do groupie (menu e fila: segurar OK)
+  return true;
+}
+function musMenu() {
+  const n = MUS.now || {};
+  openMenu(n.track || TX('Música', 'Music'), n.artist ? n.artist.toUpperCase() : '', [
+    [n.liked ? TX('👍  Tirar das curtidas', '👍  Remove like') : TX('👍  Curtir', '👍  Like'), () => musRate(n.liked ? 'unlike' : 'like')],
+    [TX('👎  Não gosto (pula)', '👎  Dislike (skips)'), () => musRate('dislike')],
+    [TX('Ver a fila', 'Show the queue'), musQueue],
+    [TX('Tocar em: ', 'Play on: ') + (musLocal() ? TX('esta TV', 'this TV') : MUS.name), musWhere],
+    [n.shuffle ? TX('Desligar aleatório', 'Shuffle off') : TX('Aleatório', 'Shuffle'), () => musCmd('shuffle', {on: !n.shuffle})],
+    [TX('Parar a música', 'Stop the music'), () => { musCmd('stop'); musClose(); }]]);
+}
+async function musRate(r) { toast(r === 'like' ? TX('Curtida', 'Liked') : r === 'unlike' ? TX('Curtida removida', 'Like removed') : TX('Essa não toca mais', 'Got it, not this one')); musCmd('rate', {rate: r}); }
+async function musQueue() {
+  try { const L = (await musGet('queue?q=' + encodeURIComponent(musQ()))).items; if (!L.length) return;
+    openMenu(TX('Na fila', 'In the queue'), TX('OK TOCA', 'OK PLAYS'), L.map(x => [x.title, () => musCmd('jump', {index: x.i}), x.cur]), Math.max(0, L.findIndex(x => x.cur))); } catch (e) { musFail(); }
+}
+// "tocar em": a música que está tocando muda de aparelho; sem música, vale pra próxima
+async function musWhere() {
+  try {
+    const P = (await musGet('players?uuid=' + encodeURIComponent(MUS.p ? MUS.p.clientId : ''))).players.filter(p => !p.me);
+    const O = [[TX('Esta TV', 'This TV'), () => musMove(null), musLocal()]].concat(P.map(p => [p.name, () => musMove(p), MUS.q === p.id]));
+    openMenu(TX('Tocar em', 'Play on'), 'MUSIC ASSISTANT', O, Math.max(0, O.findIndex(o => o[2])));
+  } catch (e) { musFail(); }
+}
+async function musMove(p) {
+  const from = MUS.q, had = MUS.now;
+  try {
+    const to = p ? p.id : had ? await musDevice() : '';
+    if (from === to) return;
+    if (had && from && !await musPost({cmd: 'transfer', q: from, to, auto: !had.paused})) throw 0;
+    MUS.q = to; MUS.name = p ? p.name : '';
+    toast(TX('Tocando em: ', 'Playing on: ') + (p ? p.name : TX('esta TV', 'this TV')));
+  } catch (e) { musFail(); }
+  heroKey = ''; if (!detail && tab === 'musica') { const k = [fr, fc.slice(), subF]; render(); [fr, fc, subF] = k; focus(); }
+  musPoll();
+}
+// ---- estado: botão "♪" no canto e a fila no menu
+async function musPoll() {
+  clearTimeout(musPoll.t);
+  if (!CFG.music || !musQ()) return;
+  try { const n = await musGet('np?q=' + encodeURIComponent(musQ())); MUS.now = n.playing ? n : null; } catch (e) {}
+  drawOffs();
+  if (!document.hidden) musPoll.t = setTimeout(musPoll, MUS.open ? 3000 : 5000);
+}
+function drawOffs() {
+  const n = MUS.now, L = OFFS.slice(0, 1); if (n) L.push({t: (n.paused ? '❚❚ ' : '♪ ') + esc(n.track), act: 'np'});
+  const h = L.map((o, i) => `<div class="off"${o.act === 'np' ? ' id="npill"' : ''} data-o="${i}">${o.t}</div>`).join('');
+  if (h === drawOffs.h && $('#offs').children.length) return; drawOffs.h = h; 
+  OFFS.length = 0; OFFS.push(...L); $('#offs').innerHTML = h;
+  if (navI >= TABS.length + OFFS.length) navI = TABS.length + OFFS.length - 1;
+  if (fr < 0 && navI >= TABS.length) { const e = $(`.off[data-o="${navI - TABS.length}"]`); if (e) e.classList.add('focus'); }
+}
+async function musSearch(q) {
+  if (!CFG.music) return;
+  try { const v = await musGet('search?q=' + encodeURIComponent(q)); if (v.q !== query.trim()) return; MUS.found = v; if (tab === 'busca') { const k = fr; render(); fr = k; focus(); } } catch (e) {}
+}
+// saiu da Central (filme, YouTube, TV desligada): a música desta TV pausa. Na CASA ela continua. Em outro aparelho, nunca mexe.
+function musCasa() { MUS.stay = true; B.casa(); }
+// Home com a Central já na tela também gera onPause + onResume: só pausa se ela não voltar logo
+function musAway() { clearTimeout(musPoll.t); clearTimeout(musAway.t); if (!CFG.music || MUS.stay || !MUS.me) return; musAway.t = setTimeout(() => { if (musLocal() && MUS.now && !MUS.now.paused) musPost({cmd: 'pause', q: MUS.me}).catch(() => {}); }, 700); }
+function musShow() { clearTimeout(musAway.t); MUS.stay = false; musPoll(); }
 
 // ---------- dados ----------
 let libSig = '', ytSig = '';
@@ -969,8 +1189,8 @@ const q = new URLSearchParams(location.search);
 if (q.get('tab') && TABS.some(t => t.id === q.get('tab'))) tab = q.get('tab');
 navI = TABS.findIndex(t => t.id === tab);
 fr = tab === 'globo' ? -1 : 0;
-render(); loadLib(); loadYT();
-setInterval(loadYT, 60000); setInterval(() => { if (document.visibilityState !== 'hidden') loadLib(); }, 120000);
+render(); loadLib(); loadYT(); loadMus();
+setInterval(loadYT, 60000); setInterval(() => { if (document.visibilityState !== 'hidden') { loadLib(); loadMus(); } }, 120000);
 </script>
 </body>
 </html>

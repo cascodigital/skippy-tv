@@ -3,6 +3,7 @@ import io, json, os, random, threading, time, urllib.error, urllib.parse, urllib
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 import quips, jf, hub, re
+import music
 
 HOUSE = json.load(open(os.environ.get('HOUSE_JSON', os.path.join(os.environ.get('APP_DIR', '/app'), 'house.json'))))   # docs/HOUSE.md
 HASS = os.environ.get('HASS_URL', HOUSE['hass']['url'])
@@ -755,7 +756,7 @@ class Handler(BaseHTTPRequestHandler):
             v['new'] = [dict(x, open=jf_intent(x)) for x in v['new']]
             body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/hub':
-            cfg = {'node': NODES.get(self.client_address[0]) or ''}
+            cfg = {'node': NODES.get(self.client_address[0]) or '', 'music': music.cfg(NODES.get(self.client_address[0]) or '')}
             body = open(APPD + '/hub.html', encoding='utf-8').read().replace('/*__CFG__*/{}', json.dumps(cfg)).encode()
             ct = 'text/html; charset=utf-8'
         elif p in ('/api/hub/lib', '/api/hub/plex'):   # /api/hub/plex: página da Central carregada antes de 20/12/2026
@@ -820,6 +821,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(403, b'', 'text/plain')
             except urllib.error.HTTPError as e:
                 return self.reply(404 if e.code == 404 else 502, b'', 'text/plain')
+        elif music.on() and (p.startswith('/api/music/') or p.startswith('/groupie/')):   # aba MÚSICA (music.py)
+            try: v = music.handle(p, urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else ''))
+            except Exception as e:
+                print('music', p, e, flush=True); return self.reply(502, b'{"ok":false}', 'application/json')
+            if v is None: return self.reply(404, b'{}', 'application/json')
+            body, ct = v
+            if ct == 302:
+                self.send_response(302); self.send_header('Location', body); self.send_header('Content-Length', '0'); self.send_header('Cache-Control', 'no-store'); return self.end_headers()
+        elif p == '/static/sendspin.js':
+            body = open(APPD + '/sendspin.js', 'rb').read(); ct = 'text/javascript; charset=utf-8'
         elif p == '/api/quip':
             q = urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else '')
             node = q.get('node', [None])[0] or NODES.get(self.client_address[0])
@@ -832,7 +843,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def reply(self, code, body, ct):
         self.send_response(code); self.send_header('Content-Type', ct); self.send_header('Content-Length', str(len(body)))
-        self.send_header('Cache-Control', 'public, max-age=86400' if self.path.startswith('/img') and code == 200 else 'no-store'); self.end_headers(); self.wfile.write(body)
+        self.send_header('Cache-Control', 'public, max-age=86400' if self.path.startswith(('/img', '/groupie/img')) and code == 200 else 'no-store'); self.end_headers(); self.wfile.write(body)
 
     def do_POST(self):
         if self.path.split('?')[0] == '/api/hub/mark':   # marcar visto/não visto (filme, episódio ou série inteira)
@@ -842,6 +853,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200 if ok else 500, json.dumps({'ok': ok}).encode(), 'application/json')
             except Exception as e:
                 return self.reply(500, json.dumps({'erro': str(e)}).encode(), 'application/json')
+        if self.path.split('?')[0] == '/api/music/cmd' and music.on():
+            try:
+                n = int(self.headers.get('Content-Length') or 0); ok = music.cmd(json.loads(self.rfile.read(n) or b'{}'))
+                return self.reply(200 if ok else 400, json.dumps({'ok': ok}).encode(), 'application/json')
+            except Exception as e:
+                print('music cmd', e, flush=True); return self.reply(502, b'{"ok":false}', 'application/json')
         if self.path.split('?')[0] != '/api/light':
             return self.reply(404, b'{}', 'application/json')
         try:

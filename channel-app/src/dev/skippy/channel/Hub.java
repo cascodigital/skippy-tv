@@ -121,6 +121,10 @@ public class Hub extends Activity {
             try { return h.getPackageManager().getPackageInfo(pkg, 0).versionName; } catch (Exception e) { return ""; }
         }
         @JavascriptInterface public void exit() { }
+        // música tocando nesta TV: segura o protetor de tela (ele tiraria a Central da frente e a música pausaria)
+        @JavascriptInterface public void keepOn(boolean on) {
+            h.ui.post(() -> { int f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; if (on) h.getWindow().addFlags(f); else h.getWindow().clearFlags(f); });
+        }
         @JavascriptInterface public String apps() { return Home.listApps(h); }
         // protetor de tela: minutos até o Dream entrar (0 = desligado). Precisa de WRITE_SETTINGS (appops) e WRITE_SECURE_SETTINGS (pm grant)
         @JavascriptInterface public int saverGet() {

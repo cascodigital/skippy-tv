@@ -26,6 +26,7 @@ Ask, in one message:
    Jellyfin URL, an **API key** (Jellyfin Dashboard → API Keys) and the Jellyfin **user name** whose history counts
    (`JF_URL`, `JF_KEY`, `JF_USER` in `cards/.env`). Plex is not supported since 3.0. Never print tokens or keys,
    never commit them. If they run Sonarr and Radarr, ask for those URLs and keys too (English titles in Central; optional).
+   For the Music tab (optional), ask for the Music Assistant URL and a long-lived token; see `docs/SERVICES.md`.
 3. Which lights matter (3-5 groups) and which one should dim; whether there is a camera in go2rtc.
 4. Language and tone for the lines (the shipped ones are Brazilian Portuguese and English, sarcastic Skippy persona).
    Central and every screen it opens follow its `lang` setting; fill `names_en` in `house.json` for English. The

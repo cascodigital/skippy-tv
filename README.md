@@ -5,7 +5,7 @@ A sci-fi "starship bridge" home screen for Android TV, Fire TV and Hisense VIDAA
 power, lights, doors and who is using the electricity, all from Home Assistant. Version 3.1 gives every row on the
 Home tab its own shape, adds English next to Portuguese, and makes scrolling smooth.
 
-![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.1.1-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
+![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.2.0-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
 
 ![Skippy Central 3.1 on the NVIDIA Shield](docs/screenshots/demo-3.1.gif)
 
@@ -40,10 +40,11 @@ Skippy Central is **built around Jellyfin and YouTube**. It is not a generic lau
   on any day, cookies expire and must be exported again, and the cookies file is full access to that Google
   account (it stays on the server, `chmod 600`, never in the repo). YouTube Premium is what we use; playback
   always happens in the official YouTube app, so ads are YouTube's business, not this project's.
+- **Music needs Music Assistant** (optional). Without it the tab does not appear.
 - **Live TV is one deep link.** The "GLOBO AO VIVO" tab opens the live channel of Globoplay (Brazil). Change the
   link for your broadcaster or drop the tab.
 - **The House screen needs Home Assistant** and the entities of your house (`casa` block in `house.json`).
-- **Playback is never done here.** Central is a browser and a launcher; OK opens the item in the Jellyfin,
+- **Video playback is never done here** (music is). Central is a browser and a launcher; OK opens the item in the Jellyfin,
   YouTube or Globoplay app. Your progress lives in Jellyfin and in your Google account, so it follows you to every
   other device.
 - **Tested on one device**: NVIDIA Shield TV (Android TV 11). Everything Central opens is in Portuguese and
@@ -56,6 +57,19 @@ anyway, so Plex's nicer interface no longer mattered here.
 
 If you do not use Jellyfin and YouTube, the classic home (below) is still the better fit: it needs only Home
 Assistant and works on Fire TV and VIDAA too.
+
+## What is new in 3.2
+
+**A Music tab.** Playlists, likes, mixes and search from [Music Assistant](https://www.music-assistant.io), played on the
+TV itself or on any other player in the house. While it plays, [groupie](https://github.com/cascodigital/groupie) fills the
+screen with artist photos and synced lyrics, driven by the remote.
+
+| Music tab | Now playing |
+|---|---|
+| ![Music tab](docs/screenshots/music-home.jpg) | ![Artist photo and facts from groupie](docs/screenshots/music-playing.jpg) |
+
+**Too many services?** [docs/SERVICES.md](docs/SERVICES.md) is one page with a map and a table: which screen needs which
+service, and what happens without it.
 
 ## What is new in 3.1
 
@@ -402,6 +416,8 @@ Every measurement and device quirk is in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 │   ├── en.py           English titles, summaries, genres, logos and posters (Sonarr, Radarr, Jellyfin)
 │   ├── i18n.js         language of the other screens (follows Central's setting)
 │   ├── hub.py          Central YouTube data: rows, saved positions, search, upload dates (yt-dlp)
+│   ├── music.py        Music tab: Music Assistant, groupie proxy, cover cache, lyrics choice
+│   ├── sendspin.js     Music Assistant player for the page (built by tools/sendspin/build.sh)
 │   ├── hub.html        Skippy Central UI (tabs, submenu, grid, search, item menu, settings)
 │   ├── pausa.html      pause telemetry band (SKIPPY // TELEMETRIA)
 │   ├── casa.html       House screen: camera, energy flow, climate, lights, doors, A/C, top consumers
@@ -532,6 +548,11 @@ Server secrets, in `.env` next to `docker-compose.yml` on the Docker host (templ
 | `RADARR_URL`, `RADARR_KEY` | no | empty | Radarr address and API key: English titles and summaries for movies |
 | `GLANCES_URL` | no | set it (built-in default is this house's server) | Glances web server for the pause panel's CPU/memory/temperature, e.g. `http://<docker-host>:61208` |
 | `HASS_URL`, `PUBLIC_URL`, `GO2RTC_URL` | no | values from `house.json` | Override the matching `house.json` URLs |
+| `MA_URL`, `MA_TOKEN` | for Music | empty (no tab) | Music Assistant address (`http://<ma-host>:8095`) and long-lived token |
+| `MA_SENDSPIN` | no | port 8927 on the `MA_URL` host | WebSocket address of the Sendspin provider |
+| `MA_HIDE_PLAYERS` | no | empty | Player ids hidden from "Play on…", separated by commas |
+| `GROUPIE_URL`, `GROUPIE_USER` | no | empty | groupie companion server and the ListenBrainz user of its mosaic |
+| `MUSIC_IMG_DIR` | no | `/data/music-img` | Disk cache of groupie's covers and photos |
 | `YT_COOKIES` | for YouTube | `/data/yt-cookies.txt` | Netscape cookies file of the YouTube account (Central) |
 | `YT_DATES` | no | `/data/yt-dates.json` | Cache of video upload dates (Central) |
 | `HOUSE_JSON` | no | `/app/house.json` | Path of the house file inside the container (also read by `channel-app/build.sh`, default `./house.json`) |
@@ -623,6 +644,8 @@ Adapting it to another house with an AI coding agent that has a shell and `adb` 
 - Play needs the Jellyfin app in the foreground: with the app in the background its session disappears from the
   server and cannot be told to play. Central and the cards open it first; if the session does not show up within
   12 s, the toast says to pick the title in the app.
+- `/api/music/*` has no authentication either: anyone on the LAN can control Music Assistant's players through it.
+- Do not group the TV with other Music Assistant speakers: it plays in a mode that does not keep them in step.
 - `POST /api/hub/mark` (marks items watched in Jellyfin), `/api/hub/play` and `/api/hub/pausa` have no
   authentication, like the light endpoint: LAN only.
 - Pause telemetry: Android TV only (not supported on Fire TV); one panel per box, matched to the Jellyfin session
@@ -654,5 +677,6 @@ entirely optional, nothing is gated.
 
 MIT — see [LICENSE](LICENSE).
 
+`cards/sendspin.js` bundles [sendspin-js](https://github.com/Sendspin/sendspin-js) (Apache-2.0).
 Fonts: Orbitron and Rajdhani (SIL Open Font License). Logos: [Simple Icons](https://simpleicons.org) (CC0); brands
 belong to their owners. Optional launcher on the Shield: Projectivy Launcher.
