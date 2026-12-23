@@ -74,4 +74,8 @@ What we measured on the Shield (Android TV 11):
   per cover, and browsers have no Cache Storage on plain `http`.
 - Lyrics: LRCLIB often has several versions of one recording, some of them seconds off. The server compares them line by
   line and serves the one most of the others agree with.
+- groupie loads hidden after 1.2 s on a song or playlist and prepares the first photo (`musPre` in `hub.html`, `preload` in
+  groupie). After OK the cover stays on screen until groupie's `body[data-scene]` matches the song, 20 s at most.
+- `rest=3`: after three minutes paused, groupie shows the artists you play most.
+- Central does not reload by itself after a server update: restart the TV.
 - groupie runs in its light mode (`lite=1`) at about 60 frames per second.

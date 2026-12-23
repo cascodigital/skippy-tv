@@ -107,6 +107,7 @@ Measured on the Shield (Android TV 11), not assumed:
 - **Screensaver**: `Dream.java` (`BIND_DREAM_SERVICE`) shows `/dream`. The delay is `system screen_off_timeout`
   (needs `appops … WRITE_SETTINGS allow`) and on/off is `secure screensaver_enabled` (needs
   `pm grant … WRITE_SECURE_SETTINGS`); both grants are lost on a clean reinstall.
+  If the TV was on the now-playing screen in the last 60 s, `/dream` redirects to groupie's rest mode (`music.descanso`).
 - **House** runs in `Page` with `keep=true` so it survives under Ponte/weather/energy, and calls
   `WebView.onPause/onResume` so its timers stop while hidden (the JS also checks `document.hidden`).
 
