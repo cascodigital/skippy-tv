@@ -45,7 +45,7 @@ body.bk .tab.live::before { opacity: .35; }   /* pisca por classe (1 quadro por 
 .off { font-family: Orb; font-size: 13px; letter-spacing: 2px; color: #6f879f; padding: 8px 12px; white-space: nowrap; border: 1px solid rgba(125,151,178,.3); border-radius: 18px; margin-left: 10px; background: rgba(5,11,20,.6);
        transition: all .2s; }
 .off.focus { color: #fff; border-color: var(--cyan); box-shadow: 0 0 16px rgba(92,225,255,.45); background: rgba(92,225,255,.12); }
-#clock { font-family: Orb; font-size: 30px; margin-left: 34px; text-shadow: 0 0 18px var(--cyan-d); }
+#clock { flex: none; white-space: nowrap; font-family: Orb; font-size: 30px; margin-left: 34px; text-shadow: 0 0 18px var(--cyan-d); }
 
 /* ---------- destaque (item em foco) ---------- */
 #hero { position: absolute; left: 96px; top: 136px; width: 980px; height: 492px; overflow: hidden; z-index: 3; transition: opacity .25s; }
@@ -236,7 +236,8 @@ body.gridv #bd.mg .l { opacity: 0 !important; } body.gridv #veil.mg { background
 #hero .mx { margin-left: 290px; }
 #gp { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: #000; z-index: 22; display: none; }
 #gp.on { display: block; }
-#npill { max-width: 195px; overflow: hidden; text-overflow: ellipsis; color: #b69bff; border-color: rgba(182,155,255,.5); }
+#tabs, #offs > * { flex: none; } #offs { min-width: 0; }
+#offs > #npill { flex: 0 1 auto; min-width: 70px; } #npill { max-width: 195px; overflow: hidden; text-overflow: ellipsis; color: #b69bff; border-color: rgba(182,155,255,.5); }
 #npill.focus { color: #fff; }
 .sb.act { border-style: dashed; color: #b69bff; }
 #menu .o { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

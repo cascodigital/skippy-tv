@@ -2,10 +2,10 @@
 
 A sci-fi "starship bridge" home screen for Android TV, Fire TV and Hisense VIDAA TVs. **Skippy Central** puts a
 **Jellyfin** library, a YouTube account and live TV on one screen, plus a **House** screen with the camera, solar
-power, lights, doors and who is using the electricity, all from Home Assistant. Version 3.1 gives every row on the
-Home tab its own shape, adds English next to Portuguese, and makes scrolling smooth.
+power, lights, doors and who is using the electricity, all from Home Assistant. Version 3.2 adds a **Music** tab:
+Music Assistant plays on the TV itself, with artist photos and synced lyrics.
 
-![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.2.0-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
+![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.2.1-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
 
 ![Skippy Central 3.1 on the NVIDIA Shield](docs/screenshots/demo-3.1.gif)
 
@@ -59,6 +59,11 @@ If you do not use Jellyfin and YouTube, the classic home (below) is still the be
 Assistant and works on Fire TV and VIDAA too.
 
 ## What is new in 3.2
+
+![Choosing a song, lyrics, menu, queue and Play on](docs/screenshots/demo-music.gif)
+
+<sub>Recorded on the living-room Shield, without sound; waiting time was cut. The
+<a href="https://github.com/cascodigital/skippy-tv/raw/main/docs/demo-music-1080p.mp4">1080p video</a> shows the real motion.</sub>
 
 **A Music tab.** Playlists, likes, mixes and search from [Music Assistant](https://www.music-assistant.io), played on the
 TV itself or on any other player in the house. While it plays, [groupie](https://github.com/cascodigital/groupie) fills the

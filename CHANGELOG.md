@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.1 — 2026-12-23
+
+- The clock no longer breaks into two lines when the top bar is full.
+- Video and GIF of the Music tab in the README.
+
 ## 3.2.0 — 2026-12-23 — Music
 
 ![Music tab](docs/screenshots/music-home.jpg)
