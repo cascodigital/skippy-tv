@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.3.0 — 2026-12-23
+
+- **No more black screen after OK.** The cover fills the screen at once and gives way to the artist photo when it is really
+  there: about 6 s on the Shield, was 21 s with an artist it had not shown before. groupie loads while you browse the Music
+  tab and prepares the first photo of the highlighted song or playlist.
+- **Music at rest.** Three minutes after a pause, groupie shows photos and facts of the artists you play most; any key that
+  resumes the song brings it back. If the TV's screensaver starts from there, it goes on with the artists instead of the
+  library artwork.
+- The cards server and groupie must both be updated. The app did not change.
+
 ## 3.2.1 — 2026-12-23
 
 - The clock no longer breaks into two lines when the top bar is full.

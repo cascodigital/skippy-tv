@@ -797,6 +797,8 @@ class Handler(BaseHTTPRequestHandler):
                 else: v = jf.pausa(ip, q.get('lang', ['pt'])[0])
             except Exception as e: v = {'ok': False, 'erro': type(e).__name__}
             body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
+        elif p == '/dream' and music.descanso(self.client_address[0]):
+            self.send_response(302); self.send_header('Location', music.descanso(self.client_address[0])); self.send_header('Content-Length', '0'); self.send_header('Cache-Control', 'no-store'); return self.end_headers()
         elif p == '/dream':
             body = open(APPD + '/dream.html', encoding='utf-8').read().encode(); ct = 'text/html; charset=utf-8'
         elif p == '/api/hub/client':   # a Central conta a versão do app do Jellyfin instalada (vigia: sem app, sem play)
@@ -822,7 +824,7 @@ class Handler(BaseHTTPRequestHandler):
             except urllib.error.HTTPError as e:
                 return self.reply(404 if e.code == 404 else 502, b'', 'text/plain')
         elif music.on() and (p.startswith('/api/music/') or p.startswith('/groupie/')):   # aba MÚSICA (music.py)
-            try: v = music.handle(p, urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else ''))
+            try: v = music.handle(p, urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else ''), self.client_address[0])
             except Exception as e:
                 print('music', p, e, flush=True); return self.reply(502, b'{"ok":false}', 'application/json')
             if v is None: return self.reply(404, b'{}', 'application/json')

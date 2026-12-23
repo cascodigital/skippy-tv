@@ -236,6 +236,13 @@ body.gridv #bd.mg .l { opacity: 0 !important; } body.gridv #veil.mg { background
 #hero .mx { margin-left: 290px; }
 #gp { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: #000; z-index: 22; display: none; }
 #gp.on { display: block; }
+/* do OK até a foto do artista: a capa na tela */
+#gpw { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 23; background: #05080d; opacity: 0; display: none; transition: opacity 1s ease; }
+#gpw.on { display: block; opacity: 1; } #gpw.out { display: block; opacity: 0; }
+#gpw .b { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: center/cover no-repeat; opacity: .5; }
+#gpw .c { position: absolute; left: 700px; top: 200px; width: 520px; height: 520px; border-radius: 14px; background: center/cover no-repeat; box-shadow: 0 30px 90px rgba(0,0,0,.7); }
+#gpw h2 { position: absolute; left: 260px; top: 768px; width: 1400px; text-align: center; font-family: Raj; font-weight: 700; font-size: 56px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#gpw p { position: absolute; left: 260px; top: 840px; width: 1400px; text-align: center; font-family: Raj; font-weight: 600; font-size: 32px; color: #b8cfe2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #tabs, #offs > * { flex: none; } #offs { min-width: 0; }
 #offs > #npill { flex: 0 1 auto; min-width: 70px; } #npill { max-width: 195px; overflow: hidden; text-overflow: ellipsis; color: #b69bff; border-color: rgba(182,155,255,.5); }
 #npill.focus { color: #fff; }
@@ -262,7 +269,7 @@ body.gridv #bd.mg .l { opacity: 0 !important; } body.gridv #veil.mg { background
 <div id="gtop"></div>
 <div id="cprev"><div class="strip"></div><div class="cap"></div></div>
 <div id="kbd"><div id="q"></div><div id="keys"></div></div>
-<iframe id="gp" tabindex="-1"></iframe>
+<iframe id="gp" tabindex="-1"></iframe><div id="gpw"></div>
 <div id="menu"><div class="box"><h4 id="mt"></h4><div class="k" id="mk"></div><div id="mo"></div></div></div>
 <div id="trf"><video id="trv" playsinline></video><b id="trb"></b></div>
 <div id="toast"></div>
@@ -514,6 +521,7 @@ function fatiaMove(t, to) {
 }
 function rowStep(r) { return STEP[r.kind] ? STEP[r.kind] : r.kind === 'q' ? 262 : r.kind === 'p' ? 222 : r.kind === 'l' ? 374 : r.kind === 'a' ? 310 : 0; }
 function focus() {
+  musPre();
   document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus'));
   if (fr >= ROWS.length) fr = ROWS.length - 1;
   while (fr >= 0 && ROWS[fr] && ROWS[fr].kind === 'msg') fr = fr + 1 < ROWS.length ? fr + 1 : fr - 1;
@@ -1084,26 +1092,66 @@ async function musPlay(it, how) {
   const R = ROWS[fr], L = R && R.items || [];
   // faixa numa lista de faixas: toca dali em diante; na busca, segue como rádio
   const list = it.type === 'track' && !how && R && R.id !== 'sm' && L.every(x => x.type === 'track') ? L.slice(L.indexOf(it)).map(x => x.key) : [it.key];
-  toast(how === 'next' ? TX('Entra depois desta', 'Up next') : TX('Tocando…', 'Playing…'));
+  if (how === 'next' || !CFG.music.groupie) toast(how === 'next' ? TX('Entra depois desta', 'Up next') : TX('Tocando…', 'Playing…'));
+  else { musWait(it); musOpen(); }
   try {
     const q = await musTarget();
     if (!await musPost({cmd: 'play', q, uris: list, option: how === 'next' ? 'next' : 'replace', radio: how === 'radio' || (!how && R && R.id === 'sm' && it.type === 'track')})) throw 0;
-    if (how !== 'next') musOpen();
-    musPoll();
-  } catch (e) { console.log('musPlay', String(e && e.message || e)); musFail(); }
+    await musPoll();
+    if (how !== 'next') { musWait.ok = Date.now(); try { $('#gp').contentWindow.poll(); } catch (e) {} }
+  } catch (e) { console.log('musPlay', String(e && e.message || e)); if (how !== 'next') musClose(); musFail(); }
   musPlay.busy = false;
 }
 async function musCmd(cmd, x) {
   try { if (!await musPost(Object.assign({cmd, q: musQ()}, x))) throw 0; setTimeout(musPoll, 500); } catch (e) { musFail(); }
 }
 // ---- groupie
+function musLoad() {
+  const g = $('#gp');
+  if (!g.getAttribute('src')) { g.onload = () => { const it = musPre.it; musPre.it = null; if (it) musAhead(it); }; g.src = `/groupie/?source=local&lite=1&quick=1&rest=3&user=${encodeURIComponent(CFG.music.user || '')}`; }
+  return g;
+}
+function musUnload() { const g = $('#gp'); if (!g.getAttribute('src')) return; g.onload = null; g.removeAttribute('src'); g.contentWindow && g.contentWindow.location.replace('about:blank'); }
+window.musOn = () => MUS.open;
+// parou numa música: o groupie carrega escondido e já busca as fotos, pra não ter espera depois do OK
+function musPre() {
+  clearTimeout(musPre.t);
+  if (!CFG.music || !CFG.music.groupie || MUS.open) return;
+  if (tab !== 'musica' && tab !== 'busca') { musUnload(); return; }
+  musPre.t = setTimeout(() => {
+    const it = fr >= 0 && ROWS[fr] && (ROWS[fr].items || [])[fc[fr] || 0];
+    if (MUS.open || !it || it.src !== 'ma') return;
+    if ($('#gp').getAttribute('src') && $('#gp').contentWindow.preload) musAhead(it); else { musPre.it = it; musLoad(); }
+  }, 1200);
+}
+async function musAhead(it) {
+  try {
+    const ar = it.main || (it.type === 'playlist' ? (await musGet('peek?uri=' + encodeURIComponent(it.key))).main : '');
+    if (ar) $('#gp').contentWindow.preload({artist: ar, track: it.type === 'track' ? it.title : '', album: it.album, art: it.art}, 6);
+  } catch (e) {}
+}
+function musWait(it) {
+  const w = $('#gpw'); clearInterval(musWait.t); clearTimeout(musWait.h); musWait.ok = false;
+  w.innerHTML = `<div class="b" style="background-image:url('${esc(it.bd || it.art || '')}')"></div>${it.art ? `<div class="c" style="background-image:url('${esc(it.art)}')"></div>` : ''}<h2>${esc(it.title)}</h2><p>${esc(it.channel || '')}</p>`;
+  w.className = 'on'; const t0 = Date.now();
+  musWait.t = setInterval(() => {
+    let s = ''; try { s = $('#gp').contentDocument.body.dataset.scene || ''; } catch (e) {}
+    const n = MUS.now, k = n ? n.artist + '|' + n.track : '';
+    const fresh = musWait.ok && n && !n.paused && (k !== musWait.old || Date.now() - musWait.ok > 4000);   // o Music Assistant ainda pode estar contando a música anterior
+    if (fresh && !musWait.tr) { musWait.tr = true; w.querySelector('h2').textContent = n.track; w.querySelector('p').textContent = n.artist; const c = w.querySelector('.c'); if (c && n.art) c.style.backgroundImage = `url('${n.art}')`; }
+    const ready = fresh && s === k;
+    if (ready && !musWait.at) musWait.at = Date.now();   // a foto entra em 2,8 s: a capa sai por cima dela já visível
+    if (musWait.at && Date.now() - musWait.at > 700 || Date.now() - t0 > 20000) musWaitOff();
+  }, 150);
+  musWait.at = 0; musWait.tr = false; musWait.old = MUS.now ? MUS.now.artist + '|' + MUS.now.track : '';
+}
+function musWaitOff() { clearInterval(musWait.t); const w = $('#gpw'); if (w.className !== 'on') return; w.className = 'out'; musWait.h = setTimeout(() => { w.className = ''; w.innerHTML = ''; }, 1100); }
 function musOpen() {
   if (!CFG.music.groupie) return;
-  const g = $('#gp');
-  if (!g.getAttribute('src')) g.src = `/groupie/?source=local&lite=1&user=${encodeURIComponent(CFG.music.user || '')}`;
+  const g = musLoad();
   g.classList.add('on'); MUS.open = true; stopTrailer(); document.activeElement && document.activeElement.blur(); musFlash();
 }
-function musClose() { if (!MUS.open) return; MUS.open = false; const g = $('#gp'); g.classList.remove('on'); g.removeAttribute('src'); g.contentWindow && g.contentWindow.location.replace('about:blank'); musPoll(); }
+function musClose() { if (!MUS.open) return; MUS.open = false; $('#gp').classList.remove('on'); clearInterval(musWait.t); $('#gpw').className = ''; musUnload(); musPoll(); }
 function musFlash() { try { $('#gp').contentWindow.flashHud(); } catch (e) {} }
 function musKey(ev) {
   const k = ev.key;

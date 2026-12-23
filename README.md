@@ -5,7 +5,7 @@ A sci-fi "starship bridge" home screen for Android TV, Fire TV and Hisense VIDAA
 power, lights, doors and who is using the electricity, all from Home Assistant. Version 3.2 adds a **Music** tab:
 Music Assistant plays on the TV itself, with artist photos and synced lyrics.
 
-![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.2.1-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
+![License](https://img.shields.io/badge/license-MIT-blue) ![Version](https://img.shields.io/badge/version-3.3.0-5ce1ff) ![Python](https://img.shields.io/badge/python-3.12-3776AB) ![Status](https://img.shields.io/badge/status-active-green)
 
 ![Skippy Central 3.1 on the NVIDIA Shield](docs/screenshots/demo-3.1.gif)
 
@@ -57,6 +57,13 @@ anyway, so Plex's nicer interface no longer mattered here.
 
 If you do not use Jellyfin and YouTube, the classic home (below) is still the better fit: it needs only Home
 Assistant and works on Fire TV and VIDAA too.
+
+## What is new in 3.3
+
+- **The cover fills the screen as soon as you press OK**, until the artist photo is ready (about 6 s on the Shield, was up
+  to 21 s). groupie now loads while you browse.
+- **Music at rest**: three minutes after a pause, photos and facts of the artists you play most. The screensaver carries on
+  with them.
 
 ## What is new in 3.2
 
@@ -426,7 +433,7 @@ Every measurement and device quirk is in [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 │   ├── hub.html        Skippy Central UI (tabs, submenu, grid, search, item menu, settings)
 │   ├── pausa.html      pause telemetry band (SKIPPY // TELEMETRIA)
 │   ├── casa.html       House screen: camera, energy flow, climate, lights, doors, A/C, top consumers
-│   ├── dream.html      screensaver page (library artwork, Ken Burns)
+│   ├── dream.html      screensaver page (library artwork, Ken Burns; groupie's top artists if music was paused)
 │   ├── tempo.html      weather page: now, RainViewer radar over Esri dark tiles, next 24 h, 6 days
 │   ├── energia.html    energy page: live reactor, today's curve, last 7 days
 │   ├── quips.py        status-line logic: reads the house and picks a line

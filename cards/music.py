@@ -50,6 +50,7 @@ def item(x):
     ar = ', '.join(a['name'] for a in x.get('artists') or [] if a.get('name'))
     name = re.sub(r'\s*\(YouTube Music\)$', '', x.get('name') or '')
     return {'src': 'ma', 'type': t, 'key': x['uri'], 'title': name, 'channel': ar or (x.get('owner') or '' if t == 'playlist' else ''),
+            'main': name if t == 'artist' else next((a['name'] for a in x.get('artists') or [] if a.get('name')), ''),
             'album': (x.get('album') or {}).get('name') or '', 'dur': _dur(x.get('duration')), 'img': _img(x), 'art': _img(x, 600), 'bd': _bd(x), 'liked': bool(x.get('favorite'))}
 
 def items(L):
@@ -101,6 +102,16 @@ def search(q):
     if len(q) < 2: return {'q': q, 'items': []}
     d = api('music/search', search_query=q, media_types=['track', 'artist', 'album', 'playlist'], limit=12)
     return {'q': q, 'items': items((d.get('artists') or [])[:3] + (d.get('tracks') or []) + (d.get('albums') or [])[:6] + (d.get('playlists') or [])[:6])}
+
+_peek = {}
+def peek(uri):   # artista da primeira faixa da playlist: o groupie já vai buscando as fotos enquanto o foco está nela
+    m = re.fullmatch(r'([\w\-.]+)://playlist/(.+)', uri)
+    if not m: return {'main': ''}
+    if uri not in _peek or time.time() - _peek[uri][0] > 600:
+        L = api('music/playlists/playlist_tracks', _t=10, item_id=m[2], provider_instance_id_or_domain=m[1]) or []
+        if len(_peek) > 200: _peek.clear()
+        _peek[uri] = (time.time(), next((a['name'] for x in L[:1] for a in x.get('artists') or [] if a.get('name')), ''))
+    return {'main': _peek[uri][1]}
 
 # ---------------- players e fila ----------------
 def players(uuid=''):
@@ -175,7 +186,7 @@ def cmd(j):
 
 # ---------------- groupie na mesma origem ----------------
 SHIM = r'''<style>#gear, #hud .keys { display: none !important; } .lite #lyr .c { background: var(--hot) !important; -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important; text-shadow: none !important; }</style><script>(()=>{const f=window.fetch,Q=new URLSearchParams(location.search).get('mq')||'',C={next:'next',prev:'previous',playpause:'toggle'};
-window.fetch=(u,o)=>{if(typeof u==='string'){if(u.startsWith('/np'))return f('/api/music/np?q='+encodeURIComponent(parent.musQ?parent.musQ():Q),o);
+window.fetch=(u,o)=>{if(typeof u==='string'){if(u.startsWith('/np'))return f('/api/music/np?q='+encodeURIComponent(parent.musQ?parent.musQ():Q)+(parent.musOn&&parent.musOn()?'&tela=1':''),o);
 if(u.startsWith('/cfg'))return f('/groupie/cfg',o);
 if(u.startsWith('/ctl')){const c=new URLSearchParams(u.split('?')[1]).get('cmd');return f('/api/music/cmd',{method:'POST',body:JSON.stringify(C[c]?{cmd:C[c],q:parent.musQ()}:{cmd:'rate',rate:c})});}
 if(u.startsWith('https://lrclib.net/api/get?'))return f('/groupie/lyrics?'+u.split('?')[1],o);
@@ -278,7 +289,13 @@ def warm():   # uma vez por dia: baixa as capas do mosaico que faltam e apaga as
         time.sleep(86400)
 if MA and TOK and GROUPIE and GROUPIE_USER: threading.Thread(target=warm, daemon=True).start()
 
-def handle(p, q):   # GET; devolve (corpo, tipo) ou None
+_tela = {}   # TV -> última vez que o groupie estava na tela
+def descanso(ip):   # protetor de tela: se a TV parou no groupie (música pausada), continua nele com os artistas mais ouvidos
+    if not (on() and GROUPIE and GROUPIE_USER) or time.time() - _tela.get(ip, 0) > 60: return ''
+    return '/groupie/?source=local&lite=1&quick=1&rest=0&user=' + urllib.parse.quote(GROUPIE_USER)
+
+def handle(p, q, ip=''):   # GET; devolve (corpo, tipo) ou None
+    if p == '/api/music/np' and q.get('tela'): _tela[ip] = time.time()
     J = 'application/json'
     g = lambda k: q.get(k, [''])[0]
     if p == '/groupie/': return groupie(), 'text/html; charset=utf-8'
@@ -286,5 +303,5 @@ def handle(p, q):   # GET; devolve (corpo, tipo) ou None
     if p == '/groupie/img': return img_http(g('u'))
     if p == '/groupie/lyrics': return json.dumps(lyrics(g('artist_name'), g('track_name'), g('album_name'), float(g('duration') or 0)), ensure_ascii=False).encode(), J
     f = {'/api/music/home': home, '/api/music/search': lambda: search(g('q')), '/api/music/players': lambda: {'players': players(g('uuid'))},
-         '/api/music/np': lambda: now(g('q')), '/api/music/queue': lambda: queue(g('q'))}.get(p)
+         '/api/music/np': lambda: now(g('q')), '/api/music/peek': lambda: peek(g('uri')), '/api/music/queue': lambda: queue(g('q'))}.get(p)
     return (json.dumps(f(), ensure_ascii=False).encode(), J) if f else None
