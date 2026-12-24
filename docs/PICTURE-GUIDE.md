@@ -6,7 +6,7 @@ Use this guide from the seat where you watch films, with the room at its usual b
 
 ## Using the remote
 
-Open **Apps → Ajustar imagem → Abrir menu** in Central, or launch **Ajustar imagem** from Android TV. Each test opens on its own page, which says what you will see, which TV setting to change and when it is right, next to drawings of wrong and right results. Start the test from there, or look at the exaggerated example first.
+Open **⚙ → Ajustar imagem** in Central, or launch **Ajustar imagem** from Android TV. Each test opens on its own page, which says what you will see, which TV setting to change and when it is right, next to drawings of wrong and right results. Start the test from there, or look at the exaggerated example first.
 
 ![Instruction page for one test](screenshots/picture-guide-test.png)
 

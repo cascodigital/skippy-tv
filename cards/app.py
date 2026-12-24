@@ -3,7 +3,7 @@ import io, json, os, random, threading, time, urllib.error, urllib.parse, urllib
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 import quips, jf, hub, re
-import music
+import music, arr
 
 HOUSE = json.load(open(os.environ.get('HOUSE_JSON', os.path.join(os.environ.get('APP_DIR', '/app'), 'house.json'))))   # docs/HOUSE.md
 HASS = os.environ.get('HASS_URL', HOUSE['hass']['url'])
@@ -756,7 +756,7 @@ class Handler(BaseHTTPRequestHandler):
             v['new'] = [dict(x, open=jf_intent(x)) for x in v['new']]
             body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/hub':
-            cfg = {'node': NODES.get(self.client_address[0]) or '', 'music': music.cfg(NODES.get(self.client_address[0]) or '')}
+            cfg = {'node': NODES.get(self.client_address[0]) or '', 'music': music.cfg(NODES.get(self.client_address[0]) or ''), 'arr': arr.cfg()}
             body = open(APPD + '/hub.html', encoding='utf-8').read().replace('/*__CFG__*/{}', json.dumps(cfg)).encode()
             ct = 'text/html; charset=utf-8'
         elif p in ('/api/hub/lib', '/api/hub/plex'):   # /api/hub/plex: página da Central carregada antes de 20/12/2026
@@ -831,6 +831,12 @@ class Handler(BaseHTTPRequestHandler):
             body, ct = v
             if ct == 302:
                 self.send_response(302); self.send_header('Location', body); self.send_header('Content-Length', '0'); self.send_header('Cache-Control', 'no-store'); return self.end_headers()
+        elif arr.on() and p.startswith('/api/arr/'):   # pedidos pro Radarr/Sonarr dentro da BUSCA (arr.py)
+            try: v = arr.handle(p, urllib.parse.parse_qs(self.path.split('?', 1)[1] if '?' in self.path else ''))
+            except Exception as e:
+                print('arr', p, repr(e)[:300], flush=True); return self.reply(502, b'{"ok":false}', 'application/json')
+            if v is None: return self.reply(404, b'{}', 'application/json')
+            body = json.dumps(v, ensure_ascii=False).encode(); ct = 'application/json'
         elif p == '/static/sendspin.js':
             body = open(APPD + '/sendspin.js', 'rb').read(); ct = 'text/javascript; charset=utf-8'
         elif p == '/api/quip':
@@ -861,6 +867,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200 if ok else 400, json.dumps({'ok': ok}).encode(), 'application/json')
             except Exception as e:
                 print('music cmd', e, flush=True); return self.reply(502, b'{"ok":false}', 'application/json')
+        if arr.on() and self.path.startswith('/api/arr/'):
+            # o cabeçalho próprio impede que uma página qualquer aberta na rede faça pedidos (o navegador exigiria CORS)
+            if self.headers.get('X-Skippy') != '1': return self.reply(403, b'{}', 'application/json')
+            try:
+                n = int(self.headers.get('Content-Length') or 0); v = arr.cmd(self.path.split('?')[0], json.loads(self.rfile.read(n) or b'{}'))
+                return self.reply(404 if v is None else 200, json.dumps(v or {}).encode(), 'application/json')
+            except Exception as e:
+                print('arr cmd', repr(e)[:300], flush=True); return self.reply(502, b'{"ok":false}', 'application/json')
         if self.path.split('?')[0] != '/api/light':
             return self.reply(404, b'{}', 'application/json')
         try:

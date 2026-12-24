@@ -1,5 +1,26 @@
 # Changelog
 
+## 4.0.0 — 2026-12-24 — Requests and tidier screens
+
+### Added
+- **Request movies and series from Search**, through your own Radarr and Sonarr: poster, synopsis, trailer, season picker, progress,
+  cancel. Optional: without their keys nothing appears. Tested with Usenet (NZB) only.
+- **⚙ Settings → Requests**: preferred resolution (4K), fallback (1080p), size limits (50 GB per movie, 150 GB per season pack). Skippy TV uses its own
+  quality profile and does not change existing ones; `RADARR_PROFILE` / `SONARR_PROFILE` in `.env` make it use one of yours.
+- `REQUESTS=off` in `cards/.env` hides it.
+- **Requested titles are matched by id**: their folder name carries it (`Tron (1982) [tmdbid-97]`), so Jellyfin cannot take a movie for
+  another one with the same name and year. If a title you already had is matched wrong, it is corrected when the file arrives.
+
+### Changed
+- **APPS holds only apps**, in one grid. The settings have their own screen (⚙, top right), a vertical list where Left/Right changes the value.
+- Search is the first item of the bar. Movies and Series have a "+ Request" button in their submenu.
+- English titles and posters are fetched again when Jellyfin changes the identity of a title, and as soon as a request arrives.
+- The README is now one short page, with installing through an AI agent as the recommended path. The long text moved to
+  [docs/SCREENS.md](docs/SCREENS.md), [docs/INSTALL.md](docs/INSTALL.md) and [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
+- Video and GIF of a real request, new screenshots of Search, APPS and Settings.
+
+The app (APK) did not change.
+
 ## 3.3.0 — 2026-12-23
 
 - **No more black screen after OK.** The cover fills the screen at once and gives way to the artist photo when it is really

@@ -25,7 +25,9 @@ Ask, in one message:
 2. A Home Assistant **long-lived access token** (Profile → Security). For library cards and Skippy Central: the
    Jellyfin URL, an **API key** (Jellyfin Dashboard → API Keys) and the Jellyfin **user name** whose history counts
    (`JF_URL`, `JF_KEY`, `JF_USER` in `cards/.env`). Plex is not supported since 3.0. Never print tokens or keys,
-   never commit them. If they run Sonarr and Radarr, ask for those URLs and keys too (English titles in Central; optional).
+   never commit them. If they run Sonarr and Radarr, ask for those URLs and keys too (English titles in Central and requests in Search; optional).
+   Before turning requests on, tell them it downloads for real (default 4K, up to 50 GB per movie, 150 GB per season pack), that it was
+   tested only with Usenet, and ask for the limits. Not wanted: `REQUESTS=off`. Prove it with ONE small request they choose.
    For the Music tab (optional), ask for the Music Assistant URL and a long-lived token; see `docs/SERVICES.md`.
 3. Which lights matter (3-5 groups) and which one should dim; whether there is a camera in go2rtc.
 4. Language and tone for the lines (the shipped ones are Brazilian Portuguese and English, sarcastic Skippy persona).
@@ -47,8 +49,8 @@ Then edit `house.json`: resolve every `TODO`, keep only the lights the user want
 
 | Device | What you get | Notes |
 |---|---|---|
-| Android TV with Jellyfin + YouTube (Shield tested) | **Skippy Central** as the real home | Only if the user really uses Jellyfin and YouTube (README → "Is this for you?"). Needs the Jellyfin Android TV app (`org.jellyfin.androidtv`) logged in to the same server and user, the YouTube cookies file and the grants in README → Quick start step 5. Prove: `/api/hub/lib` lists the library, `/api/hub/yt` returns `ok: true`, Home lands on Central, OK on a movie starts it in the Jellyfin app (the server log prints `play <ip> {'ok': True, ...}`). |
-| Android TV with Jellyfin (Shield tested) | **Pause telemetry** over the paused player (optional) | The three `adb` commands in README → "Pause telemetry". Prove: pause a video, wait ~5 s without touching the remote, take a screenshot: the SKIPPY // TELEMETRIA band is there; press any key: it is gone. Not on Fire TV. |
+| Android TV with Jellyfin + YouTube (Shield tested) | **Skippy Central** as the real home | Only if the user really uses Jellyfin and YouTube (README → "What you need"). Needs the Jellyfin Android TV app (`org.jellyfin.androidtv`) logged in to the same server and user, the YouTube cookies file and the grants in `docs/INSTALL.md` → Steps, step 5. Prove: `/api/hub/lib` lists the library, `/api/hub/yt` returns `ok: true`, Home lands on Central, OK on a movie starts it in the Jellyfin app (the server log prints `play <ip> {'ok': True, ...}`). |
+| Android TV with Jellyfin (Shield tested) | **Pause telemetry** over the paused player (optional) | The three `adb` commands in `docs/SCREENS.md` → Pause telemetry. Prove: pause a video, wait ~5 s without touching the remote, take a screenshot: the SKIPPY // TELEMETRIA band is there; press any key: it is gone. Not on Fire TV. |
 | Android TV / Google TV 8+ (Shield, Chromecast GTV, Mi Box…) | Skippy launcher as the **real home** (instant) | Android 11+: the manifest already has `<queries>`; set home with `cmd package set-home-activity dev.skippy.channel/.HomeAlias`. If another launcher has an accessibility service intercepting Home, turn it off. |
 | Fire TV (Fire OS 6/7) | Skippy launcher, Amazon home for ~5 s after Home, then Skippy | Amazon blocks replacing its home (measured: accessibility, set-home and disable all refused). Needs `appops set dev.skippy.channel GET_USAGE_STATS allow`. |
 | Hisense/Toshiba VIDAA (not Android) | Same home as a web page behind a tile; bridge on the Docker host takes over VIDAA's home ~3-5 s after Home | No ADB/APK. Follow `docs/VIDAA.md` (Sidee pairing with an on-screen PIN, `vidaa/deploy.sh`). |
@@ -58,7 +60,7 @@ Both: `adb shell dumpsys deviceidle whitelist +dev.skippy.channel` (Doze cuts th
 
 ## 4. Build and deploy, in this order, verifying each step
 
-1. **Assets**: `venv/bin/python -I gen.py $PWD` and `anim.py` (README → Quick start). Open the PNG and a video frame and
+1. **Assets**: `venv/bin/python -I gen.py $PWD` and `anim.py` (`docs/INSTALL.md` → Steps). Open the PNG and a video frame and
    *look*. Change `HUD_NODE` per room. Add banners for the user's apps in `gen.py` → `APPS`.
 2. **Server**: create `.env` on the Docker host from `cards/.env.example` (chmod 600), then `./deploy-cards.sh <ssh-host> <dir>`.
    Pass: it prints a non-empty card list; `curl <server>/api/quip` returns a line; `/api/lights` matches HA.

@@ -59,7 +59,12 @@ def _save():
     os.replace(FILE + '.tmp', FILE)
 
 
+_syncing = threading.Lock()
 def sync():
+    with _syncing: _sync()
+
+
+def _sync():
     now, n = time.time(), 0
     have = {}
     for e in jf._items(IncludeItemTypes='Episode', Fields='ParentId', EnableImages='false'):
@@ -69,11 +74,12 @@ def sync():
     for m in items:
         iid, ids, old = m['Id'], m.get('ProviderIds') or {}, DB.get(m['Id'])
         serie = m['Type'] == 'Series'
-        # refaz: item novo, uma vez por semana, ou série com episódio ainda sem inglês (no máximo a cada 6 h)
+        x = ids.get('Tvdb' if serie else 'Tmdb') or ''   # id mudou = o Jellyfin trocou a identificação: o que está guardado é de outro título
+        # refaz: item novo ou reidentificado, uma vez por semana, ou série com episódio ainda sem inglês (no máximo a cada 6 h)
         miss = serie and bool(have.get(iid, set()) - set((old or {}).get('eps', {})))
-        if old and now - old['t'] < (6 * 3600 if miss else WEEK): continue
+        if old and old.get('x') == x and now - old['t'] < (6 * 3600 if miss else WEEK): continue
         try:
-            d = {'t': now}
+            d = {'t': now, 'x': x}
             if serie and ids.get('Tvdb'):
                 if sonarr is None: sonarr = {str(x['tvdbId']): x for x in arr('SONARR', '/series') or []}
                 s = sonarr.get(ids['Tvdb']) or next(iter(arr('SONARR', '/series/lookup', term='tvdb:' + ids['Tvdb']) or []), None)

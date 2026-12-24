@@ -361,3 +361,22 @@ shows up in ~20-40 s on the Fire TV and within ~2 min on the Shield.
   anonymous classes** → use static nested classes, top-level classes or lambdas.
 - `d8 --min-api 25`: the default dex 038 does not load on Android 7 (`Unrecognized version number … 0 3 8`).
 - The cards Docker image copies its files (no bind mount): rebuild on every change.
+
+## Requests (4.0)
+
+`cards/arr.py`, routes `/api/arr/*`, UI in the "pedidos" block of `hub.html`.
+
+- **Search** asks Radarr and Sonarr `lookup` and, at the same time, Jellyfin's `RemoteSearch` (TMDb) in Portuguese: that gives translated
+  titles without another key, and finds what the lookups miss ("Duna" does not return *Dune* in Radarr). What Jellyfin already has is
+  dropped by TMDb/TheTVDB id; a series stays when seasons are missing.
+- **Quality profile**: "Skippy TV" is created on the first request and corrected when a setting changes. The size limit is a custom format
+  with a `SizeSpecification` and score -10000. A new custom format shows up in the other profiles with score 0, which has no effect.
+  Radarr's own quality sizes are per minute and global, so they cannot say "50 GB per movie". CAM and telesync are never accepted.
+- **State** is read from Radarr/Sonarr (queue, files, command) when the Search tab is open; nothing polls in the background. Their queue
+  refreshes about once a minute, so the percentage moves in steps. "Not found" appears 75 s after the search command ends.
+- **Identity**: new titles get `[tmdbid-…]` / `[tvdbid-…]` in the folder name, which Jellyfin reads. A file that arrived but is not in Jellyfin
+  under the expected id after 2 minutes is looked up by its folder and re-identified once (`_identify`).
+- **"Recently added" order** follows Jellyfin's date. With "Use file creation date" (Dashboard → Libraries → Display) a new download can show up
+  with the date of the original file; choose "Use date scanned into the library".
+- **Cancel** removes the download, stops monitoring, and deletes the title only if the request created it and no file arrived.
+- POSTs need the header `X-Skippy: 1`, so a web page open in a browser on the LAN cannot send them.

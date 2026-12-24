@@ -39,6 +39,7 @@ and the music. Tokens and keys stay on the server, in `cards/.env`.
 | House, energy, weather | Home Assistant | `HASS_TOKEN`, `house.json` | required: the server does not start without the token |
 | Camera | go2rtc | `house.json` → `camera` | no video |
 | Titles in English | Sonarr and Radarr | `SONARR_*` `RADARR_*` | the language of the library |
+| **Requests** (in Search) | Radarr for movies, Sonarr for series, each with an indexer and a download client that already work; tested with Usenet | `RADARR_*` `SONARR_*` | the row and the setting do not appear |
 | Server load in the pause panel | Glances | `GLANCES_URL` | that line is hidden |
 
 `cards/.env.example` lists every variable; [HOUSE.md](HOUSE.md) explains `house.json`.
@@ -49,6 +50,7 @@ and the music. Tokens and keys stay on the server, in `cards/.env`.
 2. Jellyfin. Home, Movies and Shows fill up.
 3. YouTube cookies.
 4. Music Assistant, then groupie.
+5. Radarr and Sonarr, after one download made in their own web page works.
 
 Check each step on the TV before the next one; when something breaks you know which service it was.
 
